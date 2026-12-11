@@ -43,7 +43,15 @@ PAGES = [
 ]
 FONTS_DIR = Path(__file__).parent / "site_fonts"
 EVA_DIR = Path(__file__).parent / "site_assets" / "eva"
-EVA_STYLESHEETS = ("evangelion", "evangelion-themes", "evangelion-charts", "evangelion-sync", "evangelion-meter")
+EVA_STYLESHEETS = (
+    "evangelion",
+    "evangelion-themes",
+    "evangelion-charts",
+    "evangelion-sync",
+    "evangelion-meter",
+    "evangelion-topbar",
+)
+REPOSITORY_URL = "https://github.com/skwash/ais-bench"
 FONT_FACES = (
     ("Barlow Condensed", "barlow-condensed-700.woff2", "700"),
     ("League Gothic", "league-gothic.woff2", "400"),
@@ -61,15 +69,18 @@ STYLE = (
 .eva-root{--eva-telop:"Barlow Condensed","Arial Narrow",sans-serif;--eva-display:"League Gothic",Impact,sans-serif;
 --eva-serif:Newsreader,Georgia,serif;--eva-mono:"Share Tech Mono",ui-monospace,monospace;
 --eva-mincho:Newsreader,Georgia,serif}
-.eu-shell{max-width:78rem;margin:0 auto;padding:1rem 1.5rem 3rem}
+body{margin:0}
+.eu-shell,.eu-shell *{box-sizing:border-box}
+.eu-shell{--eu-header-h:52px}
+.page{width:100%;max-width:78rem;margin:0 auto;padding:1rem 1.5rem 3rem}
 .eu-shell h1{font:400 3rem/1.1 var(--eva-display);letter-spacing:.06em;text-transform:uppercase;color:var(--eu-accent);
 margin:1.5rem 0 .5rem;text-shadow:var(--eu-glow)}
 .eu-shell h2{font:700 .95rem var(--eva-telop);letter-spacing:.08em;text-transform:uppercase;color:var(--eu-accent);
 border-bottom:1px solid var(--eu-border-soft);padding-bottom:.25rem;margin-top:2rem}
 .eu-shell p,.eu-shell li{font-family:var(--eva-serif);line-height:1.65}
 .eu-shell a{color:var(--eu-accent)}
-.nav{display:flex;flex-wrap:wrap;gap:.5rem;padding-bottom:.75rem;border-bottom:1px solid var(--eu-border)}
-.nav a{text-decoration:none}
+@media (max-width:1023px){.eu-shell .eu-top-nav{display:inline-flex;flex-wrap:wrap}
+.eu-shell .eu-topbar-inner{flex-wrap:wrap;padding:6px 14px}}
 .eu-table-wrap{margin:1rem 0}
 .eu-table th:not(:first-child),.eu-table td:not(:first-child){text-align:right}
 .eu-table td{font-variant-numeric:tabular-nums}
@@ -134,7 +145,7 @@ def type_support(stats: dict) -> tuple[str, str]:
 
 def _page(title: str, body: str, current: str, generated_from: str) -> str:
     nav = "".join(
-        f'<a class="eu-btn" data-variant="{"primary" if href == current else "secondary"}" href="{href}">'
+        f'<a class="eu-top-nav-btn"{" data-active=true aria-current=page" if href == current else ""} href="{href}">'
         f"{escape(name)}</a>"
         for href, name in PAGES
     )
@@ -142,10 +153,15 @@ def _page(title: str, body: str, current: str, generated_from: str) -> str:
     return (
         "<!doctype html><html lang=en><meta charset=utf-8>"
         "<meta name=viewport content='width=device-width,initial-scale=1'>"
-        f"<title>{escape(title)} - AIS parser benchmark</title>{sheets}<style>{STYLE}</style>"
+        f"<title>{escape(title)} - AIS Bench</title>{sheets}<style>{STYLE}</style>"
         '<div class="eva-root"><div class="eu-shell" data-theme="amber" data-halation="on">'
-        f'<nav class="nav">{nav}</nav><h1>{escape(title)}</h1>{body}'
-        f'<p class="note">{escape(generated_from)}</p></div></div></html>'
+        '<header class="eu-topbar"><div class="eu-topbar-inner">'
+        '<a class="eu-brand" aria-label="AIS Bench home" href="index.html">'
+        '<span class="eu-brand-name">AIS BENCH</span></a>'
+        f'<nav class="eu-top-nav" aria-label="Sections">{nav}</nav>'
+        f'<div class="eu-top-right"><a class="eu-top-nav-btn" href="{REPOSITORY_URL}">GitHub</a></div>'
+        f'</div></header><main class="page"><h1>{escape(title)}</h1>{body}'
+        f'<p class="note">{escape(generated_from)}</p></main></div></div></html>'
     )
 
 
@@ -503,7 +519,7 @@ METHOD = (
     "for the unbroken message.</li>"
     "<li><b>Capability</b>: derived from the accuracy and robustness results, plus library metadata.</li></ul>"
     "<p>An adapter converts a value only where the library documents its unit. It does not fix wrong output.</p>"
-    '<p class="note">The visual style adapts the Original theme of '
+    '<p class="note">The visual style uses the Original theme and the stylesheets of '
     '<a href="https://www.ff.bio/ui/evangelion">Evangelion UI</a> (MIT license). '
     "Fonts: Barlow Condensed, League Gothic, Newsreader, and Share Tech Mono, under the SIL Open Font License. "
     "The license texts are in the fonts folder.</p>"

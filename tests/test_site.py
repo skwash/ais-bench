@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 from ais_bench.site import build_site, type_support
@@ -58,7 +59,9 @@ def test_build_site(tmp_path):
     assert "<script" not in capability
     assert (out / "fonts" / "league-gothic.woff2").stat().st_size > 0
     assert (out / "fonts" / "OFL-leaguegothic.txt").exists()
-    assert "https://" not in (out / "capability.html").read_text().split("<nav>")[0]
+    page = (out / "capability.html").read_text()
+    assert not re.search(r'<(link|img|script|iframe)[^>]*(href|src)="https?://', page)
+    assert "url(http" not in page
 
 
 def test_validate_results(tmp_path):
