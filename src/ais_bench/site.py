@@ -6,7 +6,8 @@ Result files in the results directory:
 - `<adapter>.perf.<dataset>.json`
 - `<dataset>.describe.json`
 
-Library metadata comes from `<libraries>/<adapter>.toml`. The site has no scripts and no external files.
+Library metadata comes from `<libraries>/<adapter>.toml`. The site has no scripts and makes no external requests.
+It carries its own fonts.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ import tomllib
 from html import escape
 from pathlib import Path
 
+from ais_bench.charts import FALLBACK_COLOR, bar_chart, stacked_chart
 from ais_bench.generator.schema import MESSAGE_SCHEMAS
 
 OUTCOME_ORDER = [
@@ -39,38 +41,53 @@ PAGES = [
     ("datasets.html", "Datasets"),
     ("method.html", "Method"),
 ]
-STYLE = """
-:root{--bg:#060405;--surface:#0b0607;--surface-2:#12090a;--accent:#f08724;--border:rgba(240,135,36,.5);
---border-soft:rgba(240,135,36,.24);--ink:#f4e8dc;--muted:rgba(244,232,220,.62);--mint:#5ee39b;--alert:#e31c18;
---glow:0 0 12px rgba(240,135,36,.42);
---mono:ui-monospace,"Share Tech Mono","SFMono-Regular",Menlo,Consolas,monospace;
---label:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
---serif:Newsreader,Georgia,serif}
-body{font:15px/1.65 var(--serif);max-width:78rem;margin:0 auto;padding:1rem 1.5rem;
-background:var(--bg);color:var(--ink)}
-h1{font:400 2.75rem/1.1 Impact,"League Gothic","Arial Narrow",sans-serif;letter-spacing:.06em;text-transform:uppercase;
-color:var(--accent);text-shadow:var(--glow);margin:1.5rem 0 .5rem}
-h2{font:700 .9rem var(--label);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);
-border-bottom:1px solid var(--border-soft);padding-bottom:.25rem;margin-top:2rem}
-a{color:var(--accent)}code{font-family:var(--mono)}
-nav{border-bottom:1px solid var(--border);padding-bottom:.5rem}
-nav a{margin-right:1.25rem;font:700 .8rem var(--label);letter-spacing:.08em;text-transform:uppercase;
-text-decoration:none}
-nav a:hover{text-shadow:var(--glow)}
-table{border-collapse:collapse;margin:1rem 0;background:var(--surface);font-family:var(--mono);
-font-size:.85rem}
-th,td{border:1px solid var(--border-soft);padding:.3rem .7rem;text-align:right;
-font-variant-numeric:tabular-nums}
-th{background:var(--surface-2);color:var(--accent);font:700 .75rem var(--label);
-letter-spacing:.08em;text-transform:uppercase}
-th:first-child,td:first-child{text-align:left}
-.full{background:rgba(94,227,155,.12);color:var(--mint)}
-.partial{background:rgba(240,135,36,.14);color:var(--accent)}
-.none{background:rgba(227,28,24,.16);color:#ff6b66}
-div.none{border:1px solid var(--alert);padding:.25rem 1rem;box-shadow:0 0 14px rgba(227,28,24,.35);color:var(--ink)}
-.bar{background:var(--accent);box-shadow:var(--glow);height:.5rem;display:inline-block;vertical-align:middle;margin-left:.4rem}
-.note{color:var(--muted);font-size:.9em}
+FONTS_DIR = Path(__file__).parent / "site_fonts"
+EVA_DIR = Path(__file__).parent / "site_assets" / "eva"
+EVA_STYLESHEETS = ("evangelion", "evangelion-themes", "evangelion-charts", "evangelion-sync", "evangelion-meter")
+FONT_FACES = (
+    ("Barlow Condensed", "barlow-condensed-700.woff2", "700"),
+    ("League Gothic", "league-gothic.woff2", "400"),
+    ("Newsreader", "newsreader.woff2", "200 800"),
+    ("Share Tech Mono", "share-tech-mono.woff2", "400"),
+)
+FONT_CSS = "".join(
+    f'@font-face{{font-family:"{family}";src:url(fonts/{name}) format("woff2");font-weight:{weight};'
+    "font-display:swap}\n"
+    for family, name, weight in FONT_FACES
+)
+STYLE = (
+    FONT_CSS
+    + """
+.eva-root{--eva-telop:"Barlow Condensed","Arial Narrow",sans-serif;--eva-display:"League Gothic",Impact,sans-serif;
+--eva-serif:Newsreader,Georgia,serif;--eva-mono:"Share Tech Mono",ui-monospace,monospace;
+--eva-mincho:Newsreader,Georgia,serif}
+.eu-shell{max-width:78rem;margin:0 auto;padding:1rem 1.5rem 3rem}
+.eu-shell h1{font:400 3rem/1.1 var(--eva-display);letter-spacing:.06em;text-transform:uppercase;color:var(--eu-accent);
+margin:1.5rem 0 .5rem;text-shadow:var(--eu-glow)}
+.eu-shell h2{font:700 .95rem var(--eva-telop);letter-spacing:.08em;text-transform:uppercase;color:var(--eu-accent);
+border-bottom:1px solid var(--eu-border-soft);padding-bottom:.25rem;margin-top:2rem}
+.eu-shell p,.eu-shell li{font-family:var(--eva-serif);line-height:1.65}
+.eu-shell a{color:var(--eu-accent)}
+.nav{display:flex;flex-wrap:wrap;gap:.5rem;padding-bottom:.75rem;border-bottom:1px solid var(--eu-border)}
+.nav a{text-decoration:none}
+.eu-table-wrap{margin:1rem 0}
+.eu-table th:not(:first-child),.eu-table td:not(:first-child){text-align:right}
+.eu-table td{font-variant-numeric:tabular-nums}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1.5px solid var(--eu-border);margin:1rem 0}
+.tiles h3{grid-column:1/-1;margin:0;padding:.4rem .75rem;font:700 .8rem var(--eva-telop);letter-spacing:.08em;
+text-transform:uppercase;border-bottom:1px solid var(--eu-border-soft)}
+.alert-box{border:1.5px solid var(--eu-alert);box-shadow:var(--eu-alert-glow);padding:.5rem 1rem;margin:1rem 0}
+.chart{margin:1rem 0;max-width:46rem}
+.chart figcaption{font:700 .8rem var(--eva-telop);letter-spacing:.08em;text-transform:uppercase;color:var(--eu-accent);
+margin-bottom:.5rem}
+.chart .eu-mtr{margin-bottom:.6rem}
+.stack{display:flex;gap:2px;background:transparent}
+.stack-segment{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:1rem;font:400 .8rem var(--eva-mono)}
+.legend-item i{display:inline-block;width:.7rem;height:.7rem;margin-right:.4rem;vertical-align:-1px}
+.note{color:var(--eu-muted);font-size:.9em}
 """
+)
 
 
 def load_results(results_dir: Path) -> dict:
@@ -115,12 +132,23 @@ def type_support(stats: dict) -> tuple[str, str]:
 
 
 def _page(title: str, body: str, current: str, generated_from: str) -> str:
-    nav = " ".join(f'<a href="{href}">{escape(name)}</a>' for href, name in PAGES)
-    return (
-        f"<!doctype html><html lang=en><meta charset=utf-8><title>{escape(title)} - AIS parser benchmark</title>"
-        f"<style>{STYLE}</style><nav>{nav}</nav><h1>{escape(title)}</h1>{body}"
-        f'<p class="note">{escape(generated_from)}</p></html>'
+    nav = "".join(
+        f'<a class="eu-btn" data-variant="{"primary" if href == current else "secondary"}" href="{href}">'
+        f"{escape(name)}</a>"
+        for href, name in PAGES
     )
+    sheets = "".join(f'<link rel="stylesheet" href="eva/{name}.css">' for name in EVA_STYLESHEETS)
+    return (
+        "<!doctype html><html lang=en><meta charset=utf-8>"
+        "<meta name=viewport content='width=device-width,initial-scale=1'>"
+        f"<title>{escape(title)} - AIS parser benchmark</title>{sheets}<style>{STYLE}</style>"
+        '<div class="eva-root"><div class="eu-shell" data-theme="amber" data-halation="on">'
+        f'<nav class="nav">{nav}</nav><h1>{escape(title)}</h1>{body}'
+        f'<p class="note">{escape(generated_from)}</p></div></div></html>'
+    )
+
+
+BADGE_VARIANTS = {"full": "mint", "partial": "amber", "none": "emergency"}
 
 
 def _table(header: list[str], rows: list[list[str]], classes: list[list[str]] | None = None) -> str:
@@ -130,9 +158,11 @@ def _table(header: list[str], rows: list[list[str]], classes: list[list[str]] | 
         cells = []
         for column, cell in enumerate(row):
             css = classes[index][column] if classes and classes[index][column] else ""
-            cells.append(f'<td class="{css}">{cell}</td>' if css else f"<td>{cell}</td>")
+            if css:
+                cell = f'<span class="eu-badge" data-variant="{BADGE_VARIANTS[css]}">{cell}</span>'
+            cells.append(f"<td>{cell}</td>")
         body.append("<tr>" + "".join(cells) + "</tr>")
-    return f"<table><tr>{head}</tr>{''.join(body)}</table>"
+    return f'<div class="eu-table-wrap"><table class="eu-table"><tr>{head}</tr>{"".join(body)}</table></div>'
 
 
 def _version(adapter: str, results: dict) -> str:
@@ -178,9 +208,42 @@ def _crash_notes(results: dict, adapters: list[str]) -> str:
     if not items:
         return ""
     return (
-        '<div class="none"><p><b>Process crashes.</b> A crash in a library takes down the application that uses it. '
+        '<div class="alert-box"><div class="eu-sync-plate eu-sync-part" data-tone="alert" role="status">'
+        "PROCESS CRASHES</div><p>A crash in a library takes down the application that uses it. "
         "No exception can catch it.</p><ul>" + "".join(items) + "</ul></div>"
     )
+
+
+def _tile(label: str, value: str, unit: str = "", caption: str = "", tone: str = "default") -> str:
+    return (
+        f'<div class="eu-sync-ro eu-sync-part" data-tone="{tone}"><span class="eu-sync-ro-k">{escape(label)}</span>'
+        f'<span class="eu-sync-ro-v" data-bloom="text"><b>{escape(value)}</b><small>{escape(unit)}</small></span>'
+        f'<span class="eu-sync-ro-sub">{escape(caption)}</span></div>'
+    )
+
+
+def _readouts(adapter: str, results: dict) -> str:
+    """Four headline numbers for one library. A number that has no result is left out."""
+    datasets = sorted(results["perf"], key=lambda name: (name != "synthetic-v1", name))
+    perf = next((results["perf"][d][adapter] for d in datasets if adapter in results["perf"][d]), None)
+    accuracy = results["accuracy"].get(adapter, {}).get("totals")
+    robustness = results["robustness"].get(adapter, {}).get("totals")
+    tiles = []
+    if perf:
+        speed = perf["parse"]["messages_per_second"]["median"]
+        tiles.append(_tile("Parse", f"{speed / 1000:,.0f}", "k msg/s", perf["dataset"]["id"]))
+    if accuracy:
+        scored = accuracy["field_correct"] + accuracy["field_wrong"] + accuracy["field_absent"]
+        tiles.append(_tile("Fields correct", f"{accuracy['field_correct'] / scored:.1%}", "", "of scored fields"))
+        crashes = accuracy.get("crashes", 0)
+        tiles.append(_tile("Crashes", f"{crashes}", "", "process ended", "alert" if crashes else "ok"))
+    if robustness:
+        total = sum(robustness.values())
+        bad = sum(n for o, n in robustness.items() if o in BAD_OUTCOMES)
+        tiles.append(
+            _tile("Robustness failures", f"{bad}", f"of {total:,}", "adversarial cases", "warn" if bad else "ok")
+        )
+    return f'<div class="tiles"><h3>{_label(adapter, results)}</h3>{"".join(tiles)}</div>' if tiles else ""
 
 
 def _overview(results: dict, libraries: dict, adapters: list[str]) -> str:
@@ -213,6 +276,7 @@ def _overview(results: dict, libraries: dict, adapters: list[str]) -> str:
         "<p>This site compares AIS parsing libraries on performance, accuracy, robustness, and capability. "
         "It reports each metric separately and gives no combined score.</p>"
         + _crash_notes(results, adapters)
+        + "".join(_readouts(a, results) for a in adapters)
         + _table(["Library", "Version", "License", "Implementation"], rows)
         + run
     )
@@ -277,8 +341,25 @@ def _accuracy(results: dict, adapters: list[str]) -> str:
                 f"{totals['field_absent']:,}",
             ]
         )
+    present = [a for a in adapters if results["accuracy"].get(a, {}).get("totals")]
+    chart = stacked_chart(
+        "Scored fields by outcome",
+        [
+            (
+                a,
+                [
+                    ("correct", results["accuracy"][a]["totals"].get("field_correct", 0)),
+                    ("sentinel", results["accuracy"][a]["totals"].get("field_sentinel", 0)),
+                    ("absent", results["accuracy"][a]["totals"].get("field_absent", 0)),
+                    ("wrong", results["accuracy"][a]["totals"].get("field_wrong", 0)),
+                ],
+            )
+            for a in present
+        ],
+    )
     return (
         _crash_notes(results, adapters)
+        + chart
         + "<p>Each decoded field is compared with the exact value that the generator encoded. "
         "A value is correct within a quarter of the wire resolution. "
         'The "absent" column counts fields that the library does not return.</p>'
@@ -317,8 +398,12 @@ def _robustness(results: dict, adapters: list[str]) -> str:
             css.append("none" if bad else "full")
         rows.append(row)
         classes.append(css)
+    chart = stacked_chart(
+        "Adversarial cases by outcome",
+        [(a, [(o, results["robustness"][a]["totals"].get(o, 0)) for o in OUTCOME_ORDER]) for a in present],
+    )
     return (
-        "<p>Each case breaks one valid message in one known way. A fresh parser handles each case. "
+        chart + "<p>Each case breaks one valid message in one known way. A fresh parser handles each case. "
         "The result is compared with what the same library returns for the unbroken message. "
         "A crash means that the library ended the process. A hang means that it did not return in time.</p>"
         + _table(["Library"] + outcomes, summary)
@@ -327,7 +412,7 @@ def _robustness(results: dict, adapters: list[str]) -> str:
     )
 
 
-def _performance(results: dict) -> str:
+def _performance(results: dict, libraries: dict) -> str:
     out = []
     for dataset, reports in sorted(results["perf"].items()):
         adapters = sorted(reports)
@@ -347,8 +432,22 @@ def _performance(results: dict) -> str:
                     f"{r['memory']['peak_rss_after_parse_mb']:.0f}",
                 ]
             )
+        colors = {a: libraries.get(a, {}).get("color", FALLBACK_COLOR) for a in adapters}
+        charts = ""
+        for mode, name in (("parse", "Parse"), ("extract", "Extract")):
+            chart_rows = [
+                (
+                    a,
+                    reports[a][mode]["messages_per_second"]["median"],
+                    colors[a],
+                    f"{reports[a][mode]['messages_per_second']['median']:,.0f}",
+                )
+                for a in adapters
+            ]
+            charts += bar_chart(f"{name} throughput", "messages/s", chart_rows)
         out.append(
             f"<h2>{escape(dataset)}</h2>"
+            + charts
             + _table(
                 [
                     "Library",
@@ -404,7 +503,9 @@ METHOD = (
     "<li><b>Capability</b>: derived from the accuracy and robustness results, plus library metadata.</li></ul>"
     "<p>An adapter converts a value only where the library documents its unit. It does not fix wrong output.</p>"
     '<p class="note">The visual style adapts the Original theme of '
-    '<a href="https://www.ff.bio/ui/evangelion">Evangelion UI</a> (MIT license).</p>'
+    '<a href="https://www.ff.bio/ui/evangelion">Evangelion UI</a> (MIT license). '
+    "Fonts: Barlow Condensed, League Gothic, Newsreader, and Share Tech Mono, under the SIL Open Font License. "
+    "The license texts are in the fonts folder.</p>"
 )
 
 
@@ -418,11 +519,19 @@ def build_site(results_dir: Path, libraries_dir: Path, out_dir: Path) -> list[Pa
         "capability.html": _capability(results, libraries, adapters),
         "accuracy.html": _accuracy(results, adapters),
         "robustness.html": _robustness(results, adapters),
-        "performance.html": _performance(results),
+        "performance.html": _performance(results, libraries),
         "datasets.html": _datasets(results),
         "method.html": METHOD,
     }
     out_dir.mkdir(parents=True, exist_ok=True)
+    fonts_out = out_dir / "fonts"
+    fonts_out.mkdir(exist_ok=True)
+    eva_out = out_dir / "eva"
+    eva_out.mkdir(exist_ok=True)
+    for sheet in EVA_DIR.iterdir():
+        (eva_out / sheet.name).write_bytes(sheet.read_bytes())
+    for font in FONTS_DIR.iterdir():
+        (fonts_out / font.name).write_bytes(font.read_bytes())
     written = []
     for href, title in PAGES:
         path = out_dir / href

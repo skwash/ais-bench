@@ -50,12 +50,15 @@ def test_build_site(tmp_path):
     results.mkdir()
     _write_results(results)
     written = build_site(results, LIBRARIES, out)
-    assert {p.name for p in written} == {p.name for p in out.iterdir()}
+    assert {p.name for p in written} == {p.name for p in out.iterdir() if p.is_file()}
     capability = (out / "capability.html").read_text()
     assert "accepts some" in capability
-    assert 'class="none">none' in capability
+    assert 'data-variant="emergency">none' in capability
     assert "&lt;10" in (out / "datasets.html").read_text() or "&lt;10" in (out / "datasets.html").read_text()
     assert "<script" not in capability
+    assert (out / "fonts" / "league-gothic.woff2").stat().st_size > 0
+    assert (out / "fonts" / "OFL-leaguegothic.txt").exists()
+    assert "https://" not in (out / "capability.html").read_text().split("<nav>")[0]
 
 
 def test_validate_results(tmp_path):

@@ -1,0 +1,478 @@
+/* EvaBarChart and EvaLineChart (components/evangelion/bar-chart.tsx,
+   line-chart.tsx). They share EvaAreaChart's card, head, tooltip, legend and
+   --ac-* tokens (evangelion-area-chart.css). Each draws both readings; the
+   theme picks one.
+   Original: the energy plate and the monitor display, amber, green and mint
+   on black, thick rounded outline label boxes in condensed caps.
+   Modern and Mono (.eu-shell[data-fui]): shadcn-style chart cards. */
+
+/* ============================================================== shared */
+.eu-bc,
+.eu-lc {
+  --ac-card: #000;
+  --ac-border: #2c1606;
+  --chart-amber: #ffa31a;
+  --chart-red: #ff3b28;
+  --chart-mint: #5cf2b4;
+}
+
+/* the title and the status lines in thick rounded outline boxes */
+:is(.eu-bc, .eu-lc) .eu-ac-title {
+  display: inline-flex;
+  padding: 4px 9px 3px;
+  border: 3px solid var(--chart-amber);
+  border-radius: 8px;
+  color: var(--chart-amber);
+  font: 700 21px/1 var(--eva-telop), "Barlow Condensed", sans-serif;
+  letter-spacing: -0.01em;
+  text-shadow: 0 0 6px rgba(255, 140, 20, 0.55);
+  box-shadow: 0 0 8px rgba(255, 140, 20, 0.3), inset 0 0 6px rgba(255, 140, 20, 0.18);
+}
+:is(.eu-bc, .eu-lc) .eu-ac-jp {
+  color: var(--chart-amber);
+  opacity: 0.8;
+  text-shadow: none;
+}
+:is(.eu-bc, .eu-lc) .eu-ac-desc {
+  margin-top: 6px;
+  padding-left: 12px;
+  font: 700 13px/1.2 var(--eva-telop), sans-serif;
+  letter-spacing: 0.02em;
+  color: var(--chart-amber);
+}
+
+.eu-chart-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.eu-chart-status li {
+  --c: var(--chart-amber);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 8px 2px;
+  border: 2.5px solid var(--c);
+  border-radius: 7px;
+  color: var(--c);
+  font: 700 15px/1 var(--eva-telop), sans-serif;
+  letter-spacing: -0.01em;
+  text-shadow: 0 0 5px color-mix(in srgb, var(--c) 60%, transparent);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--c) 30%, transparent);
+  /* the lines come up one after another, a hard cut each */
+  animation: eu-chart-on 1ms linear calc(500ms + var(--i) * 650ms) both;
+}
+.eu-chart-status li[data-tone="red"] { --c: var(--chart-red); }
+.eu-chart-status li[data-tone="mint"] { --c: var(--chart-mint); }
+.eu-chart-status li span {
+  font-size: 10px;
+  letter-spacing: 0.02em;
+}
+.eu-chart-status li span::after {
+  content: ":";
+}
+
+.eu-chart-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.eu-chart-tags li {
+  padding: 3px 8px 2px;
+  border: 2.5px solid var(--chart-amber);
+  border-radius: 7px;
+  color: var(--chart-amber);
+  font: 700 12px/1 var(--eva-telop), sans-serif;
+  letter-spacing: 0.02em;
+}
+
+@keyframes eu-chart-on {
+  from { visibility: hidden; }
+  to { visibility: visible; }
+}
+
+/* ======================================================= Original: bars */
+.eu-bc .eu-ac-grid,
+.eu-bc .eu-bc-bars,
+.eu-bc .eu-bc-xlabel {
+  display: none;
+}
+.eu-bc .eu-bc-hover {
+  fill: var(--chart-amber);
+  fill-opacity: 0.08;
+}
+
+.eu-bc .eu-bc-guides line {
+  stroke: var(--chart-amber);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 0 10;
+  opacity: 0.5;
+}
+.eu-bc .eu-bc-ruler line {
+  stroke: var(--chart-amber);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px rgba(255, 150, 20, 0.6));
+}
+
+/* the green plate: lime at the top, teal at the floor */
+.eu-bc-stop-top { stop-color: var(--top); }
+.eu-bc-stop-low { stop-color: var(--low); }
+.eu-bc [data-tone="mint"] { --top: #a7ee3a; --low: #1fb3a3; }
+.eu-bc [data-tone="blue"] { --top: #5f7cff; --low: #24317e; }
+.eu-bc [data-tone="amber"] { --top: #ffb43a; --low: #c46a0c; }
+.eu-bc [data-tone="red"] { --top: #ff5a3c; --low: #8e1a0c; }
+.eu-bc [data-tone="grey"] { --top: #b4b8bf; --low: #4f535a; }
+.eu-bc .eu-bc-step {
+  filter: drop-shadow(0 0 5px rgba(150, 240, 80, 0.28));
+}
+.eu-bc .eu-bc-step[data-level] {
+  filter: drop-shadow(0 0 7px rgba(255, 70, 40, 0.45));
+}
+/* settling back down: quick and linear */
+.eu-bc-step,
+.eu-bc-bar {
+  transition:
+    y 260ms linear calc(var(--i, 0) * 6ms),
+    height 260ms linear calc(var(--i, 0) * 6ms);
+}
+/* a spike: the component drives every frame of the rise and the live jitter
+   (bar-chart.tsx), so nothing transitions while it is set */
+.eu-bc[data-spike] :is(.eu-bc-step, .eu-bc-bar) {
+  transition: none;
+}
+/* the columns past the limit flash twice a second from the moment they
+   cross it, until reset */
+.eu-ac.eu-bc[data-spike] :is(.eu-bc-step, .eu-bc-bar)[data-level="alert"] {
+  animation: eu-bc-alarm 500ms linear infinite;
+}
+/* a frame of white where each column hits the ceiling */
+.eu-bc .eu-bc-impact {
+  fill: var(--eu-bc-strike, #ffffff);
+  filter: drop-shadow(0 0 8px var(--eu-bc-strike, #ffffff));
+  pointer-events: none;
+}
+/* the ceiling: a red hairline with spike set, a white bar while columns hit */
+.eu-bc .eu-bc-ceiling {
+  stroke: var(--chart-red);
+  stroke-width: 1.5;
+  opacity: 0;
+}
+.eu-bc[data-spike] .eu-bc-ceiling { opacity: 0.7; }
+.eu-bc[data-spike] .eu-bc-ceiling[data-hit] {
+  stroke: var(--eu-bc-strike, #ffffff);
+  stroke-width: 3;
+  opacity: 1;
+  filter: drop-shadow(0 0 6px var(--eu-bc-strike, #ffffff));
+}
+@keyframes eu-bc-alarm {
+  0%, 49.9% { opacity: 1; }
+  50%, 100% { opacity: 0.28; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eu-bc-step,
+  .eu-bc-bar,
+  .eu-bc[data-spike] :is(.eu-bc-step, .eu-bc-bar) { transition: none; }
+  .eu-ac.eu-bc[data-spike] :is(.eu-bc-step, .eu-bc-bar)[data-level="alert"] { animation: none; }
+}
+.eu-bc .eu-bc-rise {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: eu-bc-rise 1.5s steps(10, end) both;
+}
+@keyframes eu-bc-rise {
+  from { transform: scaleY(0.12); }
+  to { transform: scaleY(1); }
+}
+
+/* amber capsules, stacked from the floor */
+.eu-bc .eu-bc-cap {
+  fill: var(--chart-amber);
+  filter: drop-shadow(0 0 3px rgba(255, 150, 20, 0.55));
+  animation: eu-chart-on 1ms linear calc(200ms + var(--j) * 90ms) both;
+}
+
+/* the mint floor ruler */
+.eu-bc .eu-bc-axis line {
+  stroke: var(--chart-mint);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 2px rgba(92, 242, 180, 0.6));
+}
+.eu-bc .eu-bc-axis .eu-bc-axis-tick[data-major] {
+  stroke-width: 2;
+}
+
+/* ===================================================== Original: lines */
+.eu-lc .eu-lc-row,
+.eu-lc .eu-lc-xlabel {
+  display: none;
+}
+.eu-lc .eu-lc-cols line {
+  stroke: var(--chart-mint);
+  stroke-width: 1.6;
+  opacity: 0.85;
+  filter: drop-shadow(0 0 2px rgba(92, 242, 180, 0.6));
+}
+.eu-lc .eu-lc-cross path {
+  fill: none;
+  stroke: var(--chart-mint);
+  stroke-width: 1.4;
+  opacity: 0.85;
+}
+.eu-lc .eu-lc-ruler line {
+  stroke: var(--chart-amber);
+  stroke-width: 1.5;
+}
+.eu-lc .eu-lc-ruler .eu-lc-ruler-spine {
+  stroke-width: 2;
+}
+.eu-lc .eu-lc-ylabel {
+  fill: var(--chart-amber);
+  font: 700 12px/1 var(--eva-telop), sans-serif;
+  letter-spacing: 0;
+}
+.eu-lc .eu-lc-floor {
+  stroke: var(--chart-amber);
+  stroke-width: 3;
+  filter: drop-shadow(0 0 4px rgba(255, 150, 20, 0.6));
+}
+.eu-lc .eu-lc-limit {
+  stroke: var(--chart-red);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 6;
+  opacity: 0.75;
+}
+.eu-lc .eu-ac-series[data-tone="amber"] { --tone: var(--chart-amber); }
+.eu-lc .eu-lc-line {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--tone) 70%, transparent));
+  stroke-dasharray: 1;
+  animation: eu-lc-draw 1.8s cubic-bezier(0.45, 0, 0.25, 1) calc(var(--k) * 300ms) both;
+}
+@keyframes eu-lc-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.eu-lc .eu-lc-dot {
+  fill: var(--tone);
+}
+
+/* the alarm boxes: red, outlined, blinking once a second */
+.eu-lc-alarm {
+  position: absolute;
+  right: 18px;
+  top: 46%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+}
+.eu-lc-alarm span {
+  padding: 3px 9px 2px;
+  border: 3px solid var(--chart-red);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.7);
+  color: var(--chart-red);
+  font: 700 19px/1 var(--eva-telop), sans-serif;
+  letter-spacing: -0.01em;
+  text-shadow: 0 0 6px rgba(255, 50, 30, 0.7);
+  box-shadow: 0 0 10px rgba(255, 50, 30, 0.45);
+  animation: eu-lc-blink 1s steps(1, end) 1.8s infinite;
+}
+.eu-lc-alarm span:last-child {
+  font-size: 23px;
+}
+@keyframes eu-lc-blink {
+  0% { opacity: 1; }
+  70% { opacity: 0.25; }
+}
+
+/* ======================================================= Modern, Mono */
+.eu-shell[data-fui] :is(.eu-bc, .eu-lc) {
+  --chart-amber: var(--ac-amber);
+  --chart-red: var(--ac-red);
+  --chart-mint: var(--ac-mint);
+}
+.eu-shell[data-fui] :is(.eu-bc, .eu-lc) .eu-ac-title {
+  display: flex;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow: none;
+  color: var(--ac-ink);
+}
+.eu-shell[data-fui] :is(.eu-bc, .eu-lc) .eu-ac-jp {
+  color: var(--ac-muted);
+  opacity: 1;
+}
+.eu-shell[data-fui] :is(.eu-bc, .eu-lc) .eu-ac-desc {
+  margin-top: 4px;
+  padding-left: 0;
+  font: 400 13px/1.35 var(--eva-wide), sans-serif;
+  letter-spacing: 0;
+  color: var(--ac-muted);
+}
+.eu-shell[data-fui] .eu-chart-status {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.eu-shell[data-fui] .eu-chart-status li {
+  align-items: center;
+  padding: 3px 8px;
+  border: 1px solid var(--ac-border);
+  border-radius: 6px;
+  color: var(--ac-muted);
+  font: 500 11.5px/1.2 var(--eva-wide), sans-serif;
+  letter-spacing: 0;
+  text-shadow: none;
+  box-shadow: none;
+  animation: none;
+}
+.eu-shell[data-fui] .eu-chart-status li::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.eu-shell[data-fui] .eu-chart-status li span {
+  font-size: inherit;
+}
+.eu-shell[data-fui] .eu-chart-status li b {
+  color: var(--ac-ink);
+  font-weight: 600;
+}
+.eu-shell[data-fui] .eu-chart-tags li {
+  border: 1px solid var(--ac-border);
+  border-radius: 6px;
+  color: var(--ac-muted);
+  font: 500 11.5px/1.2 var(--eva-wide), sans-serif;
+  letter-spacing: 0;
+}
+
+/* bars: separate, rounded, rising once */
+.eu-shell[data-fui] .eu-bc .eu-bc-plate,
+.eu-shell[data-fui] .eu-bc .eu-bc-axis-line2,
+.eu-shell[data-fui] .eu-bc .eu-bc-axis-tick {
+  display: none;
+}
+.eu-shell[data-fui] .eu-bc .eu-ac-grid,
+.eu-shell[data-fui] .eu-bc .eu-bc-bars,
+.eu-shell[data-fui] .eu-bc .eu-bc-xlabel {
+  display: revert;
+}
+.eu-shell[data-fui] .eu-bc .eu-bc-hover {
+  fill: var(--ac-ink);
+  fill-opacity: 0.04;
+}
+.eu-shell[data-fui] .eu-bc .eu-bc-axis-line {
+  stroke: var(--ac-grid);
+  filter: none;
+}
+.eu-bc-bar[data-tone="amber"] { --tone: var(--ac-amber); }
+.eu-bc-bar[data-tone="red"] { --tone: var(--ac-red); }
+.eu-bc-bar[data-tone="blue"] { --tone: var(--ac-blue); }
+.eu-bc-bar[data-tone="mint"] { --tone: var(--ac-mint); }
+.eu-bc-bar[data-tone="grey"] { --tone: var(--ac-grey); }
+.eu-bc-bar[data-level="warn"] { --tone: var(--ac-amber); }
+.eu-bc-bar[data-level="alert"] { --tone: var(--ac-red); }
+/* Mono has no red: a column past a threshold gets brighter instead */
+.eu-shell[data-theme="mono"] .eu-bc-bar[data-tone="mint"] { --tone: #6f6f6f; }
+.eu-shell[data-theme="mono"] .eu-bc-bar[data-tone="blue"] { --tone: #474747; }
+.eu-shell[data-theme="mono"] .eu-bc-bar[data-level="warn"] { --tone: #c8c8c8; }
+.eu-shell[data-theme="mono"] .eu-bc-bar[data-level="alert"] { --tone: #ffffff; }
+/* mono: the Original glows are tinted drop-shadows; strip their hue so the
+   chart keeps its glow and stays at zero chroma */
+.eu-shell[data-theme="mono"] :is(.eu-bc, .eu-lc) svg {
+  filter: grayscale(1);
+}
+.eu-shell[data-fui] .eu-bc .eu-bc-bar {
+  fill: var(--tone);
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: eu-bc-grow 600ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+@keyframes eu-bc-grow {
+  from { transform: scaleY(0); }
+}
+
+/* lines: shadcn's line chart */
+.eu-shell[data-fui] .eu-lc :is(.eu-lc-cols, .eu-lc-cross, .eu-lc-ruler, .eu-lc-floor) {
+  display: none;
+}
+.eu-shell[data-fui] .eu-lc :is(.eu-lc-row, .eu-lc-xlabel) {
+  display: revert;
+}
+.eu-shell[data-fui] .eu-lc .eu-lc-ylabel {
+  fill: var(--ac-tick);
+  font: 500 10.5px/1 var(--eva-mono), monospace;
+}
+.eu-shell[data-fui] .eu-lc .eu-ac-series[data-tone="amber"] { --tone: var(--ac-amber); }
+.eu-shell[data-fui] .eu-lc .eu-lc-line {
+  stroke-width: 2;
+  filter: none;
+  animation-duration: 900ms;
+}
+.eu-shell[data-fui] .eu-lc .eu-lc-dot {
+  fill: var(--ac-card);
+  stroke: var(--tone);
+  stroke-width: 2;
+}
+.eu-shell[data-fui] .eu-lc .eu-lc-limit {
+  stroke: var(--ac-red);
+  stroke-dasharray: 4 4;
+  stroke-width: 1;
+  opacity: 0.9;
+}
+.eu-shell[data-fui] .eu-lc-alarm {
+  top: 6px;
+  bottom: auto;
+  flex-direction: row;
+  gap: 6px;
+}
+.eu-shell[data-fui] .eu-lc-alarm span,
+.eu-shell[data-fui] .eu-lc-alarm span:last-child {
+  padding: 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--ac-red) 45%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ac-red) 14%, var(--ac-card));
+  color: var(--ac-ink);
+  font: 500 11.5px/1.2 var(--eva-wide), sans-serif;
+  letter-spacing: 0;
+  text-shadow: none;
+  box-shadow: none;
+  animation: none;
+}
+
+/* ===================================================== reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .eu-chart-status li,
+  .eu-bc .eu-bc-rise,
+  .eu-bc .eu-bc-cap,
+  .eu-bc .eu-bc-bar,
+  .eu-lc .eu-lc-line,
+  .eu-bc-step,
+  .eu-lc-alarm span {
+    animation: none !important;
+  }
+  .eu-bc-step,
+  .eu-bc-bar {
+    transition: none;
+  }
+}
