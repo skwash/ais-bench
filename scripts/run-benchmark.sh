@@ -1,48 +1,95 @@
 #!/usr/bin/env bash
 # Run the whole benchmark and write the result files to results/<run-id>/.
+# One run covers the Python adapters, the native harnesses, and the Node libraries.
+# Run it with Node 22 or newer on the PATH, after `make-env.sh`, `make-native.sh`, and `make-node.sh`.
+# Every output is rewritten on each run, so a repeated run with the same run id gives the same file set.
+#
 # Usage: scripts/run-benchmark.sh <run-id> [adapter ...]
+#   An adapter list limits the Python adapters. The native and Node runs always happen.
 set -euo pipefail
 
 RUN="${1:?usage: run-benchmark.sh <run-id> [adapter ...]}"
 shift || true
 ADAPTERS=("$@")
 [ ${#ADAPTERS[@]} -gt 0 ] || ADAPTERS=(pyais libais marlin)
+NATIVE_HARNESSES=(libais marlin)
+NODE_LIBRARIES=(
+  ais-nmea-decoder aisparser aisparser-checksum
+  ais-nmea-decoder-notags aisparser-notags aisparser-checksum-notags
+)
 OUT="results/${RUN}"
 DATA=data
 mkdir -p "$OUT" "$DATA/records"
 
 ais() { uv run ais-bench "$@"; }
+die() { echo "run-benchmark: $*" >&2; exit 1; }
 
 SYNTHETIC=datasets/synthetic-v1/synthetic-v1
 ADVERSARIAL=datasets/adversarial-v1/adversarial-v1
+
+for adapter in "${ADAPTERS[@]}"; do
+  [ -x "envs/${adapter}/bin/python" ] || die "envs/${adapter} is missing. Run scripts/make-env.sh ${adapter}."
+done
+for harness in "${NATIVE_HARNESSES[@]}"; do
+  [ -x "native/${harness}/build/ais-bench-${harness}" ] || [ -x "native/${harness}/target/release/ais-bench-${harness}" ] \
+    || die "the ${harness} native harness is not built. Run scripts/make-native.sh."
+done
+[ -d harnesses/node/node_modules ] || die "Node libraries are missing. Run scripts/make-node.sh."
+node -e 'process.exit(parseInt(process.versions.node) >= 22 ? 0 : 1)' || die "Node 22 or newer is required."
+
 ais verify --dataset "$SYNTHETIC"
 ais verify --dataset "$ADVERSARIAL"
 uv run python datasets/vernon-2016/convert.py --out "$DATA"
+VERNON="$DATA/vernon-2016"
+PERF_DATASETS=("$SYNTHETIC" "$VERNON")
 
 ais describe --dataset "$SYNTHETIC" --out "$OUT/synthetic-v1.describe.json" > /dev/null
-ais describe --dataset "$DATA/vernon-2016" --out "$OUT/vernon-2016.describe.json" > /dev/null
+ais describe --dataset "$VERNON" --out "$OUT/vernon-2016.describe.json" > /dev/null
 
+# Python adapters. Vernon has no golden file, so it gets performance results and decoded counts only.
 for adapter in "${ADAPTERS[@]}"; do
   python="envs/${adapter}/bin/python"
   "$python" -m ais_bench.cli decode --adapter "$adapter" --dataset "$SYNTHETIC" --out "$DATA/records/${adapter}.zst"
   ais score --dataset "$SYNTHETIC" --records "$DATA/records/${adapter}.zst" --out "$OUT/${adapter}.accuracy.json" > /dev/null
   ais robustness --adapter "$adapter" --python "$python" --dataset "$ADVERSARIAL" --out "$OUT/${adapter}.robustness.json" > /dev/null
-  for dataset in "$SYNTHETIC" "$DATA/vernon-2016"; do
-    name="$(basename "$dataset")"
-    ais perf --adapter "$adapter" --python "$python" --dataset "$dataset" --repeats 5 --out "$OUT/${adapter}.perf.${name}.json" > /dev/null
+  for dataset in "${PERF_DATASETS[@]}"; do
+    ais perf --adapter "$adapter" --python "$python" --dataset "$dataset" --repeats 5 --out "$OUT/${adapter}.perf.$(basename "$dataset").json" > /dev/null
   done
 done
 
-# Node libraries run through the Node harness. Run `scripts/make-node.sh` first, with Node 22 or newer.
-if [ -d harnesses/node/node_modules ]; then
-  for library in ais-nmea-decoder aisparser aisparser-checksum; do
-    uv run python scripts/run-node.py "$library" "$DATA/records/node" --dataset "$SYNTHETIC" --adversarial "$ADVERSARIAL" --cpu 1
-    mv "$DATA/records/node/${library}.perf.synthetic-v1.json" "$DATA/records/node/${library}.robustness.json" "$OUT/"
-    ais score --dataset "$SYNTHETIC" --records "$DATA/records/node/${library}.records.zst" --out "$OUT/${library}.accuracy.json" > /dev/null
+# Native harnesses. They have no robustness mode, so the run has no robustness file for them.
+for harness in "${NATIVE_HARNESSES[@]}"; do
+  for dataset in "${PERF_DATASETS[@]}"; do
+    name="$(basename "$dataset")"
+    work="$DATA/records/native/${name}"
+    uv run python scripts/run-native.py "$harness" "$dataset" "$work" --cpu 1
+    mv "$work/${harness}-native.perf.json" "$OUT/${harness}-native.perf.${name}.json"
   done
-fi
+  ais score --dataset "$SYNTHETIC" --records "$DATA/records/native/synthetic-v1/${harness}-native.zst" --out "$OUT/${harness}-native.accuracy.json" > /dev/null
+done
+
+# Node libraries, including the -notags variants.
+for library in "${NODE_LIBRARIES[@]}"; do
+  work="$DATA/records/node"
+  uv run python scripts/run-node.py "$library" "$work" --dataset "$SYNTHETIC" --adversarial "$ADVERSARIAL" --cpu 1
+  mv "$work/${library}.perf.synthetic-v1.json" "$work/${library}.robustness.json" "$OUT/"
+  ais score --dataset "$SYNTHETIC" --records "$work/${library}.records.zst" --out "$OUT/${library}.accuracy.json" > /dev/null
+  uv run python scripts/run-node.py "$library" "$work/vernon" --dataset "$VERNON" --cpu 1
+  mv "$work/vernon/${library}.perf.vernon-2016.json" "$OUT/"
+done
 
 # Release dates come from the package registries and need the network.
 ais maintenance --libraries libraries --out "$OUT/maintenance.json"
 
 ais validate-results --results "$OUT"
+
+# Decoded message counts. Vernon has no golden file, so these counts show the differences between libraries.
+uv run python - "$OUT" <<'PY'
+import json, sys
+from pathlib import Path
+
+for path in sorted(Path(sys.argv[1]).glob("*.perf.*.json")):
+    report = json.loads(path.read_text())
+    adapter, _, dataset = path.name[: -len(".json")].split(".")
+    print(f"{adapter:28} {dataset:14} decoded={report['parse']['messages']:>10,}")
+PY

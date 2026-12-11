@@ -2,7 +2,7 @@ import json
 import re
 from pathlib import Path
 
-from ais_bench.site import build_site, type_support
+from ais_bench.site import build_site, type_support, validate_results
 
 LIBRARIES = Path(__file__).parent.parent / "libraries"
 
@@ -157,3 +157,28 @@ def test_overview_shows_release_columns(tmp_path):
     assert "<td>123</td>" in index
     assert "as of 2025-10-04" in index
     assert "variants" in (out / "method.html").read_text() or "variant" in (out / "method.html").read_text()
+
+
+def test_native_harness_results_appear_on_the_site(tmp_path):
+    results, out = tmp_path / "results", tmp_path / "site"
+    results.mkdir()
+    _write_results(results)
+    accuracy = (results / "pyais.accuracy.json").read_text()
+    perf = {
+        "schema": 1,
+        "kind": "performance",
+        "tool": {},
+        "machine": {},
+        "adapter": "marlin-native",
+        "library_version": "0.1.0",
+        "dataset": {"id": "synthetic-v1"},
+        "parse": {"messages": 10, "messages_per_second": {"median": 5.0}},
+        "extract": {"messages_per_second": {"median": 4.0}},
+        "memory": {"peak_rss_after_parse_mb": 1.0},
+    }
+    (results / "marlin-native.accuracy.json").write_text(accuracy)
+    (results / "marlin-native.perf.synthetic-v1.json").write_text(json.dumps(perf))
+    assert validate_results(results) == []
+    build_site(results, LIBRARIES, out)
+    assert "marlin-native 0.1.0" in (out / "performance.html").read_text()
+    assert "marlin-native" in (out / "index.html").read_text()

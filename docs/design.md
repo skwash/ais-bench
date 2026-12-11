@@ -157,7 +157,7 @@ The capability matrix comes from measured results. A message type is `full` when
 
 ## Runs
 
-A maintainer runs the benchmark by hand on a fixed machine. The result file records the machine profile, the library versions, the tool's git SHA, and the dataset checksums. CI validates the result schema and builds the site. CI does not run the benchmark.
+A maintainer runs the benchmark by hand on a fixed machine, with `scripts/run-benchmark.sh <run-id>`. One run covers the Python adapters, the native harnesses, and the Node libraries (with the `-notags` variants). Every run measures performance on `synthetic-v1` and `vernon-2016`. Vernon has no golden file, so it has no accuracy result, and its decoded counts are in `parse.messages` of each perf report. The native harnesses have no robustness mode, so they have no robustness result. The result file records the machine profile, the library versions, the tool's git SHA, and the dataset checksums. CI validates the result schema and builds the site. CI does not run the benchmark.
 
 ## Build order
 
