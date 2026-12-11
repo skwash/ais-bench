@@ -214,7 +214,7 @@ def tool_info() -> dict:
         except (OSError, subprocess.CalledProcessError):
             return None
 
-    status = git("status", "--porcelain", "--untracked-files=no")
+    status = git("status", "--porcelain", "--untracked-files=no", "--", ".", ":!results", ":!data")
     return {
         "version": __version__,
         "git_sha": git("rev-parse", "HEAD"),
