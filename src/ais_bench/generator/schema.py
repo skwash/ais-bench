@@ -7,7 +7,7 @@ names and units defined here are the target of every library adapter.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 
 
@@ -333,7 +333,8 @@ MESSAGE_SCHEMAS: dict[int, MessageSchema] = {}
 
 
 def _register(type_id: int, name: str, *layouts: Layout) -> None:
-    MESSAGE_SCHEMAS[type_id] = MessageSchema(type_id, name, layouts)
+    pinned = tuple(replace(layout, fixed={**layout.fixed, "message_type": type_id}) for layout in layouts)
+    MESSAGE_SCHEMAS[type_id] = MessageSchema(type_id, name, pinned)
 
 
 for _type, _name in ((1, "position_report_scheduled"), (2, "position_report_assigned"), (3, "position_report_special")):

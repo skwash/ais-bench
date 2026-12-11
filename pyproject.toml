@@ -9,6 +9,7 @@ dependencies = ["zstandard>=0.23"]
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8"]
+crosscheck = ["pyais", "libais"]
 
 [build-system]
 requires = ["hatchling"]
