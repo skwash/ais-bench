@@ -18,13 +18,19 @@ def _read_text(path: Path) -> str:
     return _read_bytes(path).decode("ascii")
 
 
-def read_lines(prefix: Path) -> list[bytes]:
-    """Return the raw input lines of `<prefix>.nmea.zst`, without the receive time.
+def read_timed_lines(prefix: Path) -> list[tuple[int, bytes]]:
+    """Return (receive time in milliseconds, raw line) for each line of `<prefix>.nmea.zst`.
 
     Lines end at a newline byte only. A raw line can hold any other byte.
     """
     data = _read_bytes(Path(f"{prefix}.nmea.zst"))
-    return [line.split(b"\t", 1)[1] for line in data.split(b"\n")[:-1]]
+    pairs = (line.split(b"\t", 1) for line in data.split(b"\n")[:-1])
+    return [(int(time), raw) for time, raw in pairs]
+
+
+def read_lines(prefix: Path) -> list[bytes]:
+    """Return the raw input lines of `<prefix>.nmea.zst`, without the receive time."""
+    return [raw for _, raw in read_timed_lines(prefix)]
 
 
 def read_cases(prefix: Path) -> list[dict]:

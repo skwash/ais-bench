@@ -42,6 +42,24 @@ The encoder is checked against hand-verified vectors from the spec. A cross-chec
 
 The site reports each metric separately. It does not combine them into one score.
 
+## Performance method
+
+`src/ais_bench/perf.py` measures each library in a fresh child process that is pinned to one CPU. It reports three modes:
+
+- `parse`: the adapter's bulk path (`parse_bulk`). It does the least work that gives a parsed message.
+- `extract`: parse plus conversion to the canonical fields. It is the fair comparison for the work a user does.
+- `latency`: the time of each line (p50, p99, max).
+
+It also reports import time, peak RSS, throughput for chosen message types, and multi-process scaling. The scaling test uses a ready/go barrier so that all workers start together. The report schema is in `SCHEMA_VERSION` of `perf.py`.
+
+Fairness caveats:
+
+- marlin objects are lazy. pyais and libais decode all fields at once. Compare `extract` for equal work, not `parse`.
+- Each library uses its own bulk path. The libraries do not decode the same number of messages, so the report lists the count for each library. Read throughput together with the count.
+- Results depend on the machine. The report records the machine profile and `git_dirty`.
+
+`describe` (`src/ais_bench/describe.py`) is a neutral reader. It reports message type counts and line statistics, and hides any count below 10.
+
 ## Runs
 
 A maintainer runs the benchmark by hand on a fixed machine. The result file records the machine profile, the library versions, the tool's git SHA, and the dataset checksums. CI validates the result schema and builds the site. CI does not run the benchmark.

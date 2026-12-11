@@ -10,7 +10,8 @@ from pathlib import Path
 
 import zstandard
 
-from ais_bench.dataset_io import read_cases, read_golden, read_lines, read_records, read_sidecar
+from ais_bench.dataset_io import read_cases, read_golden, read_lines, read_records, read_sidecar, read_timed_lines
+from ais_bench.describe import describe
 from ais_bench.generator.adversarial import make_cases, write_dataset
 from ais_bench.generator.dataset import generate
 from ais_bench.generator.profile import load_profile
@@ -100,6 +101,58 @@ def _robustness(args: argparse.Namespace) -> None:
     print("totals:", report["totals"])
 
 
+def _describe(args: argparse.Namespace) -> None:
+    report = describe(read_timed_lines(Path(args.dataset)), public=not args.local)
+    text = json.dumps(report, indent=2) + "\n"
+    if args.out:
+        Path(args.out).write_text(text)
+    print(text, end="")
+
+
+def _print_perf(report: dict) -> None:
+    parse, extract, latency = report["parse"], report["extract"], report["latency"]
+    rate = parse["messages_per_second"]["median"]
+    cpu = parse["cpu_us_per_message"]["median"]
+    print(f"{report['adapter']} {report['library_version']} on {report['dataset']['id']}")
+    print(f"  parse    {rate:>12,.0f} messages/s   {cpu:.2f} cpu us/message")
+    print(f"  extract  {extract['messages_per_second']['median']:>12,.0f} messages/s")
+    print(f"  latency  p50 {latency.get('p50_us')} us   p99 {latency.get('p99_us')} us")
+    import_ms = report["import"]["seconds"]["median"] * 1000
+    print(f"  import   {import_ms:.0f} ms   peak rss {report['memory']['peak_rss_after_parse_mb']} MB")
+    for entry in report.get("scaling", []):
+        rate = entry["messages_per_second"]
+        print(f"  scaling  {entry['processes']} processes: {rate:,.0f} messages/s ({entry['efficiency']:.0%})")
+
+
+def _perf(args: argparse.Namespace) -> None:
+    import os
+
+    from ais_bench.perf import run_perf
+
+    allowed = sorted(os.sched_getaffinity(0))
+    cores = [int(c) for c in args.cores.split(",")] if args.cores else allowed[1:] or allowed
+    types = [int(t) for t in args.types.split(",")] if args.types else []
+    report = run_perf(
+        args.adapter, args.python, Path(args.dataset), args.repeats, args.warmup, types, cores, args.scaling
+    )
+    if args.out:
+        Path(args.out).write_text(json.dumps(report, indent=2) + "\n")
+    _print_perf(report)
+
+
+def _perf_child(args: argparse.Namespace) -> None:
+    from ais_bench import perf
+
+    perf.pin(args.pin)
+    if args.import_only:
+        print(json.dumps(perf.child_import_only(args.adapter)))
+    elif args.worker:
+        perf.child_scaling_worker(args.adapter, Path(args.dataset))
+    else:
+        types = [int(t) for t in args.types.split(",")] if args.types else []
+        print(json.dumps(perf.child_measure(args.adapter, Path(args.dataset), args.repeats, args.warmup, types)))
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="ais-bench")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -143,6 +196,32 @@ def main(argv: list[str] | None = None) -> None:
     rob.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS)
     rob.add_argument("--out")
     rob.set_defaults(handler=_robustness)
+    des = commands.add_parser("describe", help="Print aggregate statistics of a dataset.")
+    des.add_argument("--dataset", required=True)
+    des.add_argument("--local", action="store_true", help="Do not hide small counts. For local use only.")
+    des.add_argument("--out")
+    des.set_defaults(handler=_describe)
+    prf = commands.add_parser("perf", help="Measure the performance of one adapter.")
+    prf.add_argument("--adapter", required=True)
+    prf.add_argument("--python", required=True, help="Python of the library environment.")
+    prf.add_argument("--dataset", required=True)
+    prf.add_argument("--repeats", type=int, default=5)
+    prf.add_argument("--warmup", type=int, default=1)
+    prf.add_argument("--types", help="Comma-separated message types to measure on their own.")
+    prf.add_argument("--cores", help="Comma-separated CPUs to use. The first one runs the single-process test.")
+    prf.add_argument("--scaling", action="store_true", help="Also measure throughput with several processes.")
+    prf.add_argument("--out")
+    prf.set_defaults(handler=_perf)
+    chd = commands.add_parser("perf-child", help="Internal: one measurement process.")
+    chd.add_argument("--adapter", required=True)
+    chd.add_argument("--dataset")
+    chd.add_argument("--repeats", type=int, default=5)
+    chd.add_argument("--warmup", type=int, default=1)
+    chd.add_argument("--types")
+    chd.add_argument("--pin", type=int)
+    chd.add_argument("--import-only", action="store_true")
+    chd.add_argument("--worker", action="store_true")
+    chd.set_defaults(handler=_perf_child)
     args = parser.parse_args(argv)
     args.handler(args)
 

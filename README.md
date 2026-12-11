@@ -49,3 +49,19 @@ To run the tests with all three libraries, use `uv run --group libraries pytest`
 uv run ais-bench generate-adversarial --profile profiles/realistic-v1.toml --seed 1 --per-mutation 100 --id adversarial-v1 --out data
 uv run ais-bench robustness --adapter pyais --python envs/pyais/bin/python --dataset data/adversarial-v1 --out results/pyais.robustness.json
 ```
+
+## Run the performance benchmark
+
+```
+uv run ais-bench perf --adapter marlin --python envs/marlin/bin/python --dataset data/synthetic-v1 --repeats 5 --out results/marlin.perf.json
+```
+
+Run it on a quiet machine. Each measurement uses a fresh process that is pinned to one CPU.
+
+## Describe a dataset
+
+`describe` reads a dataset without any library. It prints aggregate counts only, and it hides any count below 10.
+
+```
+uv run ais-bench describe --dataset data/synthetic-v1
+```

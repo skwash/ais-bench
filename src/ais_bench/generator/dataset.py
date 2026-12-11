@@ -79,7 +79,8 @@ class _Transport:
         if rng.chance(profile.duplicate_share):
             # A copy starts after the original ends, so the fragments of the two copies never overlap.
             copies.append((span_ms + rng.randint(*DUPLICATE_DELAY_MS), rng.choice(profile.receivers)))
-        sequence = self._free_sequence(rx_ms, rx_ms + copies[-1][0] + span_ms) if parts > 1 else None
+        sequence, delay = self._free_sequence(rx_ms, rx_ms + copies[-1][0] + span_ms) if parts > 1 else (None, 0)
+        rx_ms += delay
         sentence_lines = sentences(bitstring, channel=channel, sequence_id=sequence)
         group = self._next_group() if parts > 1 else 0
         pending = []
@@ -97,18 +98,23 @@ class _Transport:
                 pending.append(self._entry(part_ms, text, golden if last else None))
         return pending
 
-    def _free_sequence(self, start_ms: int, end_ms: int) -> int:
+    def _free_sequence(self, start_ms: int, end_ms: int) -> tuple[int, int]:
         """Pick a sequence ID that no other multipart message is using on either channel.
 
         NMEA does not make the channel part of a fragment's identity, so decoders can
-        reasonably join fragments that share an ID across channels."""
+        reasonably join fragments that share an ID across channels. When all IDs are busy,
+        the message waits for the earliest one. Return the ID and the wait in milliseconds."""
         for _ in range(SEQUENCE_ID_COUNT):
             candidate = self._sequence
             self._sequence = (self._sequence + 1) % SEQUENCE_ID_COUNT
             if self._busy_until.get(candidate, -1) < start_ms:
                 self._busy_until[candidate] = end_ms
-                return candidate
-        raise RuntimeError("all sequence IDs are in use; lower the multipart share or the rate")
+                return candidate, 0
+        candidate = min(self._busy_until, key=self._busy_until.__getitem__)
+        delay = self._busy_until[candidate] + 1 - start_ms
+        self._busy_until[candidate] = end_ms + delay
+        self._sequence = (candidate + 1) % SEQUENCE_ID_COUNT
+        return candidate, delay
 
     def _next_group(self) -> int:
         self._group = self._group % GROUP_ID_COUNT + 1
