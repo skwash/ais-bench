@@ -42,4 +42,7 @@ if [ -d harnesses/node/node_modules ]; then
   done
 fi
 
+# Release dates come from the package registries and need the network.
+ais maintenance --libraries libraries --out "$OUT/maintenance.json"
+
 ais validate-results --results "$OUT"

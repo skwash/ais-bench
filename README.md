@@ -100,6 +100,16 @@ uv run ais-bench site --results results/2026-q4 --out site
 
 The site is plain HTML with no scripts. Library metadata is in `libraries/<adapter>.toml`.
 
+## Record the maintenance metric
+
+The command reads the release lists of PyPI, crates.io, and npm, and writes the date of the latest stable release of each library. It needs the network. `scripts/run-benchmark.sh` runs it after the benchmarks.
+
+```
+uv run ais-bench maintenance --libraries libraries --out results/2026-q4/maintenance.json
+```
+
+Each library in `libraries/<adapter>.toml` has `registry` and `package`. The site shows the result in the overview table.
+
 ## Automation
 
 - `.github/workflows/ci.yml` runs lint, tests, and result validation on each push and pull request.

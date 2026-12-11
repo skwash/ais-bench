@@ -111,3 +111,49 @@ def test_variants_are_marked_on_the_overview(tmp_path):
     assert "variant of aisparser)" in index
     assert "Harness variants" in index
     assert "The harness removes the tag block" in index
+
+
+def _maintenance_report():
+    entry = {
+        "package": "pyais",
+        "registry": "pypi",
+        "benchmarked_version": "2.0.0",
+        "benchmarked_release_date": "2025-01-01",
+        "latest_version": "2.1.0",
+        "latest_release_date": "2025-06-01",
+        "releases_behind": 1,
+        "days_since_latest_release": 123,
+        "days_since_benchmarked_release": 200,
+        "retrieved_at": "2025-10-04T00:00:00+00:00",
+    }
+    return {"schema": 1, "as_of": "2025-10-04", "libraries": {"pyais": entry}}
+
+
+def test_maintenance_is_optional_and_validated(tmp_path):
+    from ais_bench.site import validate_results
+
+    _write_results(tmp_path)
+    assert validate_results(tmp_path) == []
+    (tmp_path / "maintenance.json").write_text(json.dumps(_maintenance_report()))
+    assert validate_results(tmp_path) == []
+    broken = _maintenance_report()
+    del broken["libraries"]["pyais"]["latest_version"]
+    (tmp_path / "maintenance.json").write_text(json.dumps(broken))
+    assert any("latest_version" in p for p in validate_results(tmp_path))
+    (tmp_path / "maintenance.json").write_text("{}")
+    assert any("maintenance.json" in p for p in validate_results(tmp_path))
+
+
+def test_overview_shows_release_columns(tmp_path):
+    results, out = tmp_path / "results", tmp_path / "site"
+    results.mkdir()
+    _write_results(results)
+    build_site(results, LIBRARIES, out)
+    assert "Days since release" in (out / "index.html").read_text()
+    (results / "maintenance.json").write_text(json.dumps(_maintenance_report()))
+    build_site(results, LIBRARIES, out)
+    index = (out / "index.html").read_text()
+    assert "2.1.0 (2025-06-01)" in index
+    assert "<td>123</td>" in index
+    assert "as of 2025-10-04" in index
+    assert "variants" in (out / "method.html").read_text() or "variant" in (out / "method.html").read_text()

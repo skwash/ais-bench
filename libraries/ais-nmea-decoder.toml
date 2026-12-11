@@ -5,3 +5,6 @@ language = "TypeScript"
 implementation = "TypeScript compiled to JavaScript, for Node.js"
 api_style = "Stateful decoder: parse(line) returns a decoded, pending, or error result (AisDecoder)"
 color = "#e24d8b"
+
+registry = "npm"
+package = "ais-nmea-decoder"

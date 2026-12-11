@@ -134,11 +134,24 @@ The `-notags` runs exist to show what each library does on clean input. The libr
 - The as-is runs (`ais-nmea-decoder`, `aisparser`, `aisparser-checksum`) stay the headline. They show what a user gets when a feed has tag blocks. The `-notags` runs are secondary. Do not rank a variant above the library that reads tag blocks itself.
 - The site marks each variant in the overview and keeps it as a separate adapter name. `libraries/<variant>.toml` has `variant_of` and `note`.
 
+## Maintenance metric
+
+`src/ais_bench/maintenance.py` measures the time since the last release of each library. It reads only the release lists of the package registries. It does not read commit dates or the GitHub API.
+
+- `libraries/<adapter>.toml` has `registry` (`pypi`, `crates`, or `npm`) and `package` for each base library. A variant (`variant_of`) has neither field and uses the entry of its base library. `marlin` records `marlin-py` on PyPI, the package that the Python adapter uses. The native harness uses the `marlin-ais` crate on crates.io.
+- `ais-bench maintenance --libraries libraries --out <run>/maintenance.json` fetches PyPI JSON, crates.io, and npm metadata with `urllib` and the User-Agent `ais-bench`. It sends no other data. `scripts/run-benchmark.sh` runs it after the benchmarks.
+- The command ignores yanked versions and pre-releases. The release date of a PyPI version is the earliest file upload. The latest release is the stable release with the newest date.
+- Each entry has `package`, `registry`, `benchmarked_version`, `benchmarked_release_date`, `latest_version`, `latest_release_date`, `releases_behind`, `days_since_latest_release`, `days_since_benchmarked_release`, and `retrieved_at`. The file has `as_of`, a UTC date. Both day counts use this date.
+- The benchmarked version is the `library_version` of the `<adapter>.perf.*.json` reports of the run. These reports take it from the adapter environment or from the Node harness `info` mode. `releases_behind` counts stable releases with a later date than the benchmarked release. A backport release counts too.
+- A failed lookup writes an `error` entry for that library, and the command exits with status 1 after it writes the file.
+- `collect` takes the fetch function as an argument, so the tests run offline with fixtures. `validate-results` checks `maintenance.json` when it is present and accepts a run without it.
+- A release date reflects release practice as well as activity. The site says this on the Method page.
+
 ## Site
 
 `src/ais_bench/site.py` turns the result files of one run into static pages: overview, capability, accuracy, robustness, performance, datasets, and method. It adds no numbers of its own.
 
-The overview table lists the language of each library (`language` in `libraries/<adapter>.toml`). The performance and robustness pages show Node libraries next to the Python libraries. They use the same result file names, so the run name is the adapter name (`aisparser`, `aisparser-checksum`, `ais-nmea-decoder`, and the `-notags` variants). A variant uses the color of its base library. The chart labels name each variant. The overview table marks it with `variant of <base>`, and a note under the table explains the harness change.
+The overview table lists the language of each library (`language` in `libraries/<adapter>.toml`) and, when the run has `maintenance.json`, the latest release and the days since it. A variant shows the values of its base library. The site build makes no network request. The performance and robustness pages show Node libraries next to the Python libraries. They use the same result file names, so the run name is the adapter name (`aisparser`, `aisparser-checksum`, `ais-nmea-decoder`, and the `-notags` variants). A variant uses the color of its base library. The chart labels name each variant. The overview table marks it with `variant of <base>`, and a note under the table explains the harness change.
 
 The capability matrix comes from measured results. A message type is `full` when the synthetic run decoded every message with every field present and correct. Otherwise the cell names the missing or wrong fields. The checksum row comes from the `bad_checksum` robustness cases. Interface, license, and implementation come from `libraries/<adapter>.toml`.
 

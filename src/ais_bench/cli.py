@@ -16,6 +16,7 @@ from ais_bench.generator.adversarial import make_cases, write_dataset
 from ais_bench.generator.dataset import generate
 from ais_bench.generator.profile import load_profile
 from ais_bench.ingest import verify
+from ais_bench.maintenance import collect
 from ais_bench.robustness import DEFAULT_TIMEOUT_SECONDS, OUTCOMES, run_cases, run_robustness, score_cases
 from ais_bench.score.accuracy import score
 from ais_bench.site import DEFAULT_THEME, THEMES, build_site, validate_results
@@ -118,6 +119,25 @@ def _describe(args: argparse.Namespace) -> None:
 def _site(args: argparse.Namespace) -> None:
     for path in build_site(Path(args.results), Path(args.libraries), Path(args.out), args.theme):
         print(path)
+
+
+def _maintenance(args: argparse.Namespace) -> None:
+    out = Path(args.out)
+    results = Path(args.results) if args.results else out.parent
+    report = collect(Path(args.libraries), results)
+    out.write_text(json.dumps(report, indent=2) + "\n")
+    failed = 0
+    for name, entry in report["libraries"].items():
+        if "error" in entry:
+            failed += 1
+            print(f"{name}: {entry['error']}")
+        else:
+            print(
+                f"{name}: {entry['benchmarked_version']} -> latest {entry['latest_version']} "
+                f"({entry['latest_release_date']}, {entry['days_since_latest_release']} days ago)"
+            )
+    if failed:
+        raise SystemExit(1)
 
 
 def _validate_results(args: argparse.Namespace) -> None:
@@ -236,6 +256,11 @@ def main(argv: list[str] | None = None) -> None:
     sit.add_argument("--out", default="site")
     sit.add_argument("--theme", choices=sorted(THEMES), default=DEFAULT_THEME)
     sit.set_defaults(handler=_site)
+    mnt = commands.add_parser("maintenance", help="Fetch release dates from the package registries.")
+    mnt.add_argument("--libraries", default="libraries")
+    mnt.add_argument("--out", required=True, help="Path of maintenance.json, in the run directory.")
+    mnt.add_argument("--results", help="Run directory with the perf reports (default: the directory of --out).")
+    mnt.set_defaults(handler=_maintenance)
     vre = commands.add_parser("validate-results", help="Check the result files of one run.")
     vre.add_argument("--results", required=True)
     vre.set_defaults(handler=_validate_results)

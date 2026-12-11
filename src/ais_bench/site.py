@@ -5,6 +5,7 @@ Result files in the results directory:
 - `<adapter>.accuracy.json`, `<adapter>.robustness.json`
 - `<adapter>.perf.<dataset>.json`
 - `<dataset>.describe.json`
+- `maintenance.json` (optional)
 
 Library metadata comes from `<libraries>/<adapter>.toml`. The site has no scripts and makes no external requests.
 It carries its own fonts.
@@ -132,7 +133,7 @@ def _style(theme: str) -> str:
 
 def load_results(results_dir: Path) -> dict:
     """Group the result files by kind. Missing files leave their entries out."""
-    results: dict = {"accuracy": {}, "robustness": {}, "perf": {}, "describe": {}}
+    results: dict = {"accuracy": {}, "robustness": {}, "perf": {}, "describe": {}, "maintenance": {}}
     for path in sorted(results_dir.glob("*.json")):
         stem = path.name[: -len(".json")]
         parts = stem.split(".")
@@ -140,6 +141,8 @@ def load_results(results_dir: Path) -> dict:
             results[parts[1]][parts[0]] = json.loads(path.read_text())
         elif len(parts) == 3 and parts[1] == "perf":
             results["perf"].setdefault(parts[2], {})[parts[0]] = json.loads(path.read_text())
+        elif stem == "maintenance":
+            results["maintenance"] = json.loads(path.read_text())
         elif len(parts) == 2 and parts[1] == "describe":
             results["describe"][parts[0]] = json.loads(path.read_text())
     return results
@@ -301,6 +304,23 @@ def _variant_notes(libraries: dict, adapters: list[str]) -> str:
     return f'<p>Harness variants:</p><ul class="note">{"".join(items)}</ul>' if items else ""
 
 
+def _release_cells(adapter: str, libraries: dict, results: dict) -> list[str]:
+    """Latest release and its age. A variant shows the entry of its base library."""
+    entries = results["maintenance"].get("libraries", {})
+    entry = entries.get(libraries.get(adapter, {}).get("variant_of", adapter))
+    if not entry or "error" in entry:
+        return ["", ""]
+    return [
+        escape(f"{entry['latest_version']} ({entry['latest_release_date']})"),
+        str(entry["days_since_latest_release"]),
+    ]
+
+
+def _maintenance_note(results: dict) -> str:
+    as_of = results["maintenance"].get("as_of")
+    return f'<p class="note">Release data from the package registries, as of {escape(as_of)}.</p>' if as_of else ""
+
+
 def _overview(results: dict, libraries: dict, adapters: list[str]) -> str:
     rows = []
     for adapter in adapters:
@@ -317,6 +337,7 @@ def _overview(results: dict, libraries: dict, adapters: list[str]) -> str:
                 escape(meta.get("license", "")),
                 escape(meta.get("language", "")),
                 escape(meta.get("implementation", "")),
+                *_release_cells(adapter, libraries, results),
             ]
         )
     machine = tool = None
@@ -335,7 +356,11 @@ def _overview(results: dict, libraries: dict, adapters: list[str]) -> str:
         "It reports each metric separately and gives no combined score.</p>"
         + _crash_notes(results, adapters)
         + "".join(_readouts(a, results) for a in adapters)
-        + _table(["Library", "Version", "License", "Language", "Implementation"], rows)
+        + _table(
+            ["Library", "Version", "License", "Language", "Implementation", "Latest release", "Days since release"],
+            rows,
+        )
+        + _maintenance_note(results)
         + _variant_notes(libraries, adapters)
         + run
     )
@@ -564,6 +589,10 @@ METHOD = (
     "for the unbroken message.</li>"
     "<li><b>Capability</b>: derived from the accuracy and robustness results, plus library metadata.</li></ul>"
     "<p>An adapter converts a value only where the library documents its unit. It does not fix wrong output.</p>"
+    "<p>Maintenance: the overview shows the latest stable release of each library and the days since that release. "
+    "The data comes from the package registries (PyPI, crates.io, npm) at the run date. It ignores yanked and "
+    "pre-releases. A release date reflects release practice as well as activity, so a library with no recent release "
+    "can still be maintained. A variant uses the entry of its base library.</p>"
     '<p class="note">The visual style uses the Original theme and the stylesheets of '
     '<a href="https://www.ff.bio/ui/evangelion">Evangelion UI</a> (MIT license). '
     "Fonts: Barlow Condensed, League Gothic, Newsreader, and Share Tech Mono, under the SIL Open Font License. "
@@ -620,6 +649,39 @@ REQUIRED_KEYS = {
     },
     "describe": {"lines", "messages", "message_counts"},
 }
+MAINTENANCE_KEYS = {"package", "registry", "retrieved_at"}
+MAINTENANCE_RELEASE_KEYS = {
+    "benchmarked_version",
+    "benchmarked_release_date",
+    "latest_version",
+    "latest_release_date",
+    "releases_behind",
+    "days_since_latest_release",
+    "days_since_benchmarked_release",
+}
+
+
+def _validate_maintenance(path: Path) -> list[str]:
+    from ais_bench.maintenance import SCHEMA_VERSION
+
+    try:
+        report = json.loads(path.read_text())
+    except json.JSONDecodeError as error:
+        return [f"{path.name}: {error}"]
+    if (
+        report.get("schema") != SCHEMA_VERSION
+        or not report.get("as_of")
+        or not isinstance(report.get("libraries"), dict)
+    ):
+        return [f"{path.name}: needs schema {SCHEMA_VERSION}, as_of, and libraries"]
+    problems = []
+    for name, entry in report["libraries"].items():
+        missing = MAINTENANCE_KEYS - set(entry)
+        if "error" not in entry:
+            missing |= MAINTENANCE_RELEASE_KEYS - set(entry)
+        if missing:
+            problems.append(f"{path.name}: {name} is missing keys {sorted(missing)}")
+    return problems
 
 
 def validate_results(results_dir: Path) -> list[str]:
@@ -631,6 +693,9 @@ def validate_results(results_dir: Path) -> list[str]:
     if not paths:
         return [f"{results_dir}: no result files"]
     for path in paths:
+        if path.name == "maintenance.json":
+            problems += _validate_maintenance(path)
+            continue
         parts = path.name[: -len(".json")].split(".")
         kind = parts[1] if len(parts) >= 2 else ""
         if kind == "perf" and len(parts) == 3:

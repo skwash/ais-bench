@@ -5,3 +5,6 @@ implementation = "Pure Python"
 api_style = "Iterator over a stream of lines (IterMessages)"
 color = "#338ced"
 language = "Python"
+
+registry = "pypi"
+package = "pyais"
