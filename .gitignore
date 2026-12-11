@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+dist/
+site/
+# Datasets and per-library virtual environments stay on the run machine.
+/data/
+/envs/
