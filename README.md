@@ -25,8 +25,10 @@ The repository holds the design, the message schema, the encoder, and the synthe
 
 ## Generate a dataset
 
+The synthetic sets `synthetic-v1` and `adversarial-v1` are committed under `datasets/`, so runs are repeatable. To make a new set, write it to `data/`, which Git ignores:
+
 ```
-uv run ais-bench generate --profile profiles/realistic-v1.toml --seed 1 --messages 100000 --id synthetic-v1 --out data
+uv run ais-bench generate --profile profiles/realistic-v1.toml --seed 1 --messages 200000 --id my-set --out data
 ```
 
 ## Run the adapters
@@ -37,8 +39,8 @@ Each library gets its own environment, so versions cannot conflict.
 scripts/make-env.sh pyais
 scripts/make-env.sh libais
 scripts/make-env.sh marlin
-envs/pyais/bin/python -m ais_bench.cli decode --adapter pyais --dataset data/synthetic-v1 --out results/pyais.records.jsonl.zst
-uv run ais-bench score --dataset data/synthetic-v1 --records results/pyais.records.jsonl.zst
+envs/pyais/bin/python -m ais_bench.cli decode --adapter pyais --dataset datasets/synthetic-v1/synthetic-v1 --out results/pyais.records.jsonl.zst
+uv run ais-bench score --dataset datasets/synthetic-v1/synthetic-v1 --records results/pyais.records.jsonl.zst
 ```
 
 To run the tests with all three libraries, use `uv run --group libraries pytest`.
@@ -46,14 +48,14 @@ To run the tests with all three libraries, use `uv run --group libraries pytest`
 ## Run the robustness check
 
 ```
-uv run ais-bench generate-adversarial --profile profiles/realistic-v1.toml --seed 1 --per-mutation 100 --id adversarial-v1 --out data
-uv run ais-bench robustness --adapter pyais --python envs/pyais/bin/python --dataset data/adversarial-v1 --out results/pyais.robustness.json
+uv run ais-bench generate-adversarial --profile profiles/realistic-v1.toml --seed 1 --per-mutation 100 --id my-cases --out data
+uv run ais-bench robustness --adapter pyais --python envs/pyais/bin/python --dataset datasets/adversarial-v1/adversarial-v1 --out results/pyais.robustness.json
 ```
 
 ## Run the performance benchmark
 
 ```
-uv run ais-bench perf --adapter marlin --python envs/marlin/bin/python --dataset data/synthetic-v1 --repeats 5 --out results/marlin.perf.json
+uv run ais-bench perf --adapter marlin --python envs/marlin/bin/python --dataset datasets/synthetic-v1/synthetic-v1 --repeats 5 --out results/marlin.perf.json
 ```
 
 Run it on a quiet machine. Each measurement uses a fresh process that is pinned to one CPU.
@@ -63,7 +65,7 @@ Run it on a quiet machine. Each measurement uses a fresh process that is pinned 
 `describe` reads a dataset without any library. It prints aggregate counts only, and it hides any count below 10.
 
 ```
-uv run ais-bench describe --dataset data/synthetic-v1
+uv run ais-bench describe --dataset datasets/synthetic-v1/synthetic-v1
 ```
 
 ## Build a public dataset

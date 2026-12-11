@@ -41,6 +41,11 @@ def write_dataset(
     return sidecar
 
 
+def _read_all(path: Path) -> bytes:
+    with path.open("rb") as stream:
+        return zstandard.ZstdDecompressor().stream_reader(stream).read()
+
+
 def verify(prefix: Path, expected_sha256: str | None = None) -> list[str]:
     """Return the problems found. The data must match its sidecar and, when given, the expected checksum."""
     sidecar = read_sidecar(prefix)
@@ -49,8 +54,13 @@ def verify(prefix: Path, expected_sha256: str | None = None) -> list[str]:
     problems = []
     if actual != sidecar["sha256"]:
         problems.append(f"data sha256 {actual} differs from the sidecar {sidecar['sha256']}")
-    if len(data) != sidecar["bytes"]:
+    if "bytes" in sidecar and len(data) != sidecar["bytes"]:
         problems.append(f"data has {len(data)} bytes, the sidecar says {sidecar['bytes']}")
     if expected_sha256 and actual != expected_sha256:
         problems.append(f"data sha256 {actual} differs from the expected {expected_sha256}")
+    for key, suffix in (("golden_sha256", "golden.jsonl.zst"), ("cases_sha256", "cases.jsonl.zst")):
+        if key in sidecar:
+            digest = hashlib.sha256(_read_all(Path(f"{prefix}.{suffix}"))).hexdigest()
+            if digest != sidecar[key]:
+                problems.append(f"{suffix} sha256 {digest} differs from the sidecar {sidecar[key]}")
     return problems

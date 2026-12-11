@@ -13,20 +13,23 @@ mkdir -p "$OUT" "$DATA/records"
 
 ais() { uv run ais-bench "$@"; }
 
-ais generate --profile profiles/realistic-v1.toml --seed 1 --messages 200000 --id synthetic-v1 --out "$DATA"
-ais generate-adversarial --profile profiles/realistic-v1.toml --seed 1 --per-mutation 100 --id adversarial-v1 --out "$DATA"
+SYNTHETIC=datasets/synthetic-v1/synthetic-v1
+ADVERSARIAL=datasets/adversarial-v1/adversarial-v1
+ais verify --dataset "$SYNTHETIC"
+ais verify --dataset "$ADVERSARIAL"
 uv run python datasets/vernon-2016/convert.py --out "$DATA"
 
-ais describe --dataset "$DATA/synthetic-v1" --out "$OUT/synthetic-v1.describe.json" > /dev/null
+ais describe --dataset "$SYNTHETIC" --out "$OUT/synthetic-v1.describe.json" > /dev/null
 ais describe --dataset "$DATA/vernon-2016" --out "$OUT/vernon-2016.describe.json" > /dev/null
 
 for adapter in "${ADAPTERS[@]}"; do
   python="envs/${adapter}/bin/python"
-  "$python" -m ais_bench.cli decode --adapter "$adapter" --dataset "$DATA/synthetic-v1" --out "$DATA/records/${adapter}.zst"
-  ais score --dataset "$DATA/synthetic-v1" --records "$DATA/records/${adapter}.zst" --out "$OUT/${adapter}.accuracy.json" > /dev/null
-  ais robustness --adapter "$adapter" --python "$python" --dataset "$DATA/adversarial-v1" --out "$OUT/${adapter}.robustness.json" > /dev/null
-  for dataset in synthetic-v1 vernon-2016; do
-    ais perf --adapter "$adapter" --python "$python" --dataset "$DATA/$dataset" --repeats 5 --out "$OUT/${adapter}.perf.${dataset}.json" > /dev/null
+  "$python" -m ais_bench.cli decode --adapter "$adapter" --dataset "$SYNTHETIC" --out "$DATA/records/${adapter}.zst"
+  ais score --dataset "$SYNTHETIC" --records "$DATA/records/${adapter}.zst" --out "$OUT/${adapter}.accuracy.json" > /dev/null
+  ais robustness --adapter "$adapter" --python "$python" --dataset "$ADVERSARIAL" --out "$OUT/${adapter}.robustness.json" > /dev/null
+  for dataset in "$SYNTHETIC" "$DATA/vernon-2016"; do
+    name="$(basename "$dataset")"
+    ais perf --adapter "$adapter" --python "$python" --dataset "$dataset" --repeats 5 --out "$OUT/${adapter}.perf.${name}.json" > /dev/null
   done
 done
 
