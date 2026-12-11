@@ -73,3 +73,12 @@ def test_text_ignores_padding_and_empty_matches_none():
     stats = score([golden], [{"line": 1, "message_type": 5, "name": "SEA@@@@", "destination": None}])["types"]["5"]
     assert outcome(stats, "name") == {"correct": 1}
     assert outcome(stats, "destination") == {"correct": 1}
+
+
+def test_crash_records_are_counted_separately():
+    golden = [{"line": 1, "message_type": 1, "layout": "1"}, {"line": 2, "message_type": 1, "layout": "1"}]
+    records = [{"line": 1, "error": "Crash: x", "error_module": "ais_bench"}, {"line": 2, "error": "ValueError: y"}]
+    report = score(golden, records)
+    assert report["totals"]["crashes"] == 1
+    assert report["totals"]["errors"] == 1
+    assert report["crash_lines"] == [{"line": 1, "message_type": 1, "layout": "1"}]

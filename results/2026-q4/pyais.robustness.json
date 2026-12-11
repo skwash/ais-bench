@@ -170,7 +170,7 @@
           ]
         }
       ],
-      "max_seconds": 0.0
+      "max_seconds": 0.0001
     },
     "extended_payload": {
       "cases": 100,
@@ -196,7 +196,7 @@
           }
         }
       ],
-      "max_seconds": 0.0
+      "max_seconds": 0.0001
     },
     "invalid_fill_bits": {
       "cases": 100,
@@ -397,7 +397,7 @@
         "ok": 100
       },
       "examples": [],
-      "max_seconds": 0.0007
+      "max_seconds": 0.0004
     },
     "other_talker": {
       "cases": 100,

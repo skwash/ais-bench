@@ -69,3 +69,18 @@ def test_validate_results(tmp_path):
     problems = validate_results(tmp_path)
     assert any("missing keys" in p for p in problems)
     assert any("unknown file name" in p for p in problems)
+
+
+def test_crashes_are_reported(tmp_path):
+    results, out = tmp_path / "results", tmp_path / "site"
+    results.mkdir()
+    _write_results(results)
+    accuracy = json.loads((results / "pyais.accuracy.json").read_text())
+    accuracy["crash_lines"] = [{"line": 7, "message_type": 8, "layout": "8_1_26"}]
+    accuracy["types"]["1"]["crashes"] = 1
+    accuracy["totals"]["crashes"] = 1
+    (results / "pyais.accuracy.json").write_text(json.dumps(accuracy))
+    build_site(results, LIBRARIES, out)
+    for page in ("index.html", "accuracy.html"):
+        assert "ended the whole process 1 time" in (out / page).read_text()
+    assert "crashes: 1" in (out / "capability.html").read_text()

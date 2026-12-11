@@ -72,13 +72,16 @@ def load_libraries(libraries_dir: Path) -> dict[str, dict]:
 def type_support(stats: dict) -> tuple[str, str]:
     """Return (class, label) for one message type of one library, from its accuracy statistics."""
     golden, decoded = stats["golden"], stats["decoded"]
+    crashes = stats.get("crashes", 0)
     if not decoded:
-        return "none", "none"
+        return "none", "none" + (f", crashes: {crashes}" if crashes else "")
     wrong = sorted(name for name, counts in stats["fields"].items() if counts.get("wrong"))
     absent = sorted(name for name, counts in stats["fields"].items() if counts.get("absent"))
-    if decoded == golden and not wrong and not absent:
+    if decoded == golden and not wrong and not absent and not crashes:
         return "full", "full"
     parts = []
+    if crashes:
+        parts.append(f"crashes: {crashes}")
     if decoded < golden:
         parts.append(f"{decoded / golden:.0%} decoded")
     if wrong:
@@ -130,6 +133,33 @@ def _adapters(results: dict, libraries: dict) -> list[str]:
     return sorted(seen)
 
 
+def _crash_notes(results: dict, adapters: list[str]) -> str:
+    """Name each library that ended the process, with the message types that caused it."""
+    items = []
+    for adapter in adapters:
+        crashes = results["accuracy"].get(adapter, {}).get("crash_lines", [])
+        if not crashes:
+            continue
+        kinds: dict[str, int] = {}
+        for crash in crashes:
+            name = crash.get("layout") or f"type {crash['message_type']}"
+            kinds[name] = kinds.get(name, 0) + 1
+        causes = ", ".join(f"{name} ({count})" for name, count in sorted(kinds.items()))
+        items.append(
+            f"<li><b>{_label(adapter, results)}</b> ended the whole process {len(crashes)} "
+            f"time{'s' if len(crashes) != 1 else ''} while it decoded the synthetic dataset. "
+            f"Messages: {escape(causes)}. "
+            "The benchmark restarts the library after the next line. A multipart message in progress at that point is "
+            "reported as missing.</li>"
+        )
+    if not items:
+        return ""
+    return (
+        '<div class="none"><p><b>Process crashes.</b> A crash in a library takes down the application that uses it. '
+        "No exception can catch it.</p><ul>" + "".join(items) + "</ul></div>"
+    )
+
+
 def _overview(results: dict, libraries: dict, adapters: list[str]) -> str:
     rows = []
     for adapter in adapters:
@@ -159,6 +189,7 @@ def _overview(results: dict, libraries: dict, adapters: list[str]) -> str:
     return (
         "<p>This site compares AIS parsing libraries on performance, accuracy, robustness, and capability. "
         "It reports each metric separately and gives no combined score.</p>"
+        + _crash_notes(results, adapters)
         + _table(["Library", "Version", "License", "Implementation"], rows)
         + run
     )
@@ -217,16 +248,21 @@ def _accuracy(results: dict, adapters: list[str]) -> str:
                 f"{totals['decoded']:,} of {totals['golden']:,}",
                 f"{totals['unsupported']:,}",
                 f"{totals['errors']:,}",
+                f"{totals.get('crashes', 0):,}",
                 f"{totals['field_correct'] / scored:.2%}" if scored else "",
                 f"{totals['field_wrong']:,}",
                 f"{totals['field_absent']:,}",
             ]
         )
     return (
-        "<p>Each decoded field is compared with the exact value that the generator encoded. "
+        _crash_notes(results, adapters)
+        + "<p>Each decoded field is compared with the exact value that the generator encoded. "
         "A value is correct within a quarter of the wire resolution. "
         'The "absent" column counts fields that the library does not return.</p>'
-        + _table(["Library", "Messages decoded", "Unsupported", "Errors", "Fields correct", "Wrong", "Absent"], rows)
+        + _table(
+            ["Library", "Messages decoded", "Unsupported", "Errors", "Crashes", "Fields correct", "Wrong", "Absent"],
+            rows,
+        )
     )
 
 
@@ -260,7 +296,8 @@ def _robustness(results: dict, adapters: list[str]) -> str:
         classes.append(css)
     return (
         "<p>Each case breaks one valid message in one known way. A fresh parser handles each case. "
-        "The result is compared with what the same library returns for the unbroken message.</p>"
+        "The result is compared with what the same library returns for the unbroken message. "
+        "A crash means that the library ended the process. A hang means that it did not return in time.</p>"
         + _table(["Library"] + outcomes, summary)
         + "<h2>Failures by mutation</h2>"
         + _table(["Mutation", "Expected"] + [_label(a, results) for a in present], rows, classes)

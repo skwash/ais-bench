@@ -48,9 +48,8 @@ def _decode(args: argparse.Namespace) -> None:
         **stats,
     }
     Path(f"{out}.json").write_text(json.dumps(meta, indent=2) + "\n")
-    print(
-        f"{adapter.name} {meta['version']}: {meta['records']} records in {meta['seconds']:.1f}s, {len(stats['crashes'])} crashes"
-    )
+    crashes = len(stats["crashes"])
+    print(f"{adapter.name} {meta['version']}: {meta['records']} records in {meta['seconds']:.1f}s, {crashes} crashes")
 
 
 def _decode_child(args: argparse.Namespace) -> None:

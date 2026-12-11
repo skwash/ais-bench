@@ -5,6 +5,7 @@
       "decoded": 100160,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -63,6 +64,7 @@
       "decoded": 5085,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -121,6 +123,7 @@
       "decoded": 3282,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -179,6 +182,7 @@
       "decoded": 6763,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -235,6 +239,7 @@
       "decoded": 13382,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -304,6 +309,7 @@
       "decoded": 1326,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -337,6 +343,7 @@
       "decoded": 1378,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -379,6 +386,7 @@
       "decoded": 2748,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -403,6 +411,7 @@
       "decoded": 681,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -461,6 +470,7 @@
       "decoded": 161,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -482,6 +492,7 @@
       "decoded": 159,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -538,6 +549,7 @@
       "decoded": 317,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -568,6 +580,7 @@
       "decoded": 180,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -610,6 +623,7 @@
       "decoded": 354,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -631,6 +645,7 @@
       "decoded": 652,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -673,6 +688,7 @@
       "decoded": 75,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -709,6 +725,7 @@
       "decoded": 307,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -772,6 +789,7 @@
       "decoded": 39993,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -843,6 +861,7 @@
       "decoded": 2727,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -920,6 +939,7 @@
       "decoded": 977,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -986,6 +1006,7 @@
       "decoded": 6627,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -1057,6 +1078,7 @@
       "decoded": 325,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -1117,6 +1139,7 @@
       "decoded": 167,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -1181,6 +1204,7 @@
       "decoded": 20160,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -1232,6 +1256,7 @@
       "decoded": 131,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -1262,6 +1287,7 @@
       "decoded": 162,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -1313,6 +1339,7 @@
       "decoded": 1635,
       "unsupported": 0,
       "errors": 0,
+      "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
@@ -1357,11 +1384,13 @@
     }
   },
   "extra_records": 0,
+  "crash_lines": [],
   "totals": {
     "golden": 209914,
     "decoded": 209914,
     "unsupported": 0,
     "errors": 0,
+    "crashes": 0,
     "missing": 0,
     "wrong_type": 0,
     "field_correct": 2698279,

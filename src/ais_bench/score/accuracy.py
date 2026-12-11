@@ -22,6 +22,7 @@ META_KEYS = {"line", "layout", "message_type"}
 NOT_SCORED = {"rot"}  # Libraries report rate of turn in different units. See docs/findings.md.
 TOLERANCE_STEPS = 0.25  # Allowed error, as a fraction of the wire resolution.
 EXAMPLES_PER_FIELD = 3
+CRASH_MODULE = "ais_bench"  # `ais_bench.decode` writes this for a line where the library ended the process.
 
 
 def _compare(expected, actual, field: Field) -> str:
@@ -54,6 +55,7 @@ def score(golden: Iterable[dict], records: Iterable[dict]) -> dict:
     for record in records:
         by_line[record["line"]].append(record)
     golden_lines = set()
+    crash_lines: list[dict] = []
     types: dict[int, dict] = {}
     for expected in golden:
         type_id = expected["message_type"]
@@ -65,7 +67,10 @@ def score(golden: Iterable[dict], records: Iterable[dict]) -> dict:
             stats["missing"] += 1
             continue
         record = candidates[0]
-        if "error" in record:
+        if record.get("error_module") == CRASH_MODULE:
+            stats["crashes"] += 1
+            crash_lines.append({"line": expected["line"], "message_type": type_id, "layout": expected.get("layout")})
+        elif "error" in record:
             stats["errors"] += 1
             stats["error_examples"].setdefault(record["error"].split(":")[0], record["error"])
         elif record.get("message_type") != type_id:
@@ -79,6 +84,7 @@ def score(golden: Iterable[dict], records: Iterable[dict]) -> dict:
     return {
         "types": {str(t): types[t] for t in sorted(types)},
         "extra_records": extras,
+        "crash_lines": crash_lines,
         "totals": _totals(types),
     }
 
@@ -89,6 +95,7 @@ def _empty_type() -> dict:
         "decoded": 0,
         "unsupported": 0,
         "errors": 0,
+        "crashes": 0,
         "missing": 0,
         "wrong_type": 0,
         "fields": {},
@@ -121,7 +128,7 @@ def _score_fields(expected: dict, record: dict, stats: dict) -> None:
 def _totals(types: dict[int, dict]) -> dict:
     totals = Counter()
     for stats in types.values():
-        for key in ("golden", "decoded", "unsupported", "errors", "missing", "wrong_type"):
+        for key in ("golden", "decoded", "unsupported", "errors", "crashes", "missing", "wrong_type"):
             totals[key] += stats[key]
         for counts in stats["fields"].values():
             totals.update({f"field_{k}": v for k, v in counts.items()})
