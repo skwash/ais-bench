@@ -2,7 +2,7 @@
 
 A benchmark of AIS parsing libraries. It measures performance, accuracy, robustness, and capability. A quarterly run uses the latest release of each library. A static site shows the results.
 
-Libraries in the first run: libais, marlin-ais, and pyais.
+Libraries in the first run: libais, marlin-ais, and pyais. Two JavaScript libraries, ais-nmea-decoder and aisparser, run through Node harnesses.
 
 ## Status
 
@@ -13,7 +13,8 @@ The repository holds the design, the message schema, the encoder, and the synthe
 - `src/ais_bench/generator/schema.py` holds the bit layouts of message types 1-27.
 - `src/ais_bench/generator/encode.py` encodes and decodes messages from the schema.
 - `src/ais_bench/generator/dataset.py` writes a synthetic dataset and its golden file from a profile in `profiles/`.
-- `src/ais_bench/adapters/` has one adapter for each library: pyais, libais, and marlin-ais.
+- `src/ais_bench/adapters/` has one adapter for each Python library: pyais, libais, and marlin-ais.
+- `harnesses/node/` has the Node harness and one adapter for each JavaScript library: ais-nmea-decoder and aisparser.
 - `src/ais_bench/score/accuracy.py` scores adapter records against a golden file.
 - `src/ais_bench/generator/adversarial.py` makes the adversarial cases. `src/ais_bench/robustness.py` runs and scores them.
 - `docs/findings.md` lists library behaviors found so far.
@@ -44,6 +45,18 @@ uv run ais-bench score --dataset datasets/synthetic-v1/synthetic-v1 --records re
 ```
 
 To run the tests with all three libraries, use `uv run --group libraries pytest`.
+
+## Run the Node libraries
+
+The Node harness needs Node 22 or newer. Install the pinned libraries once, then run each library. `aisparser-checksum` is `aisparser` with its checksum option on.
+
+```
+scripts/make-node.sh
+uv run python scripts/run-node.py aisparser results/run --dataset datasets/synthetic-v1/synthetic-v1 --adversarial datasets/adversarial-v1/adversarial-v1 --cpu 1
+uv run ais-bench score --dataset datasets/synthetic-v1/synthetic-v1 --records results/run/aisparser.records.zst --out results/run/aisparser.accuracy.json
+```
+
+The script writes the records, `<library>.perf.<dataset>.json`, and `<library>.robustness.json`. Each timing repeat is a fresh Node process. See `docs/design.md` ("Node harnesses") for the method and the caveats.
 
 ## Run the robustness check
 

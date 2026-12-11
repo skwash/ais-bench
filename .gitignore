@@ -11,3 +11,4 @@ site/
 /raw/
 /native/*/build/
 /native/marlin/target/
+/harnesses/node/node_modules/

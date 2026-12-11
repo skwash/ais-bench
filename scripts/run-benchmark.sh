@@ -33,4 +33,13 @@ for adapter in "${ADAPTERS[@]}"; do
   done
 done
 
+# Node libraries run through the Node harness. Run `scripts/make-node.sh` first, with Node 22 or newer.
+if [ -d harnesses/node/node_modules ]; then
+  for library in ais-nmea-decoder aisparser aisparser-checksum; do
+    uv run python scripts/run-node.py "$library" "$DATA/records/node" --dataset "$SYNTHETIC" --adversarial "$ADVERSARIAL" --cpu 1
+    mv "$DATA/records/node/${library}.perf.synthetic-v1.json" "$DATA/records/node/${library}.robustness.json" "$OUT/"
+    ais score --dataset "$SYNTHETIC" --records "$DATA/records/node/${library}.records.zst" --out "$OUT/${library}.accuracy.json" > /dev/null
+  done
+fi
+
 ais validate-results --results "$OUT"

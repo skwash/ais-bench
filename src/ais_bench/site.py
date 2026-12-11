@@ -304,6 +304,7 @@ def _overview(results: dict, libraries: dict, adapters: list[str]) -> str:
                 link,
                 escape(_version(adapter, results)),
                 escape(meta.get("license", "")),
+                escape(meta.get("language", "")),
                 escape(meta.get("implementation", "")),
             ]
         )
@@ -323,7 +324,7 @@ def _overview(results: dict, libraries: dict, adapters: list[str]) -> str:
         "It reports each metric separately and gives no combined score.</p>"
         + _crash_notes(results, adapters)
         + "".join(_readouts(a, results) for a in adapters)
-        + _table(["Library", "Version", "License", "Implementation"], rows)
+        + _table(["Library", "Version", "License", "Language", "Implementation"], rows)
         + run
     )
 
@@ -509,7 +510,8 @@ def _performance(results: dict, libraries: dict) -> str:
         )
     note = (
         '<p class="note">Parse is each library\'s bulk path. Extract adds the conversion to common fields. '
-        "marlin objects are lazy and the other libraries decode all fields at once, so compare extract for equal work. "
+        "marlin objects and aisparser results are lazy, and the other libraries decode all fields at once, "
+        "so compare extract for equal work. "
         "Libraries can decode different numbers of messages from the same input.</p>"
     )
     return note + "".join(out)
@@ -540,7 +542,9 @@ def _datasets(results: dict) -> str:
 
 METHOD = (
     "<p>The benchmark runs by hand on one machine each quarter, with the latest version of each library. "
-    "Every library runs in its own environment through a small adapter that uses its Python bindings.</p>"
+    "Each Python library runs in its own environment through a small adapter that uses its Python bindings. "
+    "Each Node library runs through a Node harness that follows the same contract: it reads the same dataset and "
+    "writes the same records.</p>"
     "<ul><li><b>Performance</b>: a fresh process pinned to one CPU. Parse uses the bulk path. Extract adds conversion. "
     "Latency is per line.</li>"
     "<li><b>Accuracy</b>: decoded fields against the exact values of a synthetic dataset.</li>"

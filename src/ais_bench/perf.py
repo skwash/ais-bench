@@ -153,6 +153,47 @@ def pin(core: int | None) -> None:
         os.sched_setaffinity(0, {core})
 
 
+def pinned_to(cpu: int | None):
+    """Return a `preexec_fn` that pins a child process to one CPU, or None when `cpu` is None."""
+    return (lambda: os.sched_setaffinity(0, {cpu})) if cpu is not None else None
+
+
+def harness_report(
+    *,
+    mode: str,
+    adapter: str,
+    library_version: str,
+    build: dict,
+    sidecar: dict,
+    config: dict,
+    memory: dict,
+    parse_runs: list[dict],
+    extract_runs: list[dict],
+    **extra: object,
+) -> dict:
+    """Build the report of an external harness (`mode` is `native` or `node`).
+
+    It has the shape of `run_perf` plus a `build` block. `extra` adds sections such as `import` and `latency`.
+    """
+    lines = sidecar["lines"]
+    return {
+        "schema": SCHEMA_VERSION,
+        "kind": "performance",
+        "mode": mode,
+        "tool": tool_info(),
+        "machine": machine_profile(),
+        "adapter": adapter,
+        "library_version": library_version,
+        "build": build,
+        "dataset": {k: sidecar[k] for k in ("id", "visibility", "lines", "bytes", "sha256") if k in sidecar},
+        "config": config,
+        "memory": memory,
+        "parse": summarize_runs(parse_runs, lines),
+        "extract": summarize_runs(extract_runs, lines),
+        **extra,
+    }
+
+
 def summarize(values: list[float]) -> dict:
     ordered = sorted(values)
     if len(ordered) >= 4:

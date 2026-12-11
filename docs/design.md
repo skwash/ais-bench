@@ -54,7 +54,7 @@ It also reports import time, peak RSS, throughput for chosen message types, and 
 
 Fairness caveats:
 
-- marlin objects are lazy. pyais and libais decode all fields at once. Compare `extract` for equal work, not `parse`.
+- marlin objects and aisparser results are lazy. pyais, libais, and ais-nmea-decoder decode all fields at once. Compare `extract` for equal work, not `parse`.
 - Each library uses its own bulk path. The libraries do not decode the same number of messages, so the report lists the count for each library. Read throughput together with the count.
 - Results depend on the machine. The report records the machine profile and `git_dirty`.
 
@@ -82,9 +82,51 @@ Caveats:
 - libais has no field extraction for the binary sub-messages of types 6 and 8. Neither harness does this.
 - The native results depend on the compiler and flags. Read them with the build block.
 
+## Node harnesses
+
+Two JavaScript libraries run through a Node harness in `harnesses/node/`. A Node library has no Python binding, so the harness plays the role of the adapter. It follows the same contract as the native harnesses.
+
+- `ais-nmea-decoder` (npm, TypeScript): `new AisDecoder().parse(line)`. The decoder joins two-part messages.
+- `aisparser` (npm, JavaScript): `new AisParser({ checksum }).parse(line)`. The result decodes each field when code reads its getter. The parser joins multipart messages, so the harness needs no reassembler.
+- Two named runs use `aisparser`: `aisparser` with the default `checksum: false`, and `aisparser-checksum` with `checksum: true`.
+- `harnesses/node/package.json` and `package-lock.json` pin the exact versions. `scripts/make-node.sh` runs `npm ci` into `harnesses/node/node_modules`, which Git ignores. Both libraries share this one directory, instead of one environment for each library.
+- `scripts/run-node.py` runs one library, pins each process to one CPU, and writes the files that the site reads.
+
+Files:
+
+| File                                         | Role                                                                           |
+|----------------------------------------------|--------------------------------------------------------------------------------|
+| `harnesses/node/harness.mjs`                 | Entry point. Modes: `info`, `records`, `bench`, `cases`.                       |
+| `harnesses/node/adapters/<package>.mjs`      | One adapter for each library. It maps library output to the common field names. |
+| `harnesses/node/lib/records.mjs`             | Builds one record or error record, and writes ASCII JSON.                      |
+| `harnesses/node/lib/dataset.mjs`             | Reads the dataset (`zstd -dc`) as latin-1 strings, so each byte stays intact.   |
+
+Method:
+
+- The harness gives each raw line to the library, as a string, with no preparation. The libraries get tag blocks, noise, and bad lines as they are.
+- `records` writes the JSONL records that `ais-bench score` reads unchanged. A line that completes a message gives one record. A line that gives an error gives an error record. A part of a multipart message gives no record. A getter that throws gives an error record for the message and names the field. NaN is the library's way to say "not available", and it is written as `null`.
+- `bench` is one fresh Node process for each repeat. It loads the dataset, runs the warm-up passes, and then times one pass. The default is 2 warm-up passes before the `parse` timing and 2 before the `extract` timing (`--warmup`). The report records the number in `config.warmup`. The timer starts after `global.gc()`. Wall time uses `process.hrtime`, and CPU time uses `process.cpuUsage` (all threads). File load and record writing are outside the timer.
+- `parse` is the library call for each line. `extract` is the library call plus the conversion to the common fields (the adapter's `convert`). The record is built and not serialized. For `aisparser`, `parse` does almost no decoding, because the result decodes on demand. Compare `extract` for equal work.
+- The first repeat also measures the latency of each message (the time between two messages that the library returns). Each repeat measures the import time of the library inside the process, without the start of the Node runtime.
+- `run-node.py` pins every Node process to one CPU. The V8 compiler and garbage collector threads share that CPU with the main thread.
+- The report has the shape of `ais-bench perf` with a `build` block: the Node version, the V8 version, the Node flags (`--expose-gc`), the package, its integrity hash from the lockfile, and the SHA-256 of the lockfile.
+- `cases` runs adversarial cases through the same contract as `ais-bench run-cases`. A fresh decoder handles each case. `ais_bench.robustness.supervise` starts the Node process, records a crash or a hang, and restarts it after the case. `run-node.py --adversarial` scores the results with `score_cases`.
+
+Caveats:
+
+- The adapter converts a value only where the library documents the unit or meaning. The libraries document degrees, knots, and meters, so the adapter converts no number. `aisparser` documents `offPosInd` as `IN_POS`, `OFF_POS`, or `NA`, so the adapter converts it to true, false, or null.
+- An exception from a getter or from `parse` is a library error. The error record has `error_module` `builtins` when the exception is a JavaScript runtime error (`TypeError`, `RangeError`, and so on). The scorer reports it as an internal error. Any other error has the package name.
+- Neither library reads NMEA tag blocks. A line with a tag block gives an error. About 30 % of the lines in `synthetic-v1` have a tag block, so both libraries decode fewer messages than the libraries that read tag blocks. The harness does not remove tag blocks. Compare the accuracy of the decoded messages and the decoded counts, and do not compare the counts alone.
+- `ais-nmea-decoder` keeps one open first part. A new first part replaces it. A multipart message that interleaves with another one is lost. The decoder rejects a part 2 that arrives more than 3 seconds after part 1, by the wall clock of the machine. A fast run does not reach that limit.
+- `ais-nmea-decoder` returns an error for each type that it does not decode. `aisparser` returns an `UNSUPPORTED` status, and the harness writes an `unsupported` record for it.
+- The libraries return the type 21 name in different ways. `ais-nmea-decoder` joins the name and the name extension and drops the boundary, so the adapter cannot split them. `aisparser` has `nameExt`.
+- `aisparser` caches only some values, and each other read decodes the field again. The `extract` timing includes all reads.
+
 ## Site
 
 `src/ais_bench/site.py` turns the result files of one run into static pages: overview, capability, accuracy, robustness, performance, datasets, and method. It adds no numbers of its own.
+
+The overview table lists the language of each library (`language` in `libraries/<adapter>.toml`). The performance and robustness pages show Node libraries next to the Python libraries. They use the same result file names, so the run name is the adapter name (`aisparser`, `aisparser-checksum`, `ais-nmea-decoder`).
 
 The capability matrix comes from measured results. A message type is `full` when the synthetic run decoded every message with every field present and correct. Otherwise the cell names the missing or wrong fields. The checksum row comes from the `bad_checksum` robustness cases. Interface, license, and implementation come from `libraries/<adapter>.toml`.
 

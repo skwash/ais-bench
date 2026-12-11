@@ -1,0 +1,12 @@
+{
+  "name": "ais-bench-node-harness",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Node harness for the AIS parser benchmark. See docs/design.md.",
+  "type": "module",
+  "license": "MIT",
+  "dependencies": {
+    "ais-nmea-decoder": "2.1.3",
+    "aisparser": "0.1.2"
+  }
+}
