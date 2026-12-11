@@ -1,0 +1,30 @@
+name: Quarterly reminder
+
+on:
+  schedule:
+    - cron: "17 15 1 1,4,7,10 *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open the benchmark issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          quarter="$(date -u +%Y)-Q$(( ($(date -u +%-m) - 1) / 3 + 1 ))"
+          gh issue create --repo "${{ github.repository }}" --title "Benchmark run for $quarter" --body "$(cat <<'BODY'
+          Run the benchmark on the benchmark machine, with the latest version of each library.
+
+          - [ ] Update the libraries: `scripts/make-env.sh <adapter>` for each adapter.
+          - [ ] Run accuracy, robustness, and performance. Run `describe` on each dataset.
+          - [ ] Put the result files in `results/<year>-q<quarter>/`.
+          - [ ] Run `uv run ais-bench validate-results --results results/<run>`.
+          - [ ] Open a pull request. The Site workflow publishes the newest run after the merge.
+          - [ ] Check `docs/findings.md` against the new library versions.
+          BODY
+          )"

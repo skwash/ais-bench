@@ -367,3 +367,53 @@ def build_site(results_dir: Path, libraries_dir: Path, out_dir: Path) -> list[Pa
         path.write_text(_page(title, bodies[href], href, f"Built from {results_dir.name}"))
         written.append(path)
     return written
+
+
+REQUIRED_KEYS = {
+    "accuracy": {"types", "totals"},
+    "robustness": {"mutations", "totals"},
+    "perf": {
+        "schema",
+        "kind",
+        "tool",
+        "machine",
+        "adapter",
+        "library_version",
+        "dataset",
+        "parse",
+        "extract",
+        "latency",
+    },
+    "describe": {"lines", "messages", "message_counts"},
+}
+
+
+def validate_results(results_dir: Path) -> list[str]:
+    """Return the problems in a results directory. An empty list means the site can build from it."""
+    from ais_bench.perf import SCHEMA_VERSION
+
+    problems = []
+    paths = sorted(results_dir.glob("*.json"))
+    if not paths:
+        return [f"{results_dir}: no result files"]
+    for path in paths:
+        parts = path.name[: -len(".json")].split(".")
+        kind = parts[1] if len(parts) >= 2 else ""
+        if kind == "perf" and len(parts) == 3:
+            key = "perf"
+        elif kind in ("accuracy", "robustness", "describe") and len(parts) == 2:
+            key = kind
+        else:
+            problems.append(f"{path.name}: unknown file name")
+            continue
+        try:
+            report = json.loads(path.read_text())
+        except json.JSONDecodeError as error:
+            problems.append(f"{path.name}: {error}")
+            continue
+        missing = REQUIRED_KEYS[key] - set(report)
+        if missing:
+            problems.append(f"{path.name}: missing keys {sorted(missing)}")
+        elif key == "perf" and (report["schema"] != SCHEMA_VERSION or report["kind"] != "performance"):
+            problems.append(f"{path.name}: schema {report['schema']} or kind {report['kind']} is not supported")
+    return problems

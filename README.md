@@ -84,3 +84,9 @@ uv run ais-bench site --results results/2026-q4 --out site
 ```
 
 The site is plain HTML with no scripts. Library metadata is in `libraries/<adapter>.toml`.
+
+## Automation
+
+- `.github/workflows/ci.yml` runs lint, tests, and result validation on each push and pull request.
+- `.github/workflows/site.yml` builds the newest `results/<run>/` directory and publishes it to GitHub Pages from `main`.
+- `.github/workflows/quarterly-reminder.yml` opens a benchmark issue on the first day of each quarter.

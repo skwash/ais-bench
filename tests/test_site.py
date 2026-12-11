@@ -40,7 +40,9 @@ def _write_results(directory: Path) -> None:
     }
     (directory / "pyais.accuracy.json").write_text(json.dumps(accuracy))
     (directory / "pyais.robustness.json").write_text(json.dumps(robustness))
-    (directory / "demo.describe.json").write_text(json.dumps({"lines": 3, "message_counts": {"1": "<10"}}))
+    (directory / "demo.describe.json").write_text(
+        json.dumps({"lines": 3, "messages": 1, "message_counts": {"1": "<10"}})
+    )
 
 
 def test_build_site(tmp_path):
@@ -54,3 +56,16 @@ def test_build_site(tmp_path):
     assert 'class="none">none' in capability
     assert "&lt;10" in (out / "datasets.html").read_text() or "&lt;10" in (out / "datasets.html").read_text()
     assert "<script" not in capability
+
+
+def test_validate_results(tmp_path):
+    from ais_bench.site import validate_results
+
+    assert validate_results(tmp_path)
+    _write_results(tmp_path)
+    assert validate_results(tmp_path) == []
+    (tmp_path / "pyais.accuracy.json").write_text("{}")
+    (tmp_path / "notes.json").write_text("{}")
+    problems = validate_results(tmp_path)
+    assert any("missing keys" in p for p in problems)
+    assert any("unknown file name" in p for p in problems)

@@ -18,7 +18,7 @@ from ais_bench.generator.profile import load_profile
 from ais_bench.ingest import verify
 from ais_bench.robustness import DEFAULT_TIMEOUT_SECONDS, OUTCOMES, run_cases, run_robustness, score_cases
 from ais_bench.score.accuracy import score
-from ais_bench.site import build_site
+from ais_bench.site import build_site, validate_results
 
 
 def _generate(args: argparse.Namespace) -> None:
@@ -114,6 +114,15 @@ def _describe(args: argparse.Namespace) -> None:
 def _site(args: argparse.Namespace) -> None:
     for path in build_site(Path(args.results), Path(args.libraries), Path(args.out)):
         print(path)
+
+
+def _validate_results(args: argparse.Namespace) -> None:
+    problems = validate_results(Path(args.results))
+    for problem in problems:
+        print(problem)
+    if problems:
+        raise SystemExit(1)
+    print("ok")
 
 
 def _verify(args: argparse.Namespace) -> None:
@@ -222,6 +231,9 @@ def main(argv: list[str] | None = None) -> None:
     sit.add_argument("--libraries", default="libraries")
     sit.add_argument("--out", default="site")
     sit.set_defaults(handler=_site)
+    vre = commands.add_parser("validate-results", help="Check the result files of one run.")
+    vre.add_argument("--results", required=True)
+    vre.set_defaults(handler=_validate_results)
     ver = commands.add_parser("verify", help="Check a dataset against its sidecar and an expected checksum.")
     ver.add_argument("--dataset", required=True)
     ver.add_argument("--expected-sha256")

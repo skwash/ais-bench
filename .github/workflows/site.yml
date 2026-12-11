@@ -1,0 +1,50 @@
+name: Site
+
+on:
+  push:
+    branches: [main]
+    paths: ["results/**", "libraries/**", "src/ais_bench/site.py", ".github/workflows/site.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - name: Pick the newest run
+        id: run
+        run: |
+          latest=$(find results -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -n 1)
+          echo "path=${latest}" >> "$GITHUB_OUTPUT"
+      - name: Build the site
+        if: steps.run.outputs.path != ''
+        run: |
+          uv run ais-bench validate-results --results "${{ steps.run.outputs.path }}"
+          uv run ais-bench site --results "${{ steps.run.outputs.path }}" --out site
+      - uses: actions/configure-pages@v5
+        if: steps.run.outputs.path != ''
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.run.outputs.path != ''
+        with:
+          path: site
+  deploy:
+    needs: build
+    if: needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --group dev --group libraries
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest
+      - name: Validate the result files of every run
+        run: |
+          for run in results/*/; do
+            [ -d "$run" ] && uv run ais-bench validate-results --results "$run"
+          done
+          true
+      - name: Check the public dataset recipes
+        run: uv run python -c "import json,glob; [json.load(open(p)) for p in glob.glob('datasets/*/recipe.json')]"
