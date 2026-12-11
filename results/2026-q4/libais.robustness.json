@@ -1,0 +1,307 @@
+{
+  "mutations": {
+    "bad_checksum": {
+      "cases": 100,
+      "expect": "reject",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0002
+    },
+    "missing_checksum": {
+      "cases": 100,
+      "expect": "either",
+      "outcomes": {
+        "ok": 95,
+        "unsupported": 5
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "lowercase_checksum": {
+      "cases": 100,
+      "expect": "either",
+      "outcomes": {
+        "ok": 98,
+        "unsupported": 2
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "truncated_sentence": {
+      "cases": 100,
+      "expect": "reject",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "truncated_then_valid": {
+      "cases": 100,
+      "expect": "recover",
+      "outcomes": {
+        "ok": 99,
+        "unsupported": 1
+      },
+      "examples": [],
+      "max_seconds": 0.0001
+    },
+    "trailing_garbage": {
+      "cases": 100,
+      "expect": "either",
+      "outcomes": {
+        "ok": 96,
+        "unsupported": 4
+      },
+      "examples": [],
+      "max_seconds": 0.0001
+    },
+    "leading_garbage": {
+      "cases": 100,
+      "expect": "either",
+      "outcomes": {
+        "ok": 97,
+        "unsupported": 3
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "tag_block_bad_checksum": {
+      "cases": 100,
+      "expect": "either",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "truncated_payload": {
+      "cases": 100,
+      "expect": "reject",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0001
+    },
+    "extended_payload": {
+      "cases": 100,
+      "expect": "either",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "invalid_fill_bits": {
+      "cases": 100,
+      "expect": "reject",
+      "outcomes": {
+        "ok": 96,
+        "false_accept": 4
+      },
+      "examples": [
+        {
+          "case": 1042,
+          "outcome": "false_accept",
+          "lines": [
+            "!AIVDM,1,1,,A,H3KjhDTl4CGSRGr>978jij>hs=60,8*1B"
+          ],
+          "detail": [
+            {
+              "message_type": 24
+            }
+          ]
+        },
+        {
+          "case": 1061,
+          "outcome": "false_accept",
+          "lines": [
+            "!AIVDM,1,1,,A,H8IU9wDt8@FnH@cF;;CmooG8u=?0,8*57"
+          ],
+          "detail": [
+            {
+              "message_type": 24
+            }
+          ]
+        },
+        {
+          "case": 1077,
+          "outcome": "false_accept",
+          "lines": [
+            "!AIVDM,1,1,,A,A03Oww07oQ3S@5<J@uqw8RNnTbD>Pt5UMIMjwTaBgMeI,6*23"
+          ],
+          "detail": [
+            {
+              "message_type": 17
+            }
+          ]
+        }
+      ],
+      "max_seconds": 0.0
+    },
+    "invalid_armor_char": {
+      "cases": 100,
+      "expect": "reject",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0001
+    },
+    "empty_payload": {
+      "cases": 100,
+      "expect": "reject",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0001
+    },
+    "orphan_first_fragment": {
+      "cases": 100,
+      "expect": "reject",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "orphan_last_fragment": {
+      "cases": 100,
+      "expect": "reject",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0001
+    },
+    "out_of_order_fragments": {
+      "cases": 100,
+      "expect": "either",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0001
+    },
+    "duplicate_fragment": {
+      "cases": 100,
+      "expect": "either",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0001
+    },
+    "mismatched_sequence_id": {
+      "cases": 100,
+      "expect": "reject",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0001
+    },
+    "mismatched_total": {
+      "cases": 100,
+      "expect": "reject",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "inconsistent_channel": {
+      "cases": 100,
+      "expect": "either",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0001
+    },
+    "noise_lines": {
+      "cases": 100,
+      "expect": "recover",
+      "outcomes": {
+        "ok": 99,
+        "unsupported": 1
+      },
+      "examples": [],
+      "max_seconds": 0.0001
+    },
+    "non_ascii_bytes": {
+      "cases": 100,
+      "expect": "reject",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "nul_bytes": {
+      "cases": 100,
+      "expect": "reject",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "oversized_line_then_valid": {
+      "cases": 100,
+      "expect": "recover",
+      "outcomes": {
+        "ok": 98,
+        "unsupported": 2
+      },
+      "examples": [],
+      "max_seconds": 0.0028
+    },
+    "other_talker": {
+      "cases": 100,
+      "expect": "recover",
+      "outcomes": {
+        "ok": 96,
+        "unsupported": 4
+      },
+      "examples": [],
+      "max_seconds": 0.0001
+    },
+    "out_of_range_values": {
+      "cases": 100,
+      "expect": "either",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0001
+    },
+    "fuzz_payload": {
+      "cases": 100,
+      "expect": "either",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0001
+    },
+    "fuzz_bytes": {
+      "cases": 100,
+      "expect": "either",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    }
+  },
+  "totals": {
+    "ok": 2774,
+    "unsupported": 22,
+    "false_accept": 4
+  }
+}
