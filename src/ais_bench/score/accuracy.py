@@ -97,22 +97,25 @@ def _empty_type() -> dict:
     }
 
 
-def _score_fields(expected: dict, record: dict, stats: dict) -> None:
+def compare_fields(expected: dict, record: dict) -> dict[str, str]:
+    """Return the outcome of each scored golden field: correct, sentinel, wrong, or absent."""
     layout = {f.name: f for f in MESSAGE_SCHEMAS[expected["message_type"]].layout(expected["layout"]).fields}
+    outcomes = {}
     for name, value in expected.items():
         field = layout.get(name)
         if name in META_KEYS or name in NOT_SCORED or field is None or field.kind is Kind.RAW:
             continue
-        counts = stats["fields"].setdefault(name, Counter())
-        if name not in record:
-            counts["absent"] += 1
-            continue
-        outcome = _compare(value, record[name], field)
-        counts[outcome] += 1
+        outcomes[name] = "absent" if name not in record else _compare(value, record[name], field)
+    return outcomes
+
+
+def _score_fields(expected: dict, record: dict, stats: dict) -> None:
+    for name, outcome in compare_fields(expected, record).items():
+        stats["fields"].setdefault(name, Counter())[outcome] += 1
         if outcome == "wrong":
             examples = stats["examples"].setdefault(name, [])
             if len(examples) < EXAMPLES_PER_FIELD:
-                examples.append({"line": expected["line"], "expected": value, "actual": record[name]})
+                examples.append({"line": expected["line"], "expected": expected[name], "actual": record[name]})
 
 
 def _totals(types: dict[int, dict]) -> dict:

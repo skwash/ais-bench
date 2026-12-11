@@ -2,6 +2,8 @@
 
 Behaviors found while validating the encoder and the adapters. Each item is a candidate for the accuracy, robustness, or capability pages. Re-check each item against the latest release before the site publishes it.
 
+Robustness results come from 1,680 adversarial cases, 60 for each of 28 mutations. No library crashed, hung, or leaked a built-in exception. The longest broken line was 300 KB.
+
 Versions seen: pyais 3.3.1, libais 0.17, marlin-py 0.3.0.
 
 ## pyais
@@ -11,6 +13,9 @@ Versions seen: pyais 3.3.1, libais 0.17, marlin-py 0.3.0.
 - It does not decode the radio status of type 26. The field is `None`.
 - It returns `None` for an empty text field.
 - It reports the positions of types 17, 22, and 23 in minutes. The documentation says so, and the adapter converts them.
+
+- It does not check the checksum by default. It returned a message for all 60 sentences with a wrong checksum.
+- It returns a message for a payload with a character outside the armor alphabet, for a NUL byte in the payload, and for a payload that is too short for its message type.
 
 ## libais
 
@@ -26,6 +31,8 @@ Versions seen: pyais 3.3.1, libais 0.17, marlin-py 0.3.0.
 - The queue drops a message that fails to decode and logs the error. The caller gets no exception.
 - It does not decode the radio status as one value.
 
+- It accepts a fill-bit count of 8 or 9, which is invalid. Valid counts are 0 to 5.
+
 ## marlin-ais
 
 - It decodes types 1, 2, 3, 5, 9, 18, 19, 21, and 24. It returns every other type as `Other` with the raw payload.
@@ -34,3 +41,5 @@ Versions seen: pyais 3.3.1, libais 0.17, marlin-py 0.3.0.
 - The streaming parser keeps at most 64 KiB. A single `feed()` call above that size loses data and raises errors. Feed smaller chunks.
 - It does not expose the repeat indicator.
 - It returns code 0 of the maneuver indicator and code 15 of the navigation status as not available, not as the raw code.
+- A truncated sentence swallows the next valid sentence. Input `!AIVDM,1,1,,A,13u?etPv`, then a valid sentence, gives one checksum error and no message. The parser does not resynchronize at the next `!`.
+- It returns the raw payload as `Other` for a truncated message of a type that it does not decode. It does not check the length of those types.

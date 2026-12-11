@@ -121,7 +121,7 @@ class LibaisAdapter(Adapter):
         queue = NmeaQueue()
         for number, line in enumerate(lines, start=1):
             try:
-                queue.put(line.decode("ascii"), number)
+                queue.put(line.decode("latin-1"), number)
                 assembled = queue.GetOrNone()
             except Exception as error:
                 yield number, ParseFailure(error)

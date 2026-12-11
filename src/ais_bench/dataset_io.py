@@ -9,15 +9,26 @@ from pathlib import Path
 import zstandard
 
 
-def _read_text(path: Path) -> str:
+def _read_bytes(path: Path) -> bytes:
     with path.open("rb") as stream:
-        return zstandard.ZstdDecompressor().stream_reader(stream).read().decode("ascii")
+        return zstandard.ZstdDecompressor().stream_reader(stream).read()
+
+
+def _read_text(path: Path) -> str:
+    return _read_bytes(path).decode("ascii")
 
 
 def read_lines(prefix: Path) -> list[bytes]:
-    """Return the raw input lines of `<prefix>.nmea.zst`, without the receive time."""
-    text = _read_text(Path(f"{prefix}.nmea.zst"))
-    return [line.split("\t", 1)[1].encode("ascii") for line in text.splitlines()]
+    """Return the raw input lines of `<prefix>.nmea.zst`, without the receive time.
+
+    Lines end at a newline byte only. A raw line can hold any other byte.
+    """
+    data = _read_bytes(Path(f"{prefix}.nmea.zst"))
+    return [line.split(b"\t", 1)[1] for line in data.split(b"\n")[:-1]]
+
+
+def read_cases(prefix: Path) -> list[dict]:
+    return list(read_records(Path(f"{prefix}.cases.jsonl.zst")))
 
 
 def read_golden(prefix: Path) -> Iterator[dict]:

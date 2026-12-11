@@ -33,7 +33,11 @@ The encoder is checked against hand-verified vectors from the spec. A cross-chec
 
 - Performance: throughput, per-message latency (p50 and p99), CPU time, peak RSS, import time, and multi-core scaling.
 - Accuracy: field-level agreement with the golden file, per message type.
-- Robustness: the outcome on malformed input and on a fuzz pass.
+- Robustness: the outcome of each adversarial case. A case has one expected behavior:
+  - `reject`: the parser must not return a message.
+  - `recover`: the parser must still return the original message.
+  - `either`: the parser can reject the input, or return the original message, but not a different one.
+  The scorer compares a result with what the same library returns for the original, unbroken message. It does not compare with the golden file, so a known accuracy gap does not count as a robustness failure. The outcomes are `ok`, `false_accept`, `lost`, `wrong_content`, `internal_error`, `crash`, `hang`, and `unsupported`. The runner puts each case through a fresh parser. A supervisor process records a crash or a hang for the case in progress and continues with the next case.
 - Capability: message types, multipart assembly, tag blocks, checksum validation, API styles, platforms, license, and maintenance signals.
 
 The site reports each metric separately. It does not combine them into one score.

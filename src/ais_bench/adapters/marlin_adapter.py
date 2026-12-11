@@ -41,6 +41,8 @@ def _value(state):
         return None
     if isinstance(value, Timestamp.Second):
         return value.second
+    if isinstance(value, Timestamp.PositioningStatus):
+        return int(value.status)  # The wire code, 61 to 63.
     if hasattr(value, "__int__") and not isinstance(value, (int, float, bool)):
         return int(value)
     return value

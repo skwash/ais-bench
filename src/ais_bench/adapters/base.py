@@ -21,10 +21,11 @@ from importlib import metadata
 class ParseFailure:
     """A library raised an error for one message. Adapters never let a library error stop a run."""
 
-    __slots__ = ("error_type", "message")
+    __slots__ = ("error_type", "error_module", "message")
 
     def __init__(self, error: BaseException) -> None:
         self.error_type = type(error).__name__
+        self.error_module = type(error).__module__
         self.message = str(error)[:200]
 
 
@@ -49,8 +50,15 @@ class Adapter(ABC):
 
     def record(self, line: int, native: object) -> dict:
         if isinstance(native, ParseFailure):
-            return {"line": line, "error": f"{native.error_type}: {native.message}"}
-        return {"line": line, **self.convert(native)}
+            return {
+                "line": line,
+                "error": f"{native.error_type}: {native.message}",
+                "error_module": native.error_module,
+            }
+        try:
+            return {"line": line, **self.convert(native)}
+        except Exception as error:  # A conversion bug must not look like a library failure.
+            return {"line": line, "adapter_error": f"{type(error).__name__}: {error}"[:200]}
 
 
 ATON_NAME_LENGTH = 20

@@ -42,3 +42,22 @@ The hash covers the uncompressed bytes, because compressed bytes change between 
 ## Private datasets
 
 A private dataset uses this format on the run machine. The repository holds only the sidecar-style aggregates: message counts by type, multipart share, tag-block share, malformed-line share, and time span. A count below 10 is hidden.
+
+## Adversarial datasets
+
+An adversarial dataset breaks valid messages in one known way. It uses the same data file and sidecar, with `kind` set to `adversarial`. A third file, `<id>.cases.jsonl.zst`, groups the lines into independent cases. A runner gives each case to a fresh parser.
+
+Each line of the cases file is a JSON object:
+
+| Key           | Meaning                                                                    |
+|---------------|----------------------------------------------------------------------------|
+| `case`        | Case number, starting at 0                                                 |
+| `mutation`    | Name of the mutation, for example `bad_checksum`                           |
+| `first_line`  | 1-based line number of the first line of the case in the data file         |
+| `lines`       | Number of lines in the case                                                |
+| `expect`      | `reject`, `recover`, or `either`                                           |
+| `golden`      | The original message, or `null` when the case does not need it             |
+| `clean_lines` | The original message as valid lines, or `null`                             |
+| `flagged_ok`  | `true` when a library can return `null` for a value that is out of range   |
+
+A raw line in an adversarial dataset can hold any byte except the newline byte, which ends the line.
