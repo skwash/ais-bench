@@ -5,12 +5,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import time
 from pathlib import Path
 
 import zstandard
 
 from ais_bench.dataset_io import read_cases, read_golden, read_lines, read_records, read_sidecar, read_timed_lines
+from ais_bench.decode import decode_child, decode_supervised
 from ais_bench.describe import describe
 from ais_bench.generator.adversarial import make_cases, write_dataset
 from ais_bench.generator.dataset import generate
@@ -33,23 +33,28 @@ def _decode(args: argparse.Namespace) -> None:
     from ais_bench.adapters import load_adapter
 
     adapter = load_adapter(args.adapter)
-    lines = read_lines(Path(args.dataset))
-    started = time.perf_counter()
-    records = [adapter.record(number, native) for number, native in adapter.parse(lines)]
-    elapsed = time.perf_counter() - started
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    body = "".join(json.dumps(record, separators=(",", ":")) + "\n" for record in records)
-    out.write_bytes(zstandard.ZstdCompressor(level=9).compress(body.encode("ascii")))
+    raw_path = out.with_suffix(".jsonl")
+    stats = decode_supervised(args.adapter, Path(args.dataset), raw_path)
+    body = raw_path.read_bytes()
+    raw_path.unlink()
+    out.write_bytes(zstandard.ZstdCompressor(level=9).compress(body))
     meta = {
         "adapter": adapter.name,
         "version": adapter.version(),
         "dataset": read_sidecar(Path(args.dataset))["id"],
-        "records": len(records),
-        "seconds": round(elapsed, 3),
+        "records": body.count(b"\n"),
+        **stats,
     }
     Path(f"{out}.json").write_text(json.dumps(meta, indent=2) + "\n")
-    print(f"{adapter.name} {meta['version']}: {len(records)} records in {elapsed:.1f}s")
+    print(
+        f"{adapter.name} {meta['version']}: {meta['records']} records in {meta['seconds']:.1f}s, {len(stats['crashes'])} crashes"
+    )
+
+
+def _decode_child(args: argparse.Namespace) -> None:
+    decode_child(args.adapter, Path(args.dataset), args.skip, Path(args.records), Path(args.progress))
 
 
 def _score(args: argparse.Namespace) -> None:
@@ -249,6 +254,13 @@ def main(argv: list[str] | None = None) -> None:
     prf.add_argument("--scaling", action="store_true", help="Also measure throughput with several processes.")
     prf.add_argument("--out")
     prf.set_defaults(handler=_perf)
+    dch = commands.add_parser("decode-child", help="Internal: decode lines and write records.")
+    dch.add_argument("--adapter", required=True)
+    dch.add_argument("--dataset", required=True)
+    dch.add_argument("--skip", type=int, default=0)
+    dch.add_argument("--records", required=True)
+    dch.add_argument("--progress", required=True)
+    dch.set_defaults(handler=_decode_child)
     chd = commands.add_parser("perf-child", help="Internal: one measurement process.")
     chd.add_argument("--adapter", required=True)
     chd.add_argument("--dataset")

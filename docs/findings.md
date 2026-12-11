@@ -43,3 +43,8 @@ Versions seen: pyais 3.3.1, libais 0.17, marlin-py 0.3.0.
 - It returns code 0 of the maneuver indicator and code 15 of the navigation status as not available, not as the raw code.
 - A truncated sentence swallows the next valid sentence. Input `!AIVDM,1,1,,A,13u?etPv`, then a valid sentence, gives one checksum error and no message. The parser does not resynchronize at the next `!`.
 - It returns the raw payload as `Other` for a truncated message of a type that it does not decode. It does not check the length of those types.
+
+## Process crashes
+
+- libais 0.17 ends the process with a segmentation fault on some type 8 messages with DAC 1 and FI 26. The decoded `currents` list holds invalid memory, so the crash comes when the program reads the result. Two messages of the 200,000-message synthetic dataset trigger it. `ais-bench decode` runs the adapter in a child process, records the crash as an error at that line, and continues after it.
+
