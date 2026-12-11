@@ -4,33 +4,35 @@ requires-python = ">=3.12"
 
 [[package]]
 name = "ais-bench"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "zstandard" },
 ]
 
 [package.dev-dependencies]
-crosscheck = [
-    { name = "libais" },
-    { name = "pyais" },
-]
 dev = [
     { name = "pytest" },
     { name = "ruff" },
+]
+libraries = [
+    { name = "libais" },
+    { name = "marlin-py" },
+    { name = "pyais" },
 ]
 
 [package.metadata]
 requires-dist = [{ name = "zstandard", specifier = ">=0.23" }]
 
 [package.metadata.requires-dev]
-crosscheck = [
-    { name = "libais" },
-    { name = "pyais" },
-]
 dev = [
     { name = "pytest", specifier = ">=8" },
     { name = "ruff", specifier = ">=0.8" },
+]
+libraries = [
+    { name = "libais" },
+    { name = "marlin-py" },
+    { name = "pyais" },
 ]
 
 [[package]]
@@ -68,6 +70,18 @@ dependencies = [
     { name = "six" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/8c/be/df64b5f1dfa2bc26f7cc4c8483129ef6cdf8683c93789439f67701fb4c26/libais-0.17.tar.gz", hash = "sha256:eb2aea2298c5e976927d748e4c0d01e1fdda2dc1d792003fdd6059041350d35f", size = 157369, upload-time = "2018-01-17T18:22:52.618Z" }
+
+[[package]]
+name = "marlin-py"
+version = "0.3.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/b8/3c/3dee1aadb8842dc052ab22dd109ade7362d547d2613e9313bdc513d4ae0a/marlin_py-0.3.0.tar.gz", hash = "sha256:1b3e2a0b916d9b38a8d8d6c3a7bd54863acc681a291c8f28efdce43992a31775", size = 288310, upload-time = "2026-10-09T10:55:08.079Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c7/a0/ce391a52b4c29e536d798244c3a55d7f382b39e16674eed0411b7131bac1/marlin_py-0.3.0-cp310-abi3-macosx_10_12_x86_64.macosx_11_0_arm64.macosx_10_12_universal2.whl", hash = "sha256:4ea591756816cc118f0c74f1e581c731d1b59d92350c2c7142ae172427f4f1b9", size = 996410, upload-time = "2026-10-09T10:55:00.758Z" },
+    { url = "https://files.pythonhosted.org/packages/78/5d/19ca2d7645c05b4501c76bbebd459f723ffc51d90c9c92e811f399df50d9/marlin_py-0.3.0-cp310-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:a6a16f5c1a2517272efbb62d63583cdc8242094fcf4add0cfa6ca0ba63f8ff1f", size = 505639, upload-time = "2026-10-09T10:55:03.019Z" },
+    { url = "https://files.pythonhosted.org/packages/41/dd/c0dc05b87ae93fc9c538d784d8ecdbeabd6143c203c51b37c2abede1620b/marlin_py-0.3.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:ae78080590903fc38ebfed62056f474ff063d0d606f1026b3435d74efa5a5327", size = 528431, upload-time = "2026-10-09T10:55:05.069Z" },
+    { url = "https://files.pythonhosted.org/packages/2f/db/1cc1aa6f6a196d7e5b20e270b7311b1abca1544ac8d2352ec0681a886f58/marlin_py-0.3.0-cp310-abi3-win_amd64.whl", hash = "sha256:e3e46e7a60f762a4f5c5df52ad5606ae243b76268b786c0eb537f31377ad972d", size = 473689, upload-time = "2026-10-09T10:55:06.581Z" },
+]
 
 [[package]]
 name = "packaging"

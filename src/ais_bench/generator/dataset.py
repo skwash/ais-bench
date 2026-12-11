@@ -68,7 +68,7 @@ class _Transport:
         self._sequence = 0
         self._group = 0
         self._order = 0
-        self._busy_until: dict[tuple[str, int], int] = {}
+        self._busy_until: dict[int, int] = {}
 
     def lines_for(self, bitstring: str, rx_ms: int, golden: dict) -> list[_Pending]:
         rng, profile = self.rng, self.profile
@@ -79,7 +79,7 @@ class _Transport:
         if rng.chance(profile.duplicate_share):
             # A copy starts after the original ends, so the fragments of the two copies never overlap.
             copies.append((span_ms + rng.randint(*DUPLICATE_DELAY_MS), rng.choice(profile.receivers)))
-        sequence = self._free_sequence(channel, rx_ms, rx_ms + copies[-1][0] + span_ms) if parts > 1 else None
+        sequence = self._free_sequence(rx_ms, rx_ms + copies[-1][0] + span_ms) if parts > 1 else None
         sentence_lines = sentences(bitstring, channel=channel, sequence_id=sequence)
         group = self._next_group() if parts > 1 else 0
         pending = []
@@ -97,13 +97,16 @@ class _Transport:
                 pending.append(self._entry(part_ms, text, golden if last else None))
         return pending
 
-    def _free_sequence(self, channel: str, start_ms: int, end_ms: int) -> int:
-        """Pick a sequence ID that no other multipart message on this channel is using."""
+    def _free_sequence(self, start_ms: int, end_ms: int) -> int:
+        """Pick a sequence ID that no other multipart message is using on either channel.
+
+        NMEA does not make the channel part of a fragment's identity, so decoders can
+        reasonably join fragments that share an ID across channels."""
         for _ in range(SEQUENCE_ID_COUNT):
             candidate = self._sequence
             self._sequence = (self._sequence + 1) % SEQUENCE_ID_COUNT
-            if self._busy_until.get((channel, candidate), -1) < start_ms:
-                self._busy_until[(channel, candidate)] = end_ms
+            if self._busy_until.get(candidate, -1) < start_ms:
+                self._busy_until[candidate] = end_ms
                 return candidate
         raise RuntimeError("all sequence IDs are in use; lower the multipart share or the rate")
 

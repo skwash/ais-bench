@@ -147,7 +147,7 @@ DIMENSIONS = (
 )
 
 _POSITION_CLASS_A = HEADER + (
-    _uint("nav_status", 4),
+    _uint("nav_status", 4, not_available=15),
     _int("rot", 8, not_available=-128),
     _uint("sog", 10, scale=10.0, unit="kn", not_available=1023),
     _bool("position_accuracy"),
@@ -156,7 +156,7 @@ _POSITION_CLASS_A = HEADER + (
     _uint("cog", 12, scale=10.0, unit="deg", not_available=3600),
     _uint("true_heading", 9, unit="deg", not_available=511),
     _uint("timestamp", 6, unit="s", not_available=60),
-    _uint("maneuver", 2),
+    _uint("maneuver", 2, not_available=0),
     _spare(3),
     _bool("raim"),
     _uint("radio", 19),
@@ -588,12 +588,12 @@ _register(
         + (
             _bool("position_accuracy"),
             _bool("raim"),
-            _uint("nav_status", 4),
+            _uint("nav_status", 4, not_available=15),
             LON_18,
             LAT_17,
             _uint("sog", 6, unit="kn", not_available=63),
             _uint("cog", 9, unit="deg", not_available=511),
-            _uint("gnss_status", 1),
+            _bool("gnss_status"),
             _spare(1),
         ),
         fixed={"message_type": 27},

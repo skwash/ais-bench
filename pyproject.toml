@@ -1,6 +1,6 @@
 [project]
 name = "ais-bench"
-version = "0.1.0"
+version = "0.2.0"
 description = "Benchmark of AIS parsing libraries: performance, accuracy, and capability."
 readme = "README.md"
 license = { text = "MIT" }
@@ -12,7 +12,7 @@ ais-bench = "ais_bench.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8"]
-crosscheck = ["pyais", "libais"]
+libraries = ["pyais", "libais", "marlin-py"]
 
 [build-system]
 requires = ["hatchling"]

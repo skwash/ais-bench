@@ -6,14 +6,15 @@ Libraries in the first run: libais, marlin-ais, and pyais.
 
 ## Status
 
-The repository holds the design, the message schema, the encoder, and the synthetic dataset generator. The adapters, the runner, and the site are not built yet.
+The repository holds the design, the message schema, the encoder, and the synthetic dataset generator. The adapters and the accuracy scorer are built. The performance runner, the robustness scorer, and the site are not built yet.
 
 - `docs/design.md` explains the goals, the dataset types, and the build order.
 - `docs/dataset-format.md` defines the common dataset format.
 - `src/ais_bench/generator/schema.py` holds the bit layouts of message types 1-27.
 - `src/ais_bench/generator/encode.py` encodes and decodes messages from the schema.
 - `src/ais_bench/generator/dataset.py` writes a synthetic dataset and its golden file from a profile in `profiles/`.
-- `scripts/crosscheck.py` checks the encoder against pyais.
+- `src/ais_bench/adapters/` has one adapter for each library: pyais, libais, and marlin-ais.
+- `src/ais_bench/score/accuracy.py` scores adapter records against a golden file.
 - `docs/findings.md` lists library behaviors found so far.
 
 ## Licenses
@@ -26,3 +27,17 @@ The repository holds the design, the message schema, the encoder, and the synthe
 ```
 uv run ais-bench generate --profile profiles/realistic-v1.toml --seed 1 --messages 100000 --id synthetic-v1 --out data
 ```
+
+## Run the adapters
+
+Each library gets its own environment, so versions cannot conflict.
+
+```
+scripts/make-env.sh pyais
+scripts/make-env.sh libais
+scripts/make-env.sh marlin
+envs/pyais/bin/python -m ais_bench.cli decode --adapter pyais --dataset data/synthetic-v1 --out results/pyais.records.jsonl.zst
+uv run ais-bench score --dataset data/synthetic-v1 --records results/pyais.records.jsonl.zst
+```
+
+To run the tests with all three libraries, use `uv run --group libraries pytest`.
