@@ -18,6 +18,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      has_results: ${{ steps.run.outputs.path != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -40,7 +42,7 @@ jobs:
           path: site
   deploy:
     needs: build
-    if: needs.build.result == 'success'
+    if: needs.build.outputs.has_results == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
