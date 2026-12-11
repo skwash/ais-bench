@@ -125,7 +125,8 @@ def to_canonical(type_id: int, layout_name: str, raw: dict) -> dict:
     """Turn a raw dict into canonical values.
 
     Spare fields are dropped. A field that holds its not-available sentinel
-    becomes None. Scaled fields are divided by their scale.
+    becomes None. Scaled fields are divided by their scale. An opaque field
+    becomes hex, with its bit length in `<name>_bits`.
     """
     layout = MESSAGE_SCHEMAS[type_id].layout(layout_name)
     canonical = {}
@@ -139,6 +140,7 @@ def to_canonical(type_id: int, layout_name: str, raw: dict) -> dict:
             canonical[field.name] = bool(value)
         elif field.kind is Kind.RAW:
             canonical[field.name] = _bits_to_hex(value)
+            canonical[f"{field.name}_bits"] = len(value)
         elif field.scale != 1.0:
             canonical[field.name] = value / field.scale
         else:

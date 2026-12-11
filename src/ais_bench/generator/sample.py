@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-import random
-
+from ais_bench.generator.rng import Rng
 from ais_bench.generator.schema import Kind, Layout
 
 TEXT_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 AUXILIARY_MMSI_BASE = 980_000_000
 
 
-def uniform_raw(layout: Layout, rng: random.Random) -> dict:
+def uniform_raw(layout: Layout, rng: Rng) -> dict:
     """Return a raw dict that fills every non-fixed field with a uniform value."""
     raw: dict = {}
     for field in layout.fields:
@@ -30,13 +29,13 @@ def uniform_raw(layout: Layout, rng: random.Random) -> dict:
     return raw
 
 
-def _random_tail(kind: Kind, units: int, step: int, rng: random.Random) -> str:
+def _random_tail(kind: Kind, units: int, step: int, rng: Rng) -> str:
     if kind is Kind.TEXT:
         return "".join(rng.choice(TEXT_ALPHABET) for _ in range(units))
     return "".join(rng.choice("01") for _ in range(units * step))
 
 
-def _mmsi_for(layout: Layout, rng: random.Random) -> int:
+def _mmsi_for(layout: Layout, rng: Rng) -> int:
     if layout.name == "part_b_auxiliary":
         return AUXILIARY_MMSI_BASE + rng.randrange(10_000_000)
     return 200_000_000 + rng.randrange(500_000_000)

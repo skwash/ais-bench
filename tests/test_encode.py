@@ -1,10 +1,9 @@
-import random
-
 import pytest
 
 from ais_bench.generator.bits import BitReader, BitWriter, armor, dearmor
 from ais_bench.generator.encode import decode, encode, to_canonical
 from ais_bench.generator.nmea import checksum, sentences
+from ais_bench.generator.rng import Rng
 from ais_bench.generator.sample import uniform_raw
 from ais_bench.generator.schema import MESSAGE_SCHEMAS, Kind
 
@@ -26,7 +25,7 @@ def test_bit_writer_and_reader_round_trip():
 
 
 def test_armor_round_trip_for_every_pad():
-    rng = random.Random(1)
+    rng = Rng(1)
     for length in range(1, 80):
         bitstring = "".join(rng.choice("01") for _ in range(length))
         payload, pad = armor(bitstring)
@@ -55,7 +54,7 @@ def test_encoding_the_decoded_real_message_reproduces_the_payload():
 @pytest.mark.parametrize(("type_id", "layout_name"), ALL_LAYOUTS, ids=lambda v: str(v))
 def test_every_layout_round_trips(type_id, layout_name):
     layout = MESSAGE_SCHEMAS[type_id].layout(layout_name)
-    rng = random.Random(type_id * 1000 + len(layout_name))
+    rng = Rng(type_id * 1000 + len(layout_name))
     for _ in range(25):
         raw = uniform_raw(layout, rng)
         bitstring = encode(type_id, layout_name, raw)
@@ -70,7 +69,7 @@ def test_every_layout_round_trips(type_id, layout_name):
 
 
 def test_multipart_sentences_carry_pad_on_the_last_fragment_only():
-    bitstring = encode(5, "static_voyage", uniform_raw(MESSAGE_SCHEMAS[5].layouts[0], random.Random(3)))
+    bitstring = encode(5, "static_voyage", uniform_raw(MESSAGE_SCHEMAS[5].layouts[0], Rng(3)))
     lines = sentences(bitstring, sequence_id=7)
     assert len(lines) == 2
     assert lines[0].startswith("!AIVDM,2,1,7,A,")

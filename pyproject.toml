@@ -7,6 +7,9 @@ license = { text = "MIT" }
 requires-python = ">=3.12"
 dependencies = ["zstandard>=0.23"]
 
+[project.scripts]
+ais-bench = "ais_bench.cli:main"
+
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8"]
 crosscheck = ["pyais", "libais"]

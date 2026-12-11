@@ -16,7 +16,7 @@ Each line is `<rx_epoch_ms>` + TAB + `<raw line>`.
 
 - `rx_epoch_ms` is the receive time in milliseconds since the Unix epoch.
 - The raw line is byte-for-byte what the receiver sent. It includes tag blocks and `!AIVDM` fragments.
-- Line order is the capture order. Fragments of one multipart message can be interleaved with other lines.
+- Line order is the capture order. Fragments of one multipart message can be interleaved with other lines. A line can start with an NMEA tag block, `\c:<seconds>,s:<receiver>,g:<part>-<total>-<id>*<checksum>\`. Two copies of one message from different receivers appear as separate lines, and each has its own golden record.
 
 ## Sidecar
 
@@ -28,12 +28,16 @@ Each line is `<rx_epoch_ms>` + TAB + `<raw line>`.
 | `source`      | How the data was made or where it came from                 |
 | `lines`       | Number of lines in the data file                            |
 | `bytes`       | Size of the uncompressed data                               |
-| `sha256`      | SHA-256 of the data file                                    |
-| `generator`   | For synthetic data: seed, profile version, generator version |
+| `sha256`      | SHA-256 of the uncompressed data                            |
+| `golden_sha256` | SHA-256 of the uncompressed golden file                   |
+| `message_counts` | Message count by type                                    |
+| `generator`   | For synthetic data: seed, profile and its SHA-256, generator version |
 
 ## Golden file
 
-Each line is a JSON object with `line` (the 1-based line number of the last fragment) and the canonical fields from `src/ais_bench/generator/schema.py`. Values use the canonical units that the schema defines.
+Each line is a JSON object with `line` (the 1-based line number of the last fragment) and the canonical fields from `src/ais_bench/generator/schema.py`. Values use the canonical units that the schema defines. A field that holds its not-available value is `null`. An opaque field is hex, and its bit length is in `<name>_bits`.
+
+The hash covers the uncompressed bytes, because compressed bytes change between zstd versions.
 
 ## Private datasets
 

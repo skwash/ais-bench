@@ -9,12 +9,12 @@ import argparse
 import collections
 import enum
 import math
-import random
 
 import pyais
 
 from ais_bench.generator.encode import encode, to_canonical
 from ais_bench.generator.nmea import sentences
+from ais_bench.generator.rng import Rng
 from ais_bench.generator.sample import uniform_raw
 from ais_bench.generator.schema import MESSAGE_SCHEMAS
 
@@ -104,7 +104,7 @@ def main() -> None:
     parser.add_argument("--count", type=int, default=200)
     parser.add_argument("--seed", type=int, default=1)
     args = parser.parse_args()
-    rng = random.Random(args.seed)
+    rng = Rng(args.seed)
     mismatches: collections.Counter = collections.Counter()
     failures: collections.Counter = collections.Counter()
     collapsed: collections.Counter = collections.Counter()

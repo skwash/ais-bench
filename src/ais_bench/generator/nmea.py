@@ -19,6 +19,11 @@ def frame(body: str) -> str:
     return f"!{body}*{checksum(body)}"
 
 
+def fragment_count(bitstring: str, payload_chars: int = DEFAULT_PAYLOAD_CHARS) -> int:
+    payload_length = -(-len(bitstring) // 6)
+    return max(1, -(-payload_length // payload_chars))
+
+
 def sentences(
     bitstring: str,
     *,

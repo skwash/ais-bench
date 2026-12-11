@@ -1,0 +1,52 @@
+# Traffic profile for the synthetic dataset. Weights are relative, not percentages.
+name = "realistic"
+version = 1
+
+[time]
+# 2026-01-01T00:00:00Z
+start_epoch_ms = 1767225600000
+messages_per_second = 400.0
+
+[fleet]
+class_a = 600
+class_b = 400
+base_stations = 40
+atons = 120
+aircraft = 8
+
+[type_mix]
+1 = 30.0
+2 = 1.5
+3 = 1.0
+4 = 2.0
+5 = 4.0
+6 = 0.4
+7 = 0.4
+8 = 0.8
+9 = 0.2
+10 = 0.05
+11 = 0.05
+12 = 0.1
+13 = 0.05
+14 = 0.1
+15 = 0.2
+16 = 0.02
+17 = 0.1
+18 = 12.0
+19 = 0.8
+20 = 0.3
+21 = 2.0
+22 = 0.1
+23 = 0.05
+24 = 6.0
+25 = 0.05
+26 = 0.05
+27 = 0.5
+
+[transport]
+channel_a_share = 0.5
+# Gap between the fragments of one multipart message, in milliseconds.
+fragment_gap_ms = 40
+tag_block_share = 0.3
+duplicate_share = 0.05
+receivers = ["RX1", "RX2", "RX3"]
