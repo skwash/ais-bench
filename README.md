@@ -65,3 +65,12 @@ Run it on a quiet machine. Each measurement uses a fresh process that is pinned 
 ```
 uv run ais-bench describe --dataset data/synthetic-v1
 ```
+
+## Build a public dataset
+
+Each public dataset has a recipe in `datasets/<id>/`. The recipe pins the source files and checks every checksum.
+
+```
+uv run python datasets/vernon-2016/convert.py --out data
+uv run ais-bench verify --dataset data/vernon-2016 --expected-sha256 <sha256 from recipe.json>
+```

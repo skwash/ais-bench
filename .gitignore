@@ -8,3 +8,4 @@ site/
 # Datasets and per-library virtual environments stay on the run machine.
 /data/
 /envs/
+/raw/

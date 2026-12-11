@@ -15,6 +15,7 @@ from ais_bench.describe import describe
 from ais_bench.generator.adversarial import make_cases, write_dataset
 from ais_bench.generator.dataset import generate
 from ais_bench.generator.profile import load_profile
+from ais_bench.ingest import verify
 from ais_bench.robustness import DEFAULT_TIMEOUT_SECONDS, OUTCOMES, run_cases, run_robustness, score_cases
 from ais_bench.score.accuracy import score
 
@@ -109,6 +110,15 @@ def _describe(args: argparse.Namespace) -> None:
     print(text, end="")
 
 
+def _verify(args: argparse.Namespace) -> None:
+    problems = verify(Path(args.dataset), args.expected_sha256)
+    for problem in problems:
+        print(problem)
+    if problems:
+        raise SystemExit(1)
+    print("ok")
+
+
 def _print_perf(report: dict) -> None:
     parse, extract, latency = report["parse"], report["extract"], report["latency"]
     rate = parse["messages_per_second"]["median"]
@@ -201,6 +211,10 @@ def main(argv: list[str] | None = None) -> None:
     des.add_argument("--local", action="store_true", help="Do not hide small counts. For local use only.")
     des.add_argument("--out")
     des.set_defaults(handler=_describe)
+    ver = commands.add_parser("verify", help="Check a dataset against its sidecar and an expected checksum.")
+    ver.add_argument("--dataset", required=True)
+    ver.add_argument("--expected-sha256")
+    ver.set_defaults(handler=_verify)
     prf = commands.add_parser("perf", help="Measure the performance of one adapter.")
     prf.add_argument("--adapter", required=True)
     prf.add_argument("--python", required=True, help="Python of the library environment.")

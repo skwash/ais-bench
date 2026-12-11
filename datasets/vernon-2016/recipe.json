@@ -1,0 +1,22 @@
+{
+  "id": "vernon-2016",
+  "commit": "de7996953c5808734abab2dc19c5cf0a261058dc",
+  "base_url": "https://raw.githubusercontent.com/caribewave/vessels-monitoring/{commit}/data/log_ais/{name}",
+  "license": "MIT (CaribeWave, 2016)",
+  "source": "Raw NMEA logs of one AIS receiver in Vernon, France, 2016-03-29 to 2016-04-02. github.com/caribewave/vessels-monitoring.",
+  "files": [
+    "ais_vernon_20160329.log",
+    "ais_vernon_20160330.log",
+    "ais_vernon_20160331.log",
+    "ais_vernon_20160401.log",
+    "ais_vernon_20160402.log"
+  ],
+  "raw_sha256": {
+    "ais_vernon_20160329.log": "1e06baeb774998f851e2be59b48ca8797a19d3d0742bd47abeec45456ab2f292",
+    "ais_vernon_20160330.log": "f82ee21708b1e334f11391044464fd75f075d738ce6d34595aab5218dff4d433",
+    "ais_vernon_20160331.log": "7272ace03d8740cd233d3a21a49d3a371c4b3c33e5f42c93a39cfcaea308b4f8",
+    "ais_vernon_20160401.log": "8dcf9f1c8b328f6d57bdecda7be3fe8bbf8ee56904d9e0df8ea0876e883b171c",
+    "ais_vernon_20160402.log": "ea4686bfa5bcb9cfc3f1cc50dfc4085aef41737abba77476df6da1578cb7a036"
+  },
+  "sha256": "43c3a247e75af719844aa16fd0c57ee7902f9f9026dd8910c6eb5fc62d9d3199"
+}

@@ -39,6 +39,18 @@ Each line is a JSON object with `line` (the 1-based line number of the last frag
 
 The hash covers the uncompressed bytes, because compressed bytes change between zstd versions.
 
+## Public datasets
+
+A public dataset has a recipe in `datasets/<id>/`:
+
+- `recipe.json` pins the source (a commit or a file list), the SHA-256 of each source file, and the SHA-256 of the dataset.
+- `convert.py` downloads the files, checks them, and writes the dataset with `ais_bench.ingest.write_dataset`.
+- `README.md` states the source, the license, the time conversion, and what the data contains.
+
+A public dataset has no golden file, because real data has no exact ground truth. Use it for performance and for agreement between libraries. `ais-bench verify` checks a dataset against its sidecar and an expected checksum.
+
+Choose a source that holds raw NMEA. Decoded CSV archives (NOAA MarineCadastre, the Danish Maritime Authority, SBARC) cannot test a parser.
+
 ## Private datasets
 
 A private dataset uses this format on the run machine. The repository holds only the sidecar-style aggregates: message counts by type, multipart share, tag-block share, malformed-line share, and time span. A count below 10 is hidden.
