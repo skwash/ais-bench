@@ -8,7 +8,8 @@
 //                                          extract pass. Print one JSON object.
 //   cases   --dataset PREFIX --start N     Decode adversarial cases from case N, one JSON line per case.
 //
-// <library> is a run name: ais-nmea-decoder, aisparser, or aisparser-checksum.
+// <library> is a run name: ais-nmea-decoder, aisparser, aisparser-checksum, or one of these with a `-notags`
+// suffix (the harness removes the tag block from each line first).
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -19,7 +20,14 @@ import { MESSAGE } from "./lib/outcome.mjs";
 import { parseRecord, toAsciiJson } from "./lib/records.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ADAPTERS = { "ais-nmea-decoder": "ais-nmea-decoder", aisparser: "aisparser", "aisparser-checksum": "aisparser" };
+const ADAPTERS = {
+  "ais-nmea-decoder": "ais-nmea-decoder",
+  "ais-nmea-decoder-notags": "ais-nmea-decoder",
+  aisparser: "aisparser",
+  "aisparser-checksum": "aisparser",
+  "aisparser-notags": "aisparser",
+  "aisparser-checksum-notags": "aisparser",
+};
 const SINK = { total: 0 }; // Keeps the extract work alive for the optimizer.
 
 function parseArguments(argv) {

@@ -292,6 +292,15 @@ def _readouts(adapter: str, results: dict) -> str:
     return f'<div class="tiles"><h3>{_label(adapter, results)}</h3>{"".join(tiles)}</div>' if tiles else ""
 
 
+def _variant_notes(libraries: dict, adapters: list[str]) -> str:
+    items = [
+        f"<li><b>{escape(a)}</b>: {escape(libraries[a]['note'])}</li>"
+        for a in adapters
+        if libraries.get(a, {}).get("variant_of") and libraries[a].get("note")
+    ]
+    return f'<p>Harness variants:</p><ul class="note">{"".join(items)}</ul>' if items else ""
+
+
 def _overview(results: dict, libraries: dict, adapters: list[str]) -> str:
     rows = []
     for adapter in adapters:
@@ -299,6 +308,8 @@ def _overview(results: dict, libraries: dict, adapters: list[str]) -> str:
         link = (
             f'<a href="{escape(meta["homepage"])}">{escape(adapter)}</a>' if meta.get("homepage") else escape(adapter)
         )
+        if meta.get("variant_of"):
+            link += f' <span class="note">(variant of {escape(meta["variant_of"])})</span>'
         rows.append(
             [
                 link,
@@ -325,6 +336,7 @@ def _overview(results: dict, libraries: dict, adapters: list[str]) -> str:
         + _crash_notes(results, adapters)
         + "".join(_readouts(a, results) for a in adapters)
         + _table(["Library", "Version", "License", "Language", "Implementation"], rows)
+        + _variant_notes(libraries, adapters)
         + run
     )
 

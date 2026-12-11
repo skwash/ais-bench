@@ -1,10 +1,11 @@
 """Run a Node harness over a dataset and write scorer-ready records, a timing report, and robustness results.
 
-Usage: uv run python scripts/run-node.py <ais-nmea-decoder|aisparser|aisparser-checksum> <out dir>
+Usage: uv run python scripts/run-node.py <run name> <out dir>
        --dataset PREFIX [--adversarial PREFIX] [--cpu N] [--repeats N] [--warmup N]
 
 Run it with the Node version that CI uses, for example
 `bash -lc 'source ~/.nvm/nvm.sh; nvm use 22 >/dev/null; uv run python scripts/run-node.py ...'`.
+The `-notags` runs strip the NMEA tag block from each line in the harness (see docs/design.md).
 Set NODE to use another binary. Install the libraries first with `scripts/make-node.sh`.
 
 Outputs in <out dir>:
@@ -31,7 +32,14 @@ from ais_bench.robustness import DEFAULT_TIMEOUT_SECONDS, score_cases, supervise
 
 ROOT = Path(__file__).resolve().parents[1]
 HARNESS_DIR = ROOT / "harnesses/node"
-LIBRARIES = ("ais-nmea-decoder", "aisparser", "aisparser-checksum")
+LIBRARIES = (
+    "ais-nmea-decoder",
+    "aisparser",
+    "aisparser-checksum",
+    "ais-nmea-decoder-notags",
+    "aisparser-notags",
+    "aisparser-checksum-notags",
+)
 NODE_FLAGS = ["--expose-gc"]  # The harness collects garbage before each timed pass.
 
 

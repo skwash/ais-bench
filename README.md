@@ -48,7 +48,7 @@ To run the tests with all three libraries, use `uv run --group libraries pytest`
 
 ## Run the Node libraries
 
-The Node harness needs Node 22 or newer. Install the pinned libraries once, then run each library. `aisparser-checksum` is `aisparser` with its checksum option on.
+The Node harness needs Node 22 or newer. Install the pinned libraries once, then run each library. `aisparser-checksum` is `aisparser` with its checksum option on. The runs `ais-nmea-decoder-notags`, `aisparser-notags`, and `aisparser-checksum-notags` are harness variants: the harness removes the NMEA tag block from each line before it calls the library, because neither library reads tag blocks. The as-is runs stay the headline.
 
 ```
 scripts/make-node.sh

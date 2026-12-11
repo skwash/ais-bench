@@ -22,6 +22,8 @@ PROFILE = ROOT / "profiles" / "realistic-v1.toml"
 HARNESS = ROOT / "harnesses/node/harness.mjs"
 ADVERSARIAL = ROOT / "datasets/adversarial-v1/adversarial-v1"
 LIBRARIES = ("ais-nmea-decoder", "aisparser", "aisparser-checksum")
+NOTAGS = ("ais-nmea-decoder-notags", "aisparser-notags", "aisparser-checksum-notags")
+BODY = "!AIVDM,1,1,,B,15MqhT0026:Otl8EoR4<H?vL0<1h,0*18"
 NODE = os.environ.get("NODE") or shutil.which("node")
 needs_node = pytest.mark.skipif(
     NODE is None or not (ROOT / "harnesses/node/node_modules").is_dir(), reason="Node harness libraries not installed"
@@ -41,7 +43,7 @@ def dataset(tmp_path_factory):
 
 
 @needs_node
-@pytest.mark.parametrize("library", LIBRARIES)
+@pytest.mark.parametrize("library", LIBRARIES + NOTAGS)
 def test_records_are_scored_by_the_standard_scorer(library, dataset, tmp_path):
     records_path = tmp_path / "records.jsonl"
     run_harness(library, "records", "--dataset", str(dataset), "--out", str(records_path))
@@ -78,6 +80,42 @@ def test_checksum_run_rejects_a_bad_checksum_and_default_run_accepts_it():
             [NODE, "-e", script], cwd=ROOT / "harnesses/node", check=True, capture_output=True, text=True
         )
         assert (result.stdout.strip() == "true") is expected, library
+
+
+TAG_BLOCK = "\\s:a,c:1*7F\\"
+
+
+def run_node(script: str):
+    cwd = ROOT / "harnesses/node"
+    result = subprocess.run([NODE, "-e", script], cwd=cwd, check=True, capture_output=True, text=True)
+    return json.loads(result.stdout)
+
+
+@needs_node
+def test_strip_tag_block_follows_the_native_rule():
+    lines = [TAG_BLOCK + BODY, BODY, TAG_BLOCK.rstrip("\\")]
+    script = (
+        "import('./lib/tagblock.mjs').then((m) => "
+        f"console.log(JSON.stringify({json.dumps(lines)}.map(m.stripTagBlock))));"
+    )
+    assert run_node(script) == [BODY, BODY, TAG_BLOCK.rstrip("\\")]
+
+
+@needs_node
+@pytest.mark.parametrize("library", NOTAGS)
+def test_notags_runs_decode_a_line_with_a_tag_block(library):
+    base = library.removesuffix("-notags")
+    module = "aisparser" if base.startswith("aisparser") else "ais-nmea-decoder"
+    script = (
+        f"import('./adapters/{module}.mjs').then((m) => {{"
+        f"const line = {json.dumps(TAG_BLOCK + BODY)};"
+        f"const plain = m.create(m.variants['{base}']);"
+        f"const stripped = m.create(m.variants['{library}']);"
+        "console.log(JSON.stringify([plain.outcome(plain.parse(line)), stripped.outcome(stripped.parse(line))]));});"
+    )
+    as_is, stripped = run_node(script)
+    assert as_is == 3  # ERROR: the library does not read tag blocks
+    assert stripped == 0  # MESSAGE
 
 
 @needs_node

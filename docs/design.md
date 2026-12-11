@@ -89,6 +89,7 @@ Two JavaScript libraries run through a Node harness in `harnesses/node/`. A Node
 - `ais-nmea-decoder` (npm, TypeScript): `new AisDecoder().parse(line)`. The decoder joins two-part messages.
 - `aisparser` (npm, JavaScript): `new AisParser({ checksum }).parse(line)`. The result decodes each field when code reads its getter. The parser joins multipart messages, so the harness needs no reassembler.
 - Two named runs use `aisparser`: `aisparser` with the default `checksum: false`, and `aisparser-checksum` with `checksum: true`.
+- Three more named runs are harness variants, with the `-notags` suffix: `ais-nmea-decoder-notags`, `aisparser-notags`, and `aisparser-checksum-notags`. The harness removes the NMEA tag block from each line before it calls the library. See "Tag-block variants" below.
 - `harnesses/node/package.json` and `package-lock.json` pin the exact versions. `scripts/make-node.sh` runs `npm ci` into `harnesses/node/node_modules`, which Git ignores. Both libraries share this one directory, instead of one environment for each library.
 - `scripts/run-node.py` runs one library, pins each process to one CPU, and writes the files that the site reads.
 
@@ -116,17 +117,28 @@ Caveats:
 
 - The adapter converts a value only where the library documents the unit or meaning. The libraries document degrees, knots, and meters, so the adapter converts no number. `aisparser` documents `offPosInd` as `IN_POS`, `OFF_POS`, or `NA`, so the adapter converts it to true, false, or null.
 - An exception from a getter or from `parse` is a library error. The error record has `error_module` `builtins` when the exception is a JavaScript runtime error (`TypeError`, `RangeError`, and so on). The scorer reports it as an internal error. Any other error has the package name.
-- Neither library reads NMEA tag blocks. A line with a tag block gives an error. About 30 % of the lines in `synthetic-v1` have a tag block, so both libraries decode fewer messages than the libraries that read tag blocks. The harness does not remove tag blocks. Compare the accuracy of the decoded messages and the decoded counts, and do not compare the counts alone.
+- Neither library reads NMEA tag blocks. A line with a tag block gives an error. About 30 % of the lines in `synthetic-v1` have a tag block, so both libraries decode fewer messages than the libraries that read tag blocks. The as-is runs do not remove tag blocks, and they are the headline results. Compare the accuracy of the decoded messages and the decoded counts, and do not compare the counts alone. The `-notags` variants show the behavior of each library on input without tag blocks.
 - `ais-nmea-decoder` keeps one open first part. A new first part replaces it. A multipart message that interleaves with another one is lost. The decoder rejects a part 2 that arrives more than 3 seconds after part 1, by the wall clock of the machine. A fast run does not reach that limit.
 - `ais-nmea-decoder` returns an error for each type that it does not decode. `aisparser` returns an `UNSUPPORTED` status, and the harness writes an `unsupported` record for it.
 - The libraries return the type 21 name in different ways. `ais-nmea-decoder` joins the name and the name extension and drops the boundary, so the adapter cannot split them. `aisparser` has `nameExt`.
 - `aisparser` caches only some values, and each other read decodes the field again. The `extract` timing includes all reads.
 
+### Tag-block variants
+
+The `-notags` runs exist to show what each library does on clean input. The library does not do the stripping. The harness does it (`harnesses/node/lib/tagblock.mjs`), so these runs are not a feature of the library.
+
+- The harness uses the tag-block rule of the native reassemblers (`native/libais`, `native/marlin`). A line that starts with a backslash loses everything up to the next backslash. The sentence after it is not changed, so it keeps its own checksum.
+- A line with no closing backslash is not changed. The library gets it as it is and returns an error.
+- The harness removes nothing else. It does not trim the line end, and it does not change the sentence.
+- The variant is part of the timed `parse` and `extract` passes, because the harness does it on each line. The stripping adds a small cost to the timing of a `-notags` run.
+- The as-is runs (`ais-nmea-decoder`, `aisparser`, `aisparser-checksum`) stay the headline. They show what a user gets when a feed has tag blocks. The `-notags` runs are secondary. Do not rank a variant above the library that reads tag blocks itself.
+- The site marks each variant in the overview and keeps it as a separate adapter name. `libraries/<variant>.toml` has `variant_of` and `note`.
+
 ## Site
 
 `src/ais_bench/site.py` turns the result files of one run into static pages: overview, capability, accuracy, robustness, performance, datasets, and method. It adds no numbers of its own.
 
-The overview table lists the language of each library (`language` in `libraries/<adapter>.toml`). The performance and robustness pages show Node libraries next to the Python libraries. They use the same result file names, so the run name is the adapter name (`aisparser`, `aisparser-checksum`, `ais-nmea-decoder`).
+The overview table lists the language of each library (`language` in `libraries/<adapter>.toml`). The performance and robustness pages show Node libraries next to the Python libraries. They use the same result file names, so the run name is the adapter name (`aisparser`, `aisparser-checksum`, `ais-nmea-decoder`, and the `-notags` variants). A variant uses the color of its base library. The chart labels name each variant. The overview table marks it with `variant of <base>`, and a note under the table explains the harness change.
 
 The capability matrix comes from measured results. A message type is `full` when the synthetic run decoded every message with every field present and correct. Otherwise the cell names the missing or wrong fields. The checksum row comes from the `bad_checksum` robustness cases. Interface, license, and implementation come from `libraries/<adapter>.toml`.
 

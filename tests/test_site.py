@@ -100,3 +100,14 @@ def test_original_theme_uses_its_own_fonts(tmp_path):
     assert 'data-theme="amber"' in (out / "index.html").read_text()
     assert (out / "fonts" / "league-gothic.woff2").exists()
     assert not (out / "fonts" / "geist.woff2").exists()
+
+
+def test_variants_are_marked_on_the_overview(tmp_path):
+    results, out = tmp_path / "results", tmp_path / "site"
+    results.mkdir()
+    _write_results(results)
+    build_site(results, LIBRARIES, out)
+    index = (out / "index.html").read_text()
+    assert "variant of aisparser)" in index
+    assert "Harness variants" in index
+    assert "The harness removes the tag block" in index
