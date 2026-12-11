@@ -74,3 +74,13 @@ Each public dataset has a recipe in `datasets/<id>/`. The recipe pins the source
 uv run python datasets/vernon-2016/convert.py --out data
 uv run ais-bench verify --dataset data/vernon-2016 --expected-sha256 <sha256 from recipe.json>
 ```
+
+## Build the site
+
+Put the result files of one run in a directory, for example `results/2026-q4`. The names are `<adapter>.accuracy.json`, `<adapter>.robustness.json`, `<adapter>.perf.<dataset>.json`, and `<dataset>.describe.json`.
+
+```
+uv run ais-bench site --results results/2026-q4 --out site
+```
+
+The site is plain HTML with no scripts. Library metadata is in `libraries/<adapter>.toml`.

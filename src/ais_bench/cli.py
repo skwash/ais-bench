@@ -18,6 +18,7 @@ from ais_bench.generator.profile import load_profile
 from ais_bench.ingest import verify
 from ais_bench.robustness import DEFAULT_TIMEOUT_SECONDS, OUTCOMES, run_cases, run_robustness, score_cases
 from ais_bench.score.accuracy import score
+from ais_bench.site import build_site
 
 
 def _generate(args: argparse.Namespace) -> None:
@@ -108,6 +109,11 @@ def _describe(args: argparse.Namespace) -> None:
     if args.out:
         Path(args.out).write_text(text)
     print(text, end="")
+
+
+def _site(args: argparse.Namespace) -> None:
+    for path in build_site(Path(args.results), Path(args.libraries), Path(args.out)):
+        print(path)
 
 
 def _verify(args: argparse.Namespace) -> None:
@@ -211,6 +217,11 @@ def main(argv: list[str] | None = None) -> None:
     des.add_argument("--local", action="store_true", help="Do not hide small counts. For local use only.")
     des.add_argument("--out")
     des.set_defaults(handler=_describe)
+    sit = commands.add_parser("site", help="Build the static results site.")
+    sit.add_argument("--results", required=True)
+    sit.add_argument("--libraries", default="libraries")
+    sit.add_argument("--out", default="site")
+    sit.set_defaults(handler=_site)
     ver = commands.add_parser("verify", help="Check a dataset against its sidecar and an expected checksum.")
     ver.add_argument("--dataset", required=True)
     ver.add_argument("--expected-sha256")

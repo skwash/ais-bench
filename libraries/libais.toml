@@ -1,0 +1,5 @@
+name = "libais"
+homepage = "https://github.com/schwehr/libais"
+license = "Apache-2.0"
+implementation = "C++ with a CPython extension"
+api_style = "Queue: push a line, then pull decoded messages (NmeaQueue)"

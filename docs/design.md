@@ -60,6 +60,12 @@ Fairness caveats:
 
 `describe` (`src/ais_bench/describe.py`) is a neutral reader. It reports message type counts and line statistics, and hides any count below 10.
 
+## Site
+
+`src/ais_bench/site.py` turns the result files of one run into static pages: overview, capability, accuracy, robustness, performance, datasets, and method. It adds no numbers of its own.
+
+The capability matrix comes from measured results. A message type is `full` when the synthetic run decoded every message with every field present and correct. Otherwise the cell names the missing or wrong fields. The checksum row comes from the `bad_checksum` robustness cases. Interface, license, and implementation come from `libraries/<adapter>.toml`.
+
 ## Runs
 
 A maintainer runs the benchmark by hand on a fixed machine. The result file records the machine profile, the library versions, the tool's git SHA, and the dataset checksums. CI validates the result schema and builds the site. CI does not run the benchmark.
