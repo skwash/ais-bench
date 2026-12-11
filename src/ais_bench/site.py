@@ -40,13 +40,36 @@ PAGES = [
     ("method.html", "Method"),
 ]
 STYLE = """
-body{font:15px/1.5 system-ui,sans-serif;max-width:78rem;margin:0 auto;padding:1rem;color:#1b1f23}
-nav a{margin-right:1rem}table{border-collapse:collapse;margin:1rem 0}
-th,td{border:1px solid #d0d7de;padding:.25rem .6rem;text-align:right}
+:root{--bg:#060405;--surface:#0b0607;--surface-2:#12090a;--accent:#f08724;--border:rgba(240,135,36,.5);
+--border-soft:rgba(240,135,36,.24);--ink:#f4e8dc;--muted:rgba(244,232,220,.62);--mint:#5ee39b;--alert:#e31c18;
+--glow:0 0 12px rgba(240,135,36,.42);
+--mono:ui-monospace,"Share Tech Mono","SFMono-Regular",Menlo,Consolas,monospace;
+--label:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+--serif:Newsreader,Georgia,serif}
+body{font:15px/1.65 var(--serif);max-width:78rem;margin:0 auto;padding:1rem 1.5rem;
+background:var(--bg);color:var(--ink)}
+h1{font:400 2.75rem/1.1 Impact,"League Gothic","Arial Narrow",sans-serif;letter-spacing:.06em;text-transform:uppercase;
+color:var(--accent);text-shadow:var(--glow);margin:1.5rem 0 .5rem}
+h2{font:700 .9rem var(--label);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);
+border-bottom:1px solid var(--border-soft);padding-bottom:.25rem;margin-top:2rem}
+a{color:var(--accent)}code{font-family:var(--mono)}
+nav{border-bottom:1px solid var(--border);padding-bottom:.5rem}
+nav a{margin-right:1.25rem;font:700 .8rem var(--label);letter-spacing:.08em;text-transform:uppercase;
+text-decoration:none}
+nav a:hover{text-shadow:var(--glow)}
+table{border-collapse:collapse;margin:1rem 0;background:var(--surface);font-family:var(--mono);
+font-size:.85rem}
+th,td{border:1px solid var(--border-soft);padding:.3rem .7rem;text-align:right;
+font-variant-numeric:tabular-nums}
+th{background:var(--surface-2);color:var(--accent);font:700 .75rem var(--label);
+letter-spacing:.08em;text-transform:uppercase}
 th:first-child,td:first-child{text-align:left}
-.full{background:#dafbe1}.partial{background:#fff8c5}.none{background:#ffebe9}
-.bar{background:#0969da;height:.6rem;display:inline-block;vertical-align:middle}
-.note{color:#57606a;font-size:.9em}
+.full{background:rgba(94,227,155,.12);color:var(--mint)}
+.partial{background:rgba(240,135,36,.14);color:var(--accent)}
+.none{background:rgba(227,28,24,.16);color:#ff6b66}
+div.none{border:1px solid var(--alert);padding:.25rem 1rem;box-shadow:0 0 14px rgba(227,28,24,.35);color:var(--ink)}
+.bar{background:var(--accent);box-shadow:var(--glow);height:.5rem;display:inline-block;vertical-align:middle;margin-left:.4rem}
+.note{color:var(--muted);font-size:.9em}
 """
 
 
@@ -380,6 +403,8 @@ METHOD = (
     "for the unbroken message.</li>"
     "<li><b>Capability</b>: derived from the accuracy and robustness results, plus library metadata.</li></ul>"
     "<p>An adapter converts a value only where the library documents its unit. It does not fix wrong output.</p>"
+    '<p class="note">The visual style adapts the Original theme of '
+    '<a href="https://www.ff.bio/ui/evangelion">Evangelion UI</a> (MIT license).</p>'
 )
 
 
