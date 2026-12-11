@@ -60,6 +60,28 @@ Fairness caveats:
 
 `describe` (`src/ais_bench/describe.py`) is a neutral reader. It reports message type counts and line statistics, and hides any count below 10.
 
+## Native harnesses
+
+A native harness decodes with the core of a library and has no Python bindings. Compare its results with the adapter results to separate the effect of a binding from the effect of the library.
+
+- `native/libais/` is a C++ program. `native/libais/build.sh` downloads the pinned libais sdist from PyPI, checks its SHA-256, and compiles the library sources (not `ais_py.cpp`) with the harness.
+- `native/marlin/` is a Rust program that uses the `marlin-ais` crate. `Cargo.lock` pins the crate version and checksum. The crate needs no Python bindings.
+- `scripts/make-native.sh` builds both. `scripts/run-native.py` runs one harness, pins it to one CPU, writes records for `ais-bench score`, and writes a timing report.
+
+Method:
+
+- A harness reads the dataset (`zstd -dc`), reassembles fragments, decodes each message, and writes records in the same JSONL schema as `ais-bench decode`. `ais-bench score` scores them unchanged.
+- The field names and conversions are the same as in the adapter of the library (`libais_adapter.py`, `marlin_adapter.py`). A difference to the adapter result comes from the binding or the queue.
+- The timing covers decode only. File load and record writing are outside the timer. The report has two modes with the same meaning as in `perf.py`: `parse` (reassemble and decode) and `extract` (parse and build the canonical record). The build block of the report holds the compiler, the flags, the library version, and the source checksum.
+- marlin has a second mode, `--assembler crate`. It uses `AisFragmentParser`, the pipeline that the Python binding calls.
+
+Caveats:
+
+- The reassembler is part of the harness. It is small, and both harnesses use the same rules (see the comment in each source file). It checks checksums and skips tag blocks. It is not the assembler of the library, so the results do not measure assembly or robustness. The libais Python adapter uses `NmeaQueue` and the C++ harness does not, so assembly differences can appear in the comparison.
+- The libais harness gives an error record for a message that `CreateAisMsg` cannot decode. `NmeaQueue` drops such a message, and the scorer shows it as missing.
+- libais has no field extraction for the binary sub-messages of types 6 and 8. Neither harness does this.
+- The native results depend on the compiler and flags. Read them with the build block.
+
 ## Site
 
 `src/ais_bench/site.py` turns the result files of one run into static pages: overview, capability, accuracy, robustness, performance, datasets, and method. It adds no numbers of its own.

@@ -9,3 +9,5 @@ site/
 /data/
 /envs/
 /raw/
+/native/*/build/
+/native/marlin/target/
