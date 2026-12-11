@@ -57,8 +57,8 @@ def test_build_site(tmp_path):
     assert 'data-variant="emergency">none' in capability
     assert "&lt;10" in (out / "datasets.html").read_text() or "&lt;10" in (out / "datasets.html").read_text()
     assert "<script" not in capability
-    assert (out / "fonts" / "league-gothic.woff2").stat().st_size > 0
-    assert (out / "fonts" / "OFL-leaguegothic.txt").exists()
+    assert (out / "fonts" / "geist.woff2").stat().st_size > 0
+    assert (out / "fonts" / "OFL-geist.txt").exists()
     page = (out / "capability.html").read_text()
     assert not re.search(r'<(link|img|script|iframe)[^>]*(href|src)="https?://', page)
     assert "url(http" not in page
@@ -90,3 +90,13 @@ def test_crashes_are_reported(tmp_path):
     for page in ("index.html", "accuracy.html"):
         assert "ended the whole process 1 time" in (out / page).read_text()
     assert "crashes: 1" in (out / "capability.html").read_text()
+
+
+def test_original_theme_uses_its_own_fonts(tmp_path):
+    results, out = tmp_path / "results", tmp_path / "site"
+    results.mkdir()
+    _write_results(results)
+    build_site(results, LIBRARIES, out, theme="original")
+    assert 'data-theme="amber"' in (out / "index.html").read_text()
+    assert (out / "fonts" / "league-gothic.woff2").exists()
+    assert not (out / "fonts" / "geist.woff2").exists()

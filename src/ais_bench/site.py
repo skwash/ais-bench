@@ -52,31 +52,55 @@ EVA_STYLESHEETS = (
     "evangelion-topbar",
 )
 REPOSITORY_URL = "https://github.com/skwash/ais-bench"
-FONT_FACES = (
-    ("Barlow Condensed", "barlow-condensed-700.woff2", "700"),
-    ("League Gothic", "league-gothic.woff2", "400"),
-    ("Newsreader", "newsreader.woff2", "200 800"),
-    ("Share Tech Mono", "share-tech-mono.woff2", "400"),
-)
-FONT_CSS = "".join(
-    f'@font-face{{font-family:"{family}";src:url(fonts/{name}) format("woff2");font-weight:{weight};'
-    "font-display:swap}\n"
-    for family, name, weight in FONT_FACES
-)
-STYLE = (
-    FONT_CSS
-    + """
-.eva-root{--eva-telop:"Barlow Condensed","Arial Narrow",sans-serif;--eva-display:"League Gothic",Impact,sans-serif;
---eva-serif:Newsreader,Georgia,serif;--eva-mono:"Share Tech Mono",ui-monospace,monospace;
---eva-mincho:Newsreader,Georgia,serif}
+THEMES = {
+    "original": {
+        "attributes": 'data-theme="amber"',
+        "faces": (
+            ("Barlow Condensed", "barlow-condensed-700.woff2", "700"),
+            ("League Gothic", "league-gothic.woff2", "400"),
+            ("Newsreader", "newsreader.woff2", "200 800"),
+            ("Share Tech Mono", "share-tech-mono.woff2", "400"),
+        ),
+        "licenses": ("OFL-barlowcondensed.txt", "OFL-leaguegothic.txt", "OFL-newsreader.txt", "OFL-sharetechmono.txt"),
+        "variables": (
+            '--eva-telop:"Barlow Condensed","Arial Narrow",sans-serif;'
+            '--eva-display:"League Gothic",Impact,sans-serif;--eva-serif:Newsreader,Georgia,serif;'
+            '--eva-mono:"Share Tech Mono",ui-monospace,monospace;--eva-mincho:Newsreader,Georgia,serif'
+        ),
+        "extra": (
+            ".eu-shell h1{font:400 3rem/1.1 var(--eva-display);letter-spacing:.06em;text-transform:uppercase;"
+            "color:var(--eu-accent);text-shadow:var(--eu-glow)}"
+        ),
+    },
+    "modern": {
+        "attributes": 'data-theme="modern" data-fui=""',
+        "faces": (("Geist", "geist.woff2", "400 700"), ("Geist Mono", "geist-mono.woff2", "400 700")),
+        "licenses": ("OFL-geist.txt", "OFL-geistmono.txt"),
+        "variables": (
+            '--eva-geist:Geist,ui-sans-serif,system-ui,sans-serif;--eva-geist-mono:"Geist Mono",ui-monospace,monospace'
+        ),
+        "extra": ".eu-shell h1{font:600 2.25rem/1.2 var(--eva-geist);letter-spacing:-.02em;color:var(--eu-ink)}",
+    },
+}
+DEFAULT_THEME = "modern"
+
+
+def _font_css(theme: str) -> str:
+    return "".join(
+        f'@font-face{{font-family:"{family}";src:url(fonts/{name}) format("woff2");font-weight:{weight};'
+        "font-display:swap}\n"
+        for family, name, weight in THEMES[theme]["faces"]
+    )
+
+
+BASE_STYLE = """
 body{margin:0}
 .eu-shell,.eu-shell *{box-sizing:border-box}
 .eu-shell{--eu-header-h:52px}
 .page{width:100%;max-width:78rem;margin:0 auto;padding:1rem 1.5rem 3rem}
-.eu-shell h1{font:400 3rem/1.1 var(--eva-display);letter-spacing:.06em;text-transform:uppercase;color:var(--eu-accent);
-margin:1.5rem 0 .5rem;text-shadow:var(--eu-glow)}
 .eu-shell h2{font:700 .95rem var(--eva-telop);letter-spacing:.08em;text-transform:uppercase;color:var(--eu-accent);
 border-bottom:1px solid var(--eu-border-soft);padding-bottom:.25rem;margin-top:2rem}
+.eu-shell h1{margin:1.5rem 0 .5rem}
 .eu-shell p,.eu-shell li{font-family:var(--eva-serif);line-height:1.65}
 .eu-shell a{color:var(--eu-accent)}
 @media (max-width:1023px){.eu-shell .eu-top-nav{display:inline-flex;flex-wrap:wrap}
@@ -84,6 +108,7 @@ border-bottom:1px solid var(--eu-border-soft);padding-bottom:.25rem;margin-top:2
 .eu-table-wrap{margin:1rem 0}
 .eu-table th:not(:first-child),.eu-table td:not(:first-child){text-align:right}
 .eu-table td{font-variant-numeric:tabular-nums}
+.eu-table .eu-badge{white-space:normal;text-align:right}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1.5px solid var(--eu-border);margin:1rem 0}
 .tiles h3{grid-column:1/-1;margin:0;padding:.4rem .75rem;font:700 .8rem var(--eva-telop);letter-spacing:.08em;
 text-transform:uppercase;border-bottom:1px solid var(--eu-border-soft)}
@@ -98,7 +123,11 @@ margin-bottom:.5rem}
 .legend-item i{display:inline-block;width:.7rem;height:.7rem;margin-right:.4rem;vertical-align:-1px}
 .note{color:var(--eu-muted);font-size:.9em}
 """
-)
+
+
+def _style(theme: str) -> str:
+    spec = THEMES[theme]
+    return f".eva-root{{{spec['variables']}}}\n" + _font_css(theme) + BASE_STYLE + spec["extra"]
 
 
 def load_results(results_dir: Path) -> dict:
@@ -143,7 +172,7 @@ def type_support(stats: dict) -> tuple[str, str]:
     return "partial", ", ".join(parts)
 
 
-def _page(title: str, body: str, current: str, generated_from: str) -> str:
+def _page(title: str, body: str, current: str, generated_from: str, theme: str) -> str:
     nav = "".join(
         f'<a class="eu-top-nav-btn"{" data-active=true aria-current=page" if href == current else ""} href="{href}">'
         f"{escape(name)}</a>"
@@ -153,8 +182,8 @@ def _page(title: str, body: str, current: str, generated_from: str) -> str:
     return (
         "<!doctype html><html lang=en><meta charset=utf-8>"
         "<meta name=viewport content='width=device-width,initial-scale=1'>"
-        f"<title>{escape(title)} - AIS Bench</title>{sheets}<style>{STYLE}</style>"
-        '<div class="eva-root"><div class="eu-shell" data-theme="amber" data-halation="on">'
+        f"<title>{escape(title)} - AIS Bench</title>{sheets}<style>{_style(theme)}</style>"
+        f'<div class="eva-root"><div class="eu-shell" {THEMES[theme]["attributes"]} data-halation="on">'
         '<header class="eu-topbar"><div class="eu-topbar-inner">'
         '<a class="eu-brand" aria-label="AIS Bench home" href="index.html">'
         '<span class="eu-brand-name">AIS BENCH</span></a>'
@@ -526,7 +555,7 @@ METHOD = (
 )
 
 
-def build_site(results_dir: Path, libraries_dir: Path, out_dir: Path) -> list[Path]:
+def build_site(results_dir: Path, libraries_dir: Path, out_dir: Path, theme: str = DEFAULT_THEME) -> list[Path]:
     """Write the pages to `out_dir`. Return the files written."""
     results = load_results(results_dir)
     libraries = load_libraries(libraries_dir)
@@ -547,12 +576,13 @@ def build_site(results_dir: Path, libraries_dir: Path, out_dir: Path) -> list[Pa
     eva_out.mkdir(exist_ok=True)
     for sheet in EVA_DIR.iterdir():
         (eva_out / sheet.name).write_bytes(sheet.read_bytes())
-    for font in FONTS_DIR.iterdir():
-        (fonts_out / font.name).write_bytes(font.read_bytes())
+    spec = THEMES[theme]
+    for name in [face[1] for face in spec["faces"]] + list(spec["licenses"]):
+        (fonts_out / name).write_bytes((FONTS_DIR / name).read_bytes())
     written = []
     for href, title in PAGES:
         path = out_dir / href
-        path.write_text(_page(title, bodies[href], href, f"Built from {results_dir.name}"))
+        path.write_text(_page(title, bodies[href], href, f"Built from {results_dir.name}", theme))
         written.append(path)
     return written
 
