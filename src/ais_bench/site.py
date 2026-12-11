@@ -123,7 +123,8 @@ def type_support(stats: dict) -> tuple[str, str]:
     if crashes:
         parts.append(f"crashes: {crashes}")
     if decoded < golden:
-        parts.append(f"{decoded / golden * 100:.1f}% decoded")
+        share = decoded / golden
+        parts.append(f"{golden - decoded:,} not decoded" if share >= 0.99 else f"{share * 100:.1f}% decoded")
     if wrong:
         parts.append("wrong: " + ", ".join(wrong))
     if absent:
