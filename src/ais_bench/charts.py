@@ -13,6 +13,9 @@ FALLBACK_COLOR = "#9f9fa9"
 OUTCOME_COLORS = {
     "ok": "#5ee39b",
     "correct": "#5ee39b",
+    "decoded": "#5ee39b",
+    "error": "#e31c18",
+    "dropped": "#f08724",
     "sentinel": "#f08724",
     "unsupported": "#6b6b72",
     "absent": "#6b6b72",
@@ -72,4 +75,19 @@ def stacked_chart(title: str, rows: Sequence[tuple[str, Sequence[tuple[str, floa
     return (
         f'<figure class="chart"><figcaption>{escape(title)}</figcaption>{"".join(meters)}'
         f'<div class="legend">{legend}</div></figure>'
+    )
+
+
+def score_meter(label: str, score: float | None, color: str) -> str:
+    """One meter on a fixed 0 to 100 scale. A score of None shows n/a with an empty rail."""
+    shown = "n/a" if score is None else f"{score:.0f}"
+    now = "" if score is None else f' aria-valuenow="{score:.0f}"'
+    percent = 0.0 if score is None else score
+    return (
+        f'<div class="eu-progress eu-mtr" role="meter" aria-label="{escape(label)}" aria-valuemin="0" '
+        f'aria-valuemax="100"{now} style="--mtr-c:{color}" title="{escape(label)}: {shown}">'
+        f'<div class="eu-prog-head"><span class="eu-field-label">{escape(label)}</span>'
+        f'<span class="eu-ctrl-val eu-mtr-val">{shown}</span></div>'
+        f'<div class="eu-mtr-rail"><div class="eu-prog-track"><div class="eu-prog-fill eu-mtr-fill" '
+        f'style="width:{percent:.2f}%"></div></div></div></div>'
     )

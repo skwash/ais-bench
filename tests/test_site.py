@@ -5,6 +5,20 @@ from pathlib import Path
 from ais_bench.site import build_site, type_support, validate_results
 
 LIBRARIES = Path(__file__).parent.parent / "libraries"
+ALLOWED_LINK_HOSTS = {"navcen.uscg.gov", "pypi.org", "crates.io", "www.npmjs.com", "www.ff.bio", "github.com"}
+
+
+def assert_no_external_assets(page: str) -> None:
+    """The site has no scripts, no external assets, and no remote fonts. External anchors go to known hosts only."""
+    assert not re.search(r"<(script|iframe|img|object|embed)\b", page)
+    assert not re.search(r"<link[^>]*(href|src)=[\"']?(https?:)?//", page)
+    assert "url(http" not in page and "url(//" not in page
+    assert "@import" not in page
+    for url in re.findall(r'<a [^>]*href="(https?://[^"]+)"', page):
+        host = url.split("/")[2]
+        assert host in ALLOWED_LINK_HOSTS, url
+    for tag in re.findall(r'<a [^>]*href="https://navcen[^>]*>', page):
+        assert 'rel="noopener"' in tag
 
 
 def _stats(golden, decoded, wrong=0, absent=0):
@@ -59,9 +73,8 @@ def test_build_site(tmp_path):
     assert "<script" not in capability
     assert (out / "fonts" / "geist.woff2").stat().st_size > 0
     assert (out / "fonts" / "OFL-geist.txt").exists()
-    page = (out / "capability.html").read_text()
-    assert not re.search(r'<(link|img|script|iframe)[^>]*(href|src)="https?://', page)
-    assert "url(http" not in page
+    for page_path in out.glob("*.html"):
+        assert_no_external_assets(page_path.read_text())
 
 
 def test_validate_results(tmp_path):
@@ -264,3 +277,114 @@ def test_runs_that_decode_nothing_show_none_decoded(tmp_path):
     assert "do not read tag blocks" in performance and "(aisparser-notags)" in performance
     assert 'aria-label="aisparser"' not in performance
     assert 'aria-label="aisparser-notags"' in performance
+
+
+def _accuracy_with_binary():
+    accuracy = json.loads(json.dumps(_accuracy_fixture()))
+    accuracy["types"]["8"] = {
+        "golden": 4,
+        "decoded": 1,
+        "unsupported": 1,
+        "errors": 1,
+        "missing": 1,
+        "fields": {},
+        "error_examples": {"DecodeError": "DecodeError: AIS_ERR_BAD_BIT_COUNT"},
+    }
+    accuracy["types"]["21"] = {
+        "golden": 3,
+        "decoded": 3,
+        "fields": {"name": {"correct": 1, "wrong": 2}, "name_extension": {"absent": 3}},
+    }
+    accuracy["binary_pairs"] = {
+        "8": {"1/0": {"decoded": 1, "error": 1}, "200/55": {"unsupported": 1, "dropped": 1}},
+        "6": {},
+    }
+    accuracy["name_extension"] = {"with_extension": 2, "separate": 0, "joined": 2, "absent": 0, "wrong": 0}
+    return accuracy
+
+
+def _accuracy_fixture():
+    return {
+        "types": {"1": _stats(10, 10)},
+        "totals": {
+            "golden": 10,
+            "decoded": 10,
+            "unsupported": 0,
+            "errors": 0,
+            "field_correct": 10,
+            "field_wrong": 0,
+            "field_absent": 0,
+        },
+    }
+
+
+def test_binary_page_shows_pairs_and_name_extension(tmp_path):
+    results, out = tmp_path / "results", tmp_path / "site"
+    results.mkdir()
+    _write_results(results)
+    (results / "pyais.accuracy.json").write_text(json.dumps(_accuracy_with_binary()))
+    assert validate_results(results) == []
+    build_site(results, LIBRARIES, out)
+    page = (out / "binary.html").read_text()
+    assert "200/55" in page and "AIS_ERR_BAD_BIT_COUNT" in page
+    assert "joined into the name" in page
+    assert "Not in this run: no completeness result" in page
+    assert 'href="https://navcen.uscg.gov/ais-binary-broadcast-message8"' in page
+    assert "Binary messages" in (out / "index.html").read_text()
+
+
+def test_binary_page_without_pair_data_says_so(tmp_path):
+    results, out = tmp_path / "results", tmp_path / "site"
+    results.mkdir()
+    _write_results(results)
+    build_site(results, LIBRARIES, out)
+    assert "Not in this run: the accuracy results have no DAC and FI breakdown" in (out / "binary.html").read_text()
+
+
+def test_validate_results_checks_binary_pairs(tmp_path):
+    _write_results(tmp_path)
+    accuracy = _accuracy_with_binary()
+    accuracy["binary_pairs"]["8"]["1/0"] = {"bogus": 1}
+    (tmp_path / "pyais.accuracy.json").write_text(json.dumps(accuracy))
+    assert any("binary_pairs" in p for p in validate_results(tmp_path))
+
+
+def test_message_type_numbers_link_to_navcen(tmp_path):
+    results, out = tmp_path / "results", tmp_path / "site"
+    results.mkdir()
+    _write_results(results)
+    build_site(results, LIBRARIES, out)
+    capability = (out / "capability.html").read_text()
+    assert '<a href="https://navcen.uscg.gov/ais-class-a-reports" rel="noopener">1</a>' in capability
+    assert '<a href="https://navcen.uscg.gov/ais-messages" rel="noopener">10</a>' in capability
+    assert "navcen.uscg.gov" in (out / "method.html").read_text()
+
+
+def test_overview_has_score_cards_and_no_overall_score(tmp_path):
+    results, out = tmp_path / "results", tmp_path / "site"
+    results.mkdir()
+    _write_results(results)
+    build_site(results, LIBRARIES, out)
+    index = (out / "index.html").read_text()
+    assert index.count('class="card"') >= 1
+    assert 'aria-label="Accuracy"' in index and 'aria-label="Maintenance"' in index
+    assert "n/a" in index
+    assert "To raise it:" in index
+    for page in out.glob("*.html"):
+        if page.name != "method.html":
+            assert "overall" not in page.read_text().lower()
+    method = (out / "method.html").read_text()
+    assert "Score version" in method and "internal overall score" in method
+
+
+def test_libraries_are_ordered_by_score(tmp_path):
+    results, out = tmp_path / "results", tmp_path / "site"
+    results.mkdir()
+    _write_results(results)
+    weak = _accuracy_fixture()
+    weak["totals"].update({"field_correct": 1, "field_wrong": 9, "decoded": 1})
+    weak["types"] = {"1": _stats(10, 1, wrong=9)}
+    (results / "marlin.accuracy.json").write_text(json.dumps(weak))
+    build_site(results, LIBRARIES, out)
+    accuracy = (out / "accuracy.html").read_text()
+    assert accuracy.index("pyais") < accuracy.index("marlin")

@@ -129,9 +129,7 @@ def unsupported_types(accuracy: dict) -> list[int]:
     return sorted(int(t) for t, stats in accuracy["types"].items() if stats["golden"] and not stats["decoded"])
 
 
-def completeness(
-    reference: bytearray, outcomes: Iterable[tuple[int, str]], out_of_scope: Iterable[int] = ()
-) -> dict:
+def completeness(reference: bytearray, outcomes: Iterable[tuple[int, str]], out_of_scope: Iterable[int] = ()) -> dict:
     """Return the counts of one run on one dataset."""
     skipped = set(out_of_scope)
     seen = bytearray(len(reference))

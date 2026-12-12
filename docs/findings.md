@@ -8,7 +8,7 @@ Versions seen: pyais 3.3.1, libais 0.17, marlin-py 0.3.0.
 
 ## pyais
 
-- It maps reserved codes of `epfd`, `ship_type`, `station_type`, and `report_interval` to a default enum member. The original code is lost. For example, station types 6 to 9 of type 23 become one value.
+- It maps reserved codes of `epfd`, `ship_type`, `station_type`, and `report_interval` to a default enum member. The original code is lost. For example, station types 6 to 9 of type [23](https://navcen.uscg.gov/ais-messages) become one value.
 - It reads the signed position fields of type 17 as unsigned. A negative longitude or latitude gives a wrong value.
 - It does not decode the radio status of type 26. The field is `None`.
 - It returns `None` for an empty text field.
@@ -19,7 +19,7 @@ Versions seen: pyais 3.3.1, libais 0.17, marlin-py 0.3.0.
 
 ## libais
 
-- It rejects a type 17 message of exactly 80 bits, which the spec allows.
+- It rejects a type [17](https://navcen.uscg.gov/ais-messages) message of exactly 80 bits, which the spec allows.
 - It rejects types 6 and 8 when the DAC and FI pair is unknown. The queue drops the message and logs an error.
 - It rejects a type 15 message of 110 bits, which the spec allows. It expects a 4-bit trailing spare.
 - It inverts the `retransmit` flag of type 6. Type 12 reads the same bit without inversion.
@@ -35,7 +35,7 @@ Versions seen: pyais 3.3.1, libais 0.17, marlin-py 0.3.0.
 
 ## marlin-ais
 
-- It decodes types 1, 2, 3, 5, 9, 18, 19, 21, and 24. It returns every other type as `Other` with the raw payload.
+- It decodes types [1](https://navcen.uscg.gov/ais-class-a-reports), [2](https://navcen.uscg.gov/ais-class-a-reports), [3](https://navcen.uscg.gov/ais-class-a-reports), [5](https://navcen.uscg.gov/ais-class-a-reports), [9](https://navcen.uscg.gov/ais-messages), [18](https://navcen.uscg.gov/ais-class-b-reports), [19](https://navcen.uscg.gov/ais-class-b-reports), [21](https://navcen.uscg.gov/ais-aton-report), and [24](https://navcen.uscg.gov/ais-class-b-reports). It returns every other type as `Other` with the raw payload.
 - It reads the vendor ID of type 24 part B as seven characters, like libais.
 - It joins the name and the name extension of type 21 in one string. The adapter splits it.
 - The streaming parser keeps at most 64 KiB. A single `feed()` call above that size loses data and raises errors. Feed smaller chunks.
@@ -44,7 +44,18 @@ Versions seen: pyais 3.3.1, libais 0.17, marlin-py 0.3.0.
 - A truncated sentence swallows the next valid sentence. Input `!AIVDM,1,1,,A,13u?etPv`, then a valid sentence, gives one checksum error and no message. The parser does not resynchronize at the next `!`.
 - It returns the raw payload as `Other` for a truncated message of a type that it does not decode. It does not check the length of those types.
 
+## Binary messages and strict bit counts
+
+The Binary messages page of the site shows the data behind these items. Numbers below come from `results/2026-q4-r3`.
+
+- libais (Python) decodes few type 8 and type 6 messages of `synthetic-v1`: 45 of 2,748 and 10 of 1,326. The queue drops the rest with no record. The C++ harness gives an error for the same messages (`AIS_ERR_BAD_BIT_COUNT` or no message). The C++ classes reject a payload whose bit count does not fit the DAC and FI pair.
+- libais drops a type 8 message with DAC 200 and FI 55, which its C++ classes decode. This was observed on real traffic. `synthetic-v1` has FI 0 to 40 only, so this run holds no number for it.
+- libais drops some type 21 messages that carry a name extension, which its C++ classes decode. This was also observed on real traffic. In `synthetic-v1`, libais decodes all 6,627 type 21 messages, 895 of them with an extension, and the adapter splits the name.
+- libais rejects many short type 5, 24, and 20 payloads with a bit-count error. pyais and marlin accept them. The completeness result of the next run with `private-a` and `vernon-2016` holds the numbers. This run has no completeness files.
+- The Python binding drops messages that the C++ harness reports as errors. The scorer shows the difference as `dropped` against `error`.
+- `ais-nmea-decoder` joins the name and the name extension of type 21 (594 of 594 decoded messages with an extension in the as-is run). The adapter cannot split them, so the name field is wrong.
+
 ## Process crashes
 
-- libais 0.17 ends the process with a segmentation fault on some type 8 messages with DAC 1 and FI 26. The decoded `currents` list holds invalid memory, so the crash comes when the program reads the result. Two messages of the 200,000-message synthetic dataset trigger it. `ais-bench decode` runs the adapter in a child process, records the crash as an error at that line, and continues after it.
+- libais 0.17 ends the process with a segmentation fault on some type [8](https://navcen.uscg.gov/ais-binary-broadcast-message8) messages with DAC 1 and FI 26. The decoded `currents` list holds invalid memory, so the crash comes when the program reads the result. Two messages of the 200,000-message synthetic dataset trigger it. `ais-bench decode` runs the adapter in a child process, records the crash as an error at that line, and continues after it.
 

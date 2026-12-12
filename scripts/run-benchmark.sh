@@ -13,6 +13,9 @@
 # them against the reference of the neutral reader, and deletes them. For `private-a` the pass adds 5 to 15 minutes
 # and 7 GB of temporary disk space for each run. Each run reads its accuracy result to set the types out of scope.
 #
+# `ais score` also writes `binary_pairs` (outcome of each DAC and FI pair of types 6 and 8) and `name_extension` (type 21)
+# into each accuracy result. The Binary messages page reads them. No extra step is needed.
+#
 # Usage: scripts/run-benchmark.sh <run-id> [adapter ...]
 #   An adapter list limits the Python adapters. The native and Node runs always happen.
 set -euo pipefail

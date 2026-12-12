@@ -19,9 +19,12 @@ import tomllib
 from html import escape
 from pathlib import Path
 
-from ais_bench.charts import FALLBACK_COLOR, bar_chart, stacked_chart
+from ais_bench.charts import FALLBACK_COLOR, bar_chart, score_meter, stacked_chart
 from ais_bench.describe import MIN_PUBLIC_COUNT
 from ais_bench.generator.schema import MESSAGE_SCHEMAS
+from ais_bench.message_types import message_type_link
+from ais_bench.score import library_score
+from ais_bench.score.completeness import MIN_BITS, TYPE_24_PART_A_MIN_BITS, TYPE_24_PART_B_MIN_BITS
 
 OUTCOME_ORDER = [
     "ok",
@@ -39,6 +42,7 @@ PAGES = [
     ("index.html", "Overview"),
     ("capability.html", "Capability"),
     ("accuracy.html", "Accuracy"),
+    ("binary.html", "Binary messages"),
     ("robustness.html", "Robustness"),
     ("performance.html", "Performance"),
     ("datasets.html", "Datasets"),
@@ -125,6 +129,15 @@ margin-bottom:.5rem}
 .legend{display:flex;flex-wrap:wrap;gap:1rem;font:400 .8rem var(--eva-mono)}
 .legend-item i{display:inline-block;width:.7rem;height:.7rem;margin-right:.4rem;vertical-align:-1px}
 .note{color:var(--eu-muted);font-size:.9em}
+.eu-table-wrap{overflow-x:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr));gap:1rem;margin:1rem 0}
+.card{border:1.5px solid var(--eu-border);padding:.5rem 1rem 1rem;min-width:0;overflow-wrap:anywhere}
+.card h3{margin:.5rem 0;font:700 .9rem var(--eva-telop);letter-spacing:.08em;text-transform:uppercase}
+.card .eu-mtr{margin-top:.8rem}
+.card p{margin:.2rem 0;font-size:.9rem;line-height:1.45}
+.card .raise{color:var(--eu-muted)}
+details{margin:1rem 0}
+summary{cursor:pointer;font:700 .8rem var(--eva-telop);letter-spacing:.08em;text-transform:uppercase}
 """
 
 
@@ -330,7 +343,32 @@ def _maintenance_note(results: dict) -> str:
     return f'<p class="note">Release data from the package registries, as of {escape(as_of)}.</p>' if as_of else ""
 
 
-def _overview(results: dict, libraries: dict, adapters: list[str]) -> str:
+def _score_cards(scores: dict, libraries: dict, results: dict, adapters: list[str]) -> str:
+    cards = []
+    for adapter in adapters:
+        entry = scores[adapter]
+        color = libraries.get(adapter, {}).get("color", FALLBACK_COLOR)
+        label = _label(adapter, results)
+        if entry["variant"]:
+            label += f' <span class="note">({escape(entry["variant"])})</span>'
+        blocks = []
+        for category in library_score.CATEGORIES:
+            result = entry["categories"][category]
+            text = f'<p class="why">{escape(result["why"])}</p>'
+            if result["raise"]:
+                text += f'<p class="raise">To raise it: {escape(result["raise"])}</p>'
+            blocks.append(score_meter(library_score.CATEGORY_LABELS[category], result["score"], color) + text)
+        cards.append(f'<section class="card"><h3>{label}</h3>{"".join(blocks)}</section>')
+    return (
+        "<h2>Scores</h2>"
+        "<p>Each score runs from 0 to 100. The Method page gives the formula of each category. "
+        f"Score version {library_score.SCORE_VERSION}. A category with no input in this run shows n/a. "
+        "Variants and native harness runs have their own cards. The as-is library runs are the headline results.</p>"
+        f'<div class="cards">{"".join(cards)}</div>'
+    )
+
+
+def _overview(results: dict, libraries: dict, adapters: list[str], scores: dict | None = None) -> str:
     rows = []
     for adapter in adapters:
         meta = libraries.get(adapter, {})
@@ -362,8 +400,10 @@ def _overview(results: dict, libraries: dict, adapters: list[str]) -> str:
         )
     return (
         "<p>This site compares AIS parsing libraries on performance, accuracy, robustness, and capability. "
-        "It reports each metric separately and gives no combined score.</p>"
+        "It reports each metric separately. The scores below summarize each category, and no single score "
+        "combines them.</p>"
         + _crash_notes(results, adapters)
+        + (_score_cards(scores, libraries, results, adapters) if scores else "")
         + "".join(_readouts(a, results) for a in adapters)
         + _table(
             ["Library", "Version", "License", "Language", "Implementation", "Latest release", "Days since release"],
@@ -398,7 +438,7 @@ def _capability(results: dict, libraries: dict, adapters: list[str]) -> str:
     types = sorted(MESSAGE_SCHEMAS)
     rows, classes = [], []
     for type_id in types:
-        row, css = [str(type_id)], [""]
+        row, css = [message_type_link(type_id)], [""]
         for adapter in adapters:
             stats = results["accuracy"].get(adapter, {}).get("types", {}).get(str(type_id))
             cls, label = type_support(stats) if stats else ("", "not measured")
@@ -561,6 +601,279 @@ def _robustness(results: dict, adapters: list[str]) -> str:
     )
 
 
+BINARY_TYPES = (8, 6)
+PAIR_OUTCOMES = ("decoded", "unsupported", "error", "dropped", "crash", "wrong_type")
+SHORT_PAYLOAD_TYPES = (5, 20, 24)
+ERROR_TEXT_LIMIT = 90
+
+
+def _pairs(accuracy: dict, type_id: int) -> dict[str, dict]:
+    return accuracy.get("binary_pairs", {}).get(str(type_id), {})
+
+
+def _pair_class(counts: dict) -> str:
+    total = sum(counts.values())
+    decoded = counts.get("decoded", 0)
+    return "full" if decoded == total else "none" if not decoded else "partial"
+
+
+def _pair_cell(counts: dict) -> str:
+    total = sum(counts.values())
+    if counts.get("decoded", 0) == total:
+        return "decoded"
+    parts = [f"{name} {counts[name]:,}" for name in PAIR_OUTCOMES if counts.get(name)]
+    return escape(parts[0].split()[0] if len(parts) == 1 else ", ".join(parts))
+
+
+def _binary_pair_section(type_id: int, results: dict, present: list[str]) -> str:
+    title = f"Type {type_id}"
+    with_pairs = [a for a in present if _pairs(results["accuracy"][a], type_id)]
+    if not with_pairs:
+        return (
+            f'<h3>{title}</h3><p class="note">Not in this run: the accuracy results have no DAC and FI breakdown.</p>'
+        )
+    pairs = {}
+    for adapter in with_pairs:
+        for key, counts in _pairs(results["accuracy"][adapter], type_id).items():
+            pairs.setdefault(key, sum(counts.values()))
+    order = sorted(pairs, key=lambda k: tuple(int(x) for x in k.split("/")))
+    dacs = sorted({int(k.split("/")[0]) for k in order})
+    fids = sorted({int(k.split("/")[1]) for k in order})
+    summary_rows, summary_classes = [], []
+    for dac in dacs:
+        row, css = [f"DAC {dac}"], [""]
+        for adapter in with_pairs:
+            merged: dict[str, int] = {}
+            for key, counts in _pairs(results["accuracy"][adapter], type_id).items():
+                if key.startswith(f"{dac}/"):
+                    for name, n in counts.items():
+                        merged[name] = merged.get(name, 0) + n
+            total = sum(merged.values())
+            row.append(f"{merged.get('decoded', 0):,} of {total:,}")
+            css.append(_pair_class(merged))
+        summary_rows.append(row)
+        summary_classes.append(css)
+    chart = stacked_chart(
+        f"Type {type_id} messages by outcome",
+        [
+            (
+                a,
+                [
+                    (o, sum(c.get(o, 0) for c in _pairs(results["accuracy"][a], type_id).values()))
+                    for o in PAIR_OUTCOMES
+                ],
+            )
+            for a in with_pairs
+        ],
+    )
+    detail_rows, detail_classes = [], []
+    for key in order:
+        row, css = [key, f"{pairs[key]:,}"], ["", ""]
+        for adapter in with_pairs:
+            counts = _pairs(results["accuracy"][adapter], type_id).get(key)
+            row.append(_pair_cell(counts) if counts else "")
+            css.append(_pair_class(counts) if counts else "")
+        detail_rows.append(row)
+        detail_classes.append(css)
+    header = [_label(a, results) for a in with_pairs]
+    return (
+        f"<h3>{title}</h3>"
+        f"<p>synthetic-v1 holds {len(order)} DAC and FI pairs of type {type_id}: DAC {_join_numbers(dacs)}, "
+        f"FI {fids[0]} to {fids[-1]}.</p>"
+        + chart
+        + _table(["Pair"] + header, summary_rows, summary_classes)
+        + f"<details><summary>Every DAC and FI pair of type {type_id}</summary>"
+        + _table(["DAC/FI", "Messages"] + header, detail_rows, detail_classes)
+        + "</details>"
+    )
+
+
+def _join_numbers(numbers: list[int]) -> str:
+    text = [str(n) for n in numbers]
+    return ", ".join(text[:-1]) + " and " + text[-1] if len(text) > 1 else "".join(text)
+
+
+def _extension_status(accuracy: dict) -> tuple[str, str, dict]:
+    """Return (class, label, counts) for the type 21 name extension of one run."""
+    stats = accuracy["types"].get("21")
+    if not stats or not stats["decoded"]:
+        return "none", "type 21 not decoded", {}
+    fields = stats["fields"]
+    extension, name = fields.get("name_extension", {}), fields.get("name", {})
+    decoded = stats["decoded"]
+    block = accuracy.get("name_extension")
+    counts = {
+        "decoded": decoded,
+        "extension_correct": extension.get("correct", 0),
+        "extension_absent": extension.get("absent", 0),
+        "extension_wrong": extension.get("wrong", 0),
+        "name_wrong": name.get("wrong", 0),
+        "block": block,
+    }
+    if extension.get("correct", 0) == decoded:
+        return "full", "decoded separately", counts
+    if extension.get("absent", 0) == decoded:
+        return ("partial", "joined into the name", counts) if name.get("wrong", 0) else ("none", "absent", counts)
+    return "partial", "mixed", counts
+
+
+def _name_extension_section(results: dict, present: list[str]) -> str:
+    rows, classes = [], []
+    for adapter in present:
+        accuracy = results["accuracy"][adapter]
+        css, label, counts = _extension_status(accuracy)
+        stats = accuracy["types"].get("21", {"golden": 0, "decoded": 0})
+        block = counts.get("block") if counts else None
+        rows.append(
+            [
+                _label(adapter, results),
+                f"{stats['decoded']:,} of {stats['golden']:,}",
+                label,
+                f"{block['with_extension']:,}" if block else "not in this run",
+                f"{block['separate']:,} / {block['joined']:,} / {block['absent']:,} / {block['wrong']:,}"
+                if block
+                else "not in this run",
+                f"{counts.get('extension_wrong', 0):,}" if counts else "",
+                f"{counts.get('name_wrong', 0):,}" if counts else "",
+            ]
+        )
+        classes.append(["", "", css, "", "", "", ""])
+    return (
+        "<h3>Type 21 name extension</h3>"
+        "<p>The extension holds the last characters of a long aid-to-navigation name. A library can decode it into its "
+        "own field, join it to the name, or drop it. The table reads the per-field results of the accuracy files. "
+        '"Decoded of golden" counts whole messages, so a library that rejects a message with an extension lowers '
+        "it. With extension counts the decoded messages whose golden extension is not empty. The split column reads "
+        "separate / joined / absent / wrong. A joined extension makes the name field wrong in the accuracy result.</p>"
+        + _table(
+            [
+                "Library",
+                "Decoded of golden",
+                "Extension",
+                "With extension",
+                "Separate / joined / absent / wrong",
+                "Wrong extension values",
+                "Wrong names",
+            ],
+            rows,
+            classes,
+        )
+    )
+
+
+def _error_text(accuracy: dict, type_id: int) -> str:
+    examples = accuracy["types"].get(str(type_id), {}).get("error_examples", {})
+    text = next(iter(examples.values()), "")
+    return escape(text if len(text) <= ERROR_TEXT_LIMIT else text[: ERROR_TEXT_LIMIT - 1] + "…")
+
+
+def _short_payload_section(results: dict, present: list[str]) -> str:
+    bits_rows = [
+        [message_type_link(5, "type 5"), str(MIN_BITS[5])],
+        [message_type_link(20, "type 20"), str(MIN_BITS[20])],
+        [message_type_link(24, "type 24"), f"{TYPE_24_PART_A_MIN_BITS} (part A), {TYPE_24_PART_B_MIN_BITS} (part B)"],
+    ]
+    error_rows = []
+    for adapter in present:
+        for type_id in BINARY_TYPES:
+            stats = results["accuracy"][adapter]["types"].get(str(type_id))
+            if stats and (stats.get("errors", 0) or stats.get("missing", 0)):
+                error_rows.append(
+                    [
+                        _label(adapter, results),
+                        message_type_link(type_id, f"type {type_id}"),
+                        f"{stats.get('errors', 0):,}",
+                        f"{stats.get('missing', 0):,}",
+                        _error_text(results["accuracy"][adapter], type_id),
+                    ]
+                )
+    short_rows = []
+    for adapter in present:
+        for type_id in SHORT_PAYLOAD_TYPES:
+            stats = results["accuracy"][adapter]["types"].get(str(type_id))
+            if stats and (stats.get("errors", 0) or stats.get("missing", 0) or stats.get("unsupported", 0)):
+                short_rows.append(
+                    [
+                        _label(adapter, results),
+                        message_type_link(type_id, f"type {type_id}"),
+                        f"{stats['decoded']:,} of {stats['golden']:,}",
+                        f"{stats.get('errors', 0):,}",
+                        f"{stats.get('missing', 0):,}",
+                    ]
+                )
+    completeness_rows = []
+    for dataset in sorted(results["completeness"]):
+        for adapter in (a for a in present if a in results["completeness"][dataset]):
+            report = results["completeness"][dataset][adapter]
+            completeness_rows.append(
+                [
+                    _label(adapter, results),
+                    escape(dataset),
+                    f"{report['completeness']:.2%}",
+                    f"{report['missed']:,}",
+                    f"{report['overdecode']['other']:,}" if "other" in report["overdecode"] else "",
+                ]
+            )
+    out = [
+        "<h3>Short payloads and bit counts</h3>",
+        "<p>A message type has an exact bit length in ITU-R M.1371-5. A strict decoder rejects a payload that "
+        "is shorter "
+        "or longer than that length. A tolerant decoder accepts a payload that lacks only trailing spare bits, "
+        "and some "
+        "accept less. The completeness method counts a payload as a reference message when it holds every "
+        "field that is "
+        "not a spare. These are the least bit counts of that rule for three types.</p>",
+        _table(["Type", "Least bits"], bits_rows),
+        "<p>Messages of types 6 and 8 in synthetic-v1 have payloads of every length, so they show a strict "
+        "decoder directly. The table lists the errors that each run gave, and the messages with no record at all "
+        "(the library dropped the line without an error).</p>",
+    ]
+    out.append(
+        _table(["Library", "Type", "Errors", "Dropped", "First error"], error_rows)
+        if error_rows
+        else '<p class="note">No run had an error or a dropped line for these types.</p>'
+    )
+    if short_rows:
+        out += [
+            "<p>Types 5, 20, and 24 in the same results:</p>",
+            _table(["Library", "Type", "Decoded of golden", "Errors", "Dropped"], short_rows),
+        ]
+    out.append("<h3>Completeness on datasets with no golden file</h3>")
+    if completeness_rows:
+        out.append(
+            "<p>Completeness is the share of reference messages that the library decodes. Other overdecode counts "
+            "the messages that the library returns for a line with a payload shorter than the rule allows.</p>"
+            + _table(["Library", "Dataset", "Completeness", "Missed", "Overdecode (other)"], completeness_rows)
+        )
+    else:
+        out.append('<p class="note">Not in this run: no completeness result for the public or private datasets.</p>')
+    return "".join(out)
+
+
+def _binary(results: dict, adapters: list[str]) -> str:
+    present = [a for a in adapters if results["accuracy"].get(a, {}).get("types")]
+    if not present:
+        return '<p class="note">Not in this run: no accuracy results.</p>'
+    intro = (
+        f"<p>Types {message_type_link(6)} and {message_type_link(8)} carry a data block that a DAC (designated "
+        f"area code) and an FI (function identifier) "
+        "describe. A library decodes a block only when it knows the pair. "
+        "Each message in the golden file of synthetic-v1 has a DAC and an FI, and this page shows what each run "
+        "did with each pair. The outcomes are decoded, unsupported (the library said it does not decode the "
+        "message), error, dropped (no record, no error), and crash.</p>"
+        '<p class="note">The pairs of synthetic-v1 are a grid, not real traffic. The page makes no statement about '
+        "pairs that this dataset does not hold. The private dataset adds no DAC or FI table here.</p>"
+    )
+    return (
+        intro
+        + "<h2>Binary messages by DAC and FI</h2>"
+        + "".join(_binary_pair_section(t, results, present) for t in BINARY_TYPES)
+        + "<h2>Name extension and payload length</h2>"
+        + _name_extension_section(results, present)
+        + _short_payload_section(results, present)
+    )
+
+
 PRIVATE_VISIBILITIES = ("private", "private-results")
 
 
@@ -597,7 +910,8 @@ def _none_decoded_note(dataset: str, zero: list[str], reports: dict, libraries: 
     )
 
 
-def _performance(results: dict, libraries: dict) -> str:
+def _performance(results: dict, libraries: dict, order: list[str] | None = None) -> str:
+    rank = {a: i for i, a in enumerate(order or [])}
     out = []
     for dataset, reports in sorted(results["perf"].items()):
         private = ""
@@ -608,7 +922,7 @@ def _performance(results: dict, libraries: dict) -> str:
                 "statistics only (see Datasets). Each timing uses "
                 f"{' or '.join(str(n) for n in repeats) or 'the configured number of'} repeats.</p>"
             )
-        adapters = sorted(reports)
+        adapters = sorted(reports, key=lambda a: (rank.get(a, len(rank)), a))
         zero = [a for a in adapters if _decoded_nothing(reports[a])]
         top = max(r["parse"]["messages_per_second"]["median"] for r in reports.values()) or 1.0
         rows = []
@@ -690,7 +1004,9 @@ def _datasets(results: dict) -> str:
     rows = [[key] + [escape(str(results["describe"][n].get(key, ""))) for n in names] for key in keys]
     types = sorted({t for n in names for t in results["describe"][n]["message_counts"]}, key=int)
     rows += [
-        [f"type {t}"] + [escape(str(results["describe"][n]["message_counts"].get(t, 0))) for n in names] for t in types
+        [message_type_link(int(t), f"type {t}")]
+        + [escape(str(results["describe"][n]["message_counts"].get(t, 0))) for n in names]
+        for t in types
     ]
     visibility = [escape(_visibility(results, n) or "n/a") for n in names]
     rows.insert(0, ["visibility"] + visibility)
@@ -706,7 +1022,54 @@ def _datasets(results: dict) -> str:
     )
 
 
-METHOD = (
+def _method() -> str:
+    scoring = library_score
+    return (
+        _METHOD_INTRO + "<h2>Scores</h2>"
+        f"<p>Score version {scoring.SCORE_VERSION}. Each library gets six scores from 0 to 100. A category with "
+        f"no input in "
+        "the run shows n/a, and its why line says what is missing. A change to a formula or a constant raises the "
+        "score version.</p><ul>"
+        "<li><b>Accuracy</b>: correct fields divided by the scored fields (correct, wrong, and absent) of the "
+        "synthetic "
+        "dataset, times 100. A field of a message that the library did not decode is not scored here.</li>"
+        "<li><b>Completeness</b>: the mean over datasets. For the synthetic dataset: decoded messages divided "
+        "by golden "
+        "messages. For each dataset with no golden file: completeness minus the overdecode penalty, where the "
+        "penalty is "
+        f"the overdecode count divided by the reference count, at most {scoring.OVERDECODE_PENALTY_CAP:.0%}.</li>"
+        "<li><b>Robustness</b>: adversarial cases with the outcome ok, divided by all cases. False accepts, lost, "
+        "wrong content, internal errors, crashes, hangs, and unsupported cases count against the library.</li>"
+        f"<li><b>Capability</b>: message types with at least {scoring.CAPABILITY_MIN_DECODED} decoded golden "
+        f"message, divided "
+        f"by {scoring.MESSAGE_TYPE_COUNT}.</li>"
+        "<li><b>Performance</b>: for each dataset and each of parse and extract, "
+        f"100 times the clamp to 0 to 1 of 1 + log10(rate / fastest rate) / {scoring.PERFORMANCE_DECADES}. The "
+        f"fastest rate "
+        "is the best run on the same dataset, native harnesses included. A run at 1/"
+        f"{10**scoring.PERFORMANCE_DECADES:,} of the fastest rate or slower gets 0, and so does a run that "
+        f"decoded nothing. "
+        "The score is the mean over the modes and datasets.</li>"
+        f"<li><b>Maintenance</b>: 100 when the latest release is {scoring.MAINTENANCE_FRESH_DAYS} days old or "
+        f"newer, falling in a "
+        f"straight line to 0 at {scoring.MAINTENANCE_STALE_DAYS} days. Each release behind the benchmarked "
+        f"version takes "
+        f"{scoring.MAINTENANCE_POINTS_PER_RELEASE_BEHIND} points off.</li></ul>"
+        "<p>The why line of a category states the numbers behind its score. The line that says what would "
+        "raise a score "
+        f"names the {scoring.LISTED_CONTRIBUTORS} largest losses. Variants and native harness runs have their "
+        f"own scores and "
+        "are marked. The as-is library runs are the headline results.</p>"
+        "<p>The site also computes an internal overall score for each run: the mean of the available category scores, "
+        "with equal weights. The site never shows it. It only sets the order of the libraries on every page, highest "
+        "first, with ties in alphabetical order. The color of a library does not depend on that order.</p>"
+        "<p>Message type numbers link to the USCG Navigation Center (navcen.uscg.gov). The Navigation Center has one "
+        "page for each of a few message groups, so several types share a link. The other types link to its list of "
+        "all AIS messages.</p>" + _METHOD_STYLE
+    )
+
+
+_METHOD_INTRO = (
     "<p>The benchmark runs by hand on one machine each quarter, with the latest version of each library. "
     "Each Python library runs in its own environment through a small adapter that uses its Python bindings. "
     "Each Node library runs through a Node harness that follows the same contract: it reads the same dataset and "
@@ -724,6 +1087,8 @@ METHOD = (
     "The data comes from the package registries (PyPI, crates.io, npm) at the run date. It ignores yanked and "
     "pre-releases. A release date reflects release practice as well as activity, so a library with no recent release "
     "can still be maintained. A variant uses the entry of its base library.</p>"
+)
+_METHOD_STYLE = (
     '<p class="note">The visual style uses the Original theme and the stylesheets of '
     '<a href="https://www.ff.bio/ui/evangelion">Evangelion UI</a> (MIT license). '
     "Fonts: Barlow Condensed, League Gothic, Newsreader, and Share Tech Mono, under the SIL Open Font License. "
@@ -735,15 +1100,17 @@ def build_site(results_dir: Path, libraries_dir: Path, out_dir: Path, theme: str
     """Write the pages to `out_dir`. Return the files written."""
     results = load_results(results_dir)
     libraries = load_libraries(libraries_dir)
-    adapters = _adapters(results, libraries)
+    scores = library_score.score_all(results, libraries, _adapters(results, libraries))
+    adapters = library_score.order_adapters(scores)
     bodies = {
-        "index.html": _overview(results, libraries, adapters),
+        "index.html": _overview(results, libraries, adapters, scores),
         "capability.html": _capability(results, libraries, adapters),
         "accuracy.html": _accuracy(results, adapters),
         "robustness.html": _robustness(results, adapters),
-        "performance.html": _performance(results, libraries),
+        "binary.html": _binary(results, adapters),
+        "performance.html": _performance(results, libraries, adapters),
         "datasets.html": _datasets(results),
-        "method.html": METHOD,
+        "method.html": _method(),
     }
     out_dir.mkdir(parents=True, exist_ok=True)
     fonts_out = out_dir / "fonts"
@@ -857,6 +1224,24 @@ def _describe_leaks(name: str, report: dict) -> list[str]:
     return problems
 
 
+def _validate_binary_pairs(name: str, report: dict) -> list[str]:
+    """Check the optional `binary_pairs` and `name_extension` keys of an accuracy result."""
+    problems = []
+    pairs = report.get("binary_pairs")
+    if pairs is not None:
+        valid = isinstance(pairs, dict) and all(
+            isinstance(by_pair, dict)
+            and all(isinstance(counts, dict) and set(counts) <= set(PAIR_OUTCOMES) for counts in by_pair.values())
+            for by_pair in pairs.values()
+        )
+        if not valid:
+            problems.append(f"{name}: binary_pairs must map a type to DAC/FI pairs with outcome counts")
+    extension = report.get("name_extension")
+    if extension is not None and not (isinstance(extension, dict) and "with_extension" in extension):
+        problems.append(f"{name}: name_extension needs with_extension")
+    return problems
+
+
 def validate_results(results_dir: Path) -> list[str]:
     """Return the problems in a results directory. An empty list means the site can build from it."""
     from ais_bench.perf import SCHEMA_VERSION
@@ -886,6 +1271,8 @@ def validate_results(results_dir: Path) -> list[str]:
         missing = REQUIRED_KEYS[key] - set(report)
         if key == "describe":
             problems += _describe_leaks(path.name, report)
+        if key == "accuracy" and not missing:
+            problems += _validate_binary_pairs(path.name, report)
         if missing:
             problems.append(f"{path.name}: missing keys {sorted(missing)}")
         elif key == "perf" and (report["schema"] != SCHEMA_VERSION or report["kind"] != "performance"):

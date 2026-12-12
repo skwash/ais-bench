@@ -143,7 +143,6 @@ def test_validate_results_accepts_completeness(tmp_path):
     assert any("missing keys" in p for p in validate_results(tmp_path))
 
 
-
 def test_site_shows_completeness_on_the_accuracy_page(tmp_path):
     from ais_bench.site import build_site
     from test_site import LIBRARIES, _write_results

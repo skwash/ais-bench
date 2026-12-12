@@ -18,6 +18,8 @@ The repository holds the design, the message schema, the encoder, and the synthe
 - `src/ais_bench/score/accuracy.py` scores adapter records against a golden file.
 - `src/ais_bench/score/completeness.py` counts how many messages a library decodes on a dataset with no golden file (`ais-bench completeness`).
 - `src/ais_bench/generator/adversarial.py` makes the adversarial cases. `src/ais_bench/robustness.py` runs and scores them.
+- `src/ais_bench/score/library_score.py` computes the six category scores of each library (see `docs/design.md`, "Library scores").
+- `src/ais_bench/message_types.py` holds the one table of links from message type numbers to the USCG Navigation Center.
 - `docs/findings.md` lists library behaviors found so far.
 
 ## Licenses

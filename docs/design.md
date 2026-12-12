@@ -50,7 +50,7 @@ The encoder is checked against hand-verified vectors from the spec. A cross-chec
   The scorer compares a result with what the same library returns for the original, unbroken message. It does not compare with the golden file, so a known accuracy gap does not count as a robustness failure. The outcomes are `ok`, `false_accept`, `lost`, `wrong_content`, `internal_error`, `crash`, `hang`, and `unsupported`. The runner puts each case through a fresh parser. A supervisor process records a crash or a hang for the case in progress and continues with the next case.
 - Capability: message types, multipart assembly, tag blocks, checksum validation, API styles, platforms, license, and maintenance signals.
 
-The site reports each metric separately. It does not combine them into one score.
+The site reports each metric separately. It also shows one score for each category and library (see Library scores). It shows no single score that combines the categories.
 
 ## Performance method
 
@@ -84,7 +84,7 @@ Definitions, for one run and one dataset:
 - `overdecode`: decoded records at lines that are not a reference message. `overdecode.bad_checksum` counts those at a line that fails its checksum. `overdecode.other` counts the rest (a short payload, a fragment, or a line that is not AIS).
 - `records`: all records of the run, with `decoded_records`, `error_records`, and `unsupported_records`. It is not a quality measure.
 
-Length rule: a payload can lack the trailing spare bits of its message type and still be a reference message. A payload that cuts a field that is not a spare is not a reference message. A library that decodes it gets `overdecode.other`. A library that rejects a payload that lacks only spare bits (for example, a type 5 message of 418 bits instead of 424) gets `missed`, and a library that decodes it gets credit. `MIN_BITS` in `completeness.py` lists the minimum bit count of each type. It is the end of the last field that is not a spare in `generator/schema.py`, with three exceptions. A text field at the end of a message (types 12 and 14) needs only its first character. Type 5 needs 418 bits, which is the project decision: the destination can lose its last characters. Type 24 needs 162 bits for part B and 160 for part A. The bit count of a message is 6 times the payload characters, minus the fill bits of the last fragment. `describe.py` does not use this rule, so `messages` in a describe file can be higher than `reference_total`.
+Length rule: a payload can lack the trailing spare bits of its message type and still be a reference message. A payload that cuts a field that is not a spare is not a reference message. A library that decodes it gets `overdecode.other`. A library that rejects a payload that lacks only spare bits (for example, a type [5](https://navcen.uscg.gov/ais-class-a-reports) message of 418 bits instead of 424) gets `missed`, and a library that decodes it gets credit. `MIN_BITS` in `completeness.py` lists the minimum bit count of each type. It is the end of the last field that is not a spare in `generator/schema.py`, with three exceptions. A text field at the end of a message (types 12 and 14) needs only its first character. Type 5 needs 418 bits, which is the project decision: the destination can lose its last characters. Type 24 needs 162 bits for part B and 160 for part A. The bit count of a message is 6 times the payload characters, minus the fill bits of the last fragment. `describe.py` does not use this rule, so `messages` in a describe file can be higher than `reference_total`.
 
 Completeness and overdecode stay separate. The tool never combines them into one ratio. A library that decodes bad input gets a high `overdecode`, and its `completeness` does not change.
 
@@ -99,6 +99,15 @@ Record sources. The command reads plain JSONL or zstd records and scans them onc
 - Node libraries: `scripts/run-node.py --completeness OUT --accuracy FILE`. The `records` mode writes in batches, because 33M records do not fit in one JavaScript string.
 
 `scripts/run-benchmark.sh` runs the pass for `vernon-2016` and for `private-a`. It adds the time of one records pass for each run and dataset. For `private-a` the pass needs about 7 GB of temporary disk space.
+
+## Binary message results
+
+`score/accuracy.py` writes two extra keys in `<run>.accuracy.json`. Older result files lack them, and the site and `validate-results` accept both.
+
+- `binary_pairs`: for types 6 and 8, one outcome count for each DAC and FI pair of the golden file. The key is `"<dac>/<fid>"`. The outcomes are `decoded`, `unsupported`, `error`, `dropped` (the golden line has no record), `crash`, and `wrong_type`.
+- `name_extension`: for type 21, the decoded golden messages with a non-empty name extension, split into `separate` (the extension is in its own field), `joined` (the name field holds the name and the extension), `absent`, and `wrong`.
+
+The Binary messages page reads these keys, the per-field results, and the completeness results. A table with no input shows a "not in this run" note. The synthetic dataset has a grid of pairs, not real traffic, so the page makes no statement about a pair that the dataset lacks. The private dataset adds no DAC and FI table.
 
 ## Native harnesses
 
@@ -119,7 +128,7 @@ Caveats:
 
 - The reassembler is part of the harness. It is small, and both harnesses use the same rules (see the comment in each source file). It checks checksums and skips tag blocks. It is not the assembler of the library, so the results do not measure assembly or robustness. The libais Python adapter uses `NmeaQueue` and the C++ harness does not, so assembly differences can appear in the comparison.
 - The libais harness gives an error record for a message that `CreateAisMsg` cannot decode. `NmeaQueue` drops such a message, and the scorer shows it as missing.
-- libais has no field extraction for the binary sub-messages of types 6 and 8. Neither harness does this.
+- libais has no field extraction for the binary sub-messages of types [6](https://navcen.uscg.gov/ais-addressed-binary-message6) and [8](https://navcen.uscg.gov/ais-binary-broadcast-message8). Neither harness does this.
 - The native results depend on the compiler and flags. Read them with the build block.
 
 ## Node harnesses
@@ -160,7 +169,7 @@ Caveats:
 - Neither library reads NMEA tag blocks. A line with a tag block gives an error. About 30 % of the lines in `synthetic-v1` have a tag block, so both libraries decode fewer messages than the libraries that read tag blocks. The as-is runs do not remove tag blocks, and they are the headline results. Compare the accuracy of the decoded messages and the decoded counts, and do not compare the counts alone. The `-notags` variants show the behavior of each library on input without tag blocks.
 - `ais-nmea-decoder` keeps one open first part. A new first part replaces it. A multipart message that interleaves with another one is lost. The decoder rejects a part 2 that arrives more than 3 seconds after part 1, by the wall clock of the machine. A fast run does not reach that limit.
 - `ais-nmea-decoder` returns an error for each type that it does not decode. `aisparser` returns an `UNSUPPORTED` status, and the harness writes an `unsupported` record for it.
-- The libraries return the type 21 name in different ways. `ais-nmea-decoder` joins the name and the name extension and drops the boundary, so the adapter cannot split them. `aisparser` has `nameExt`.
+- The libraries return the type [21](https://navcen.uscg.gov/ais-aton-report) name in different ways. `ais-nmea-decoder` joins the name and the name extension and drops the boundary, so the adapter cannot split them. `aisparser` has `nameExt`.
 - `aisparser` caches only some values, and each other read decodes the field again. The `extract` timing includes all reads.
 
 ### Tag-block variants
@@ -187,9 +196,28 @@ The `-notags` runs exist to show what each library does on clean input. The libr
 - `collect` takes the fetch function as an argument, so the tests run offline with fixtures. `validate-results` checks `maintenance.json` when it is present and accepts a run without it.
 - A release date reflects release practice as well as activity. The site says this on the Method page.
 
+## Library scores
+
+`src/ais_bench/score/library_score.py` turns the result files of a run into six scores from 0 to 100 for each library. The functions are pure. Every constant is at the top of the module. A change to a formula or a constant raises `SCORE_VERSION` (now 1). A category with no input gives n/a, and its why line says what is missing.
+
+| Category     | Formula                                                                                                                              |
+|--------------|--------------------------------------------------------------------------------------------------------------------------------------|
+| Accuracy     | `field_correct / (field_correct + field_wrong + field_absent)` of the synthetic accuracy result, times 100.                           |
+| Completeness | Mean over datasets. Synthetic: `decoded / golden`. Each dataset with no golden file: `completeness - min(0.2, overdecode / reference)`. |
+| Robustness   | Cases with the outcome `ok` divided by all cases. Every other outcome, `unsupported` included, counts against the library.            |
+| Capability   | Message types with at least 1 decoded golden message, divided by 27.                                                                  |
+| Performance  | Per dataset and mode (parse, extract): `clamp(1 + log10(rate / fastest rate) / 3, 0, 1)`. The fastest rate is the best run on the same dataset. A run that decoded nothing gets 0. The mean over modes and datasets, times 100. |
+| Maintenance  | 100 at 180 days or fewer since the latest release, a straight line to 0 at 730 days. Minus 10 points for each release behind the benchmarked version. |
+
+Each category gives a why sentence that quotes the numbers. Accuracy, completeness, robustness, and capability also give a sentence that names the 3 largest losses (fields, types, or cases). A variant run and a native harness run get their own scores and a label. The as-is runs are the headline.
+
+The module also computes an internal overall score: the mean of the available category scores, with equal weights (`CATEGORY_WEIGHTS`). The site never shows it. It orders the libraries on every page that lists them, highest first, with ties in alphabetical order. A library with no score comes last. The color of a library does not change with the order.
+
 ## Site
 
-`src/ais_bench/site.py` turns the result files of one run into static pages: overview, capability, accuracy, robustness, performance, datasets, and method. It adds no numbers of its own.
+`src/ais_bench/site.py` turns the result files of one run into static pages: overview, capability, accuracy, binary messages, robustness, performance, datasets, and method. It adds no numbers of its own.
+
+The overview has a score card for each library (see Library scores). Message type numbers on the site link to the USCG Navigation Center through the one table in `src/ais_bench/message_types.py`. The site has no scripts and loads no external asset. Its only external links are these message type links, the library homepages, and the package registries.
 
 The overview table lists the language of each library (`language` in `libraries/<adapter>.toml`) and, when the run has `maintenance.json`, the latest release and the days since it. A variant shows the values of its base library. The site build makes no network request. The performance and robustness pages show Node libraries next to the Python libraries. They use the same result file names, so the run name is the adapter name (`aisparser`, `aisparser-checksum`, `ais-nmea-decoder`, and the `-notags` variants). A variant uses the color of its base library. The chart labels name each variant. The overview table marks it with `variant of <base>`, and a note under the table explains the harness change.
 

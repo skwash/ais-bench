@@ -82,3 +82,28 @@ def test_crash_records_are_counted_separately():
     assert report["totals"]["crashes"] == 1
     assert report["totals"]["errors"] == 1
     assert report["crash_lines"] == [{"line": 1, "message_type": 1, "layout": "1"}]
+
+
+def test_binary_pairs_and_name_extension():
+    golden = [
+        {"line": 1, "layout": "broadcast_binary", "message_type": 8, "mmsi": 1, "dac": 200, "fid": 55, "data": ""},
+        {"line": 2, "layout": "broadcast_binary", "message_type": 8, "mmsi": 1, "dac": 200, "fid": 55, "data": ""},
+        {"line": 3, "layout": "broadcast_binary", "message_type": 8, "mmsi": 1, "dac": 1, "fid": 0, "data": ""},
+        {"line": 4, "layout": "addressed_binary", "message_type": 6, "mmsi": 1, "dac": 1, "fid": 0, "data": ""},
+        {"line": 5, "layout": "aton", "message_type": 21, "mmsi": 1, "name": "ABC", "name_extension": "DEF"},
+        {"line": 6, "layout": "aton", "message_type": 21, "mmsi": 1, "name": "ABC", "name_extension": "DEF"},
+    ]
+    records = [
+        {"line": 1, "message_type": 8, "mmsi": 1},
+        {"line": 3, "message_type": 8, "unsupported": True},
+        {"line": 4, "error": "ValueError: short"},
+        {"line": 5, "message_type": 21, "mmsi": 1, "name": "ABCDEF"},
+        {"line": 6, "message_type": 21, "mmsi": 1, "name": "ABC", "name_extension": "DEF"},
+    ]
+    report = score(golden, records)
+    assert report["binary_pairs"]["8"] == {
+        "1/0": {"unsupported": 1},
+        "200/55": {"decoded": 1, "dropped": 1},
+    }
+    assert report["binary_pairs"]["6"] == {"1/0": {"error": 1}}
+    assert report["name_extension"] == {"with_extension": 2, "separate": 1, "joined": 1, "absent": 0, "wrong": 0}
