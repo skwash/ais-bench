@@ -240,3 +240,27 @@ def test_validate_results_rejects_an_unhidden_small_count(tmp_path):
     problems = validate_results(tmp_path)
     assert any("private-a.describe.json" in p and "not hidden" in p for p in problems)
     assert any("other.describe.json" in p and "unexpected keys" in p for p in problems)
+
+
+def test_runs_that_decode_nothing_show_none_decoded(tmp_path):
+    results, out = tmp_path / "results", tmp_path / "site"
+    results.mkdir()
+    _write_results(results)
+    dataset = {"id": "private-a", "visibility": "private"}
+    for adapter, messages, speed in (("marlin", 10, 5.0), ("aisparser", 0, 0.0), ("aisparser-notags", 10, 7.0)):
+        report = _perf_report(dataset, 3)
+        report["adapter"] = adapter
+        report["parse"] = {"messages": messages, "messages_per_second": {"median": speed}}
+        report["extract"] = {"messages_per_second": {"median": speed}}
+        (results / f"{adapter}.perf.private-a.json").write_text(json.dumps(report))
+        (results / f"{adapter}.accuracy.json").write_text((results / "pyais.accuracy.json").read_text())
+    (results / "private-a.describe.json").write_text(
+        json.dumps({"lines": 3, "messages": 1, "message_counts": {"1": 12, "5": "<10"}})
+    )
+    build_site(results, LIBRARIES, out)
+    performance = (out / "performance.html").read_text()
+    assert performance.count("none decoded") == 3
+    assert "None decoded: aisparser." in performance
+    assert "do not read tag blocks" in performance and "(aisparser-notags)" in performance
+    assert 'aria-label="aisparser"' not in performance
+    assert 'aria-label="aisparser-notags"' in performance

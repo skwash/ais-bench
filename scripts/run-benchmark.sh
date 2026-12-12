@@ -8,6 +8,11 @@
 # gets a perf report and a describe file for it, with 3 repeats instead of 5 (a pass over 33M lines is long). It has no
 # golden file, no records, and no accuracy result. The repository never holds its data or its recipe.
 #
+# Datasets with no golden file (`vernon-2016` and `private-a`) also get a completeness result for each run:
+# `<run>.completeness.<dataset>.json` (see docs/design.md). It needs a records pass. The pass writes plain records, counts
+# them against the reference of the neutral reader, and deletes them. For `private-a` the pass adds 5 to 15 minutes
+# and 7 GB of temporary disk space for each run. Each run reads its accuracy result to set the types out of scope.
+#
 # Usage: scripts/run-benchmark.sh <run-id> [adapter ...]
 #   An adapter list limits the Python adapters. The native and Node runs always happen.
 set -euo pipefail
@@ -75,6 +80,10 @@ for adapter in "${ADAPTERS[@]}"; do
   ais robustness --adapter "$adapter" --python "$python" --dataset "$ADVERSARIAL" --out "$OUT/${adapter}.robustness.json" > /dev/null
   for dataset in "${PERF_DATASETS[@]}"; do
     ais perf --adapter "$adapter" --python "$python" --dataset "$dataset" --repeats "$(repeats_for "$dataset")" --out "$OUT/${adapter}.perf.$(basename "$dataset").json" > /dev/null
+    if [ "$dataset" != "$SYNTHETIC" ]; then
+      "$python" -m ais_bench.cli decode --adapter "$adapter" --dataset "$dataset" \
+        --completeness "$OUT/${adapter}.completeness.$(basename "$dataset").json" --accuracy "$OUT/${adapter}.accuracy.json" > /dev/null
+    fi
   done
 done
 
@@ -85,10 +94,14 @@ for harness in "${NATIVE_HARNESSES[@]}"; do
     work="$DATA/records/native/${name}"
     extra=()
     [ "$name" = "synthetic-v1" ] || [ "$name" = "vernon-2016" ] || extra=(--no-records)
+    [ "$name" = "synthetic-v1" ] || extra+=(--completeness "$OUT/${harness}-native.completeness.${name}.json" --accuracy "$OUT/${harness}-native.accuracy.json")
     uv run python scripts/run-native.py "$harness" "$dataset" "$work" --cpu 1 --repeats "$(repeats_for "$dataset")" "${extra[@]}"
     mv "$work/${harness}-native.perf.json" "$OUT/${harness}-native.perf.${name}.json"
+    # The accuracy result of the run must exist before the completeness pass of the next dataset.
+    if [ "$name" = "synthetic-v1" ]; then
+      ais score --dataset "$SYNTHETIC" --records "$work/${harness}-native.zst" --out "$OUT/${harness}-native.accuracy.json" > /dev/null
+    fi
   done
-  ais score --dataset "$SYNTHETIC" --records "$DATA/records/native/synthetic-v1/${harness}-native.zst" --out "$OUT/${harness}-native.accuracy.json" > /dev/null
 done
 
 # Node libraries, including the -notags variants.
@@ -97,10 +110,12 @@ for library in "${NODE_LIBRARIES[@]}"; do
   uv run python scripts/run-node.py "$library" "$work" --dataset "$SYNTHETIC" --adversarial "$ADVERSARIAL" --cpu 1
   mv "$work/${library}.perf.synthetic-v1.json" "$work/${library}.robustness.json" "$OUT/"
   ais score --dataset "$SYNTHETIC" --records "$work/${library}.records.zst" --out "$OUT/${library}.accuracy.json" > /dev/null
-  uv run python scripts/run-node.py "$library" "$work/vernon" --dataset "$VERNON" --cpu 1
+  uv run python scripts/run-node.py "$library" "$work/vernon" --dataset "$VERNON" --cpu 1 \
+    --completeness "$OUT/${library}.completeness.vernon-2016.json" --accuracy "$OUT/${library}.accuracy.json"
   mv "$work/vernon/${library}.perf.vernon-2016.json" "$OUT/"
   if [[ " ${PERF_DATASETS[*]} " == *" $PRIVATE "* ]]; then
-    NODE_OPTIONS="$PRIVATE_NODE_OPTIONS" uv run python scripts/run-node.py "$library" "$work/private-a" --dataset "$PRIVATE" --cpu 1 --repeats "$PRIVATE_REPEATS" --no-records
+    NODE_OPTIONS="$PRIVATE_NODE_OPTIONS" uv run python scripts/run-node.py "$library" "$work/private-a" --dataset "$PRIVATE" --cpu 1 --repeats "$PRIVATE_REPEATS" --no-records \
+      --completeness "$OUT/${library}.completeness.private-a.json" --accuracy "$OUT/${library}.accuracy.json"
     mv "$work/private-a/${library}.perf.private-a.json" "$OUT/"
   fi
 done

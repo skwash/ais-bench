@@ -4,6 +4,7 @@ Result files in the results directory:
 
 - `<adapter>.accuracy.json`, `<adapter>.robustness.json`
 - `<adapter>.perf.<dataset>.json`
+- `<adapter>.completeness.<dataset>.json` (optional, for datasets with no golden file)
 - `<dataset>.describe.json`
 - `maintenance.json` (optional)
 
@@ -134,14 +135,21 @@ def _style(theme: str) -> str:
 
 def load_results(results_dir: Path) -> dict:
     """Group the result files by kind. Missing files leave their entries out."""
-    results: dict = {"accuracy": {}, "robustness": {}, "perf": {}, "describe": {}, "maintenance": {}}
+    results: dict = {
+        "accuracy": {},
+        "robustness": {},
+        "perf": {},
+        "describe": {},
+        "maintenance": {},
+        "completeness": {},
+    }
     for path in sorted(results_dir.glob("*.json")):
         stem = path.name[: -len(".json")]
         parts = stem.split(".")
         if len(parts) == 2 and parts[1] in ("accuracy", "robustness"):
             results[parts[1]][parts[0]] = json.loads(path.read_text())
-        elif len(parts) == 3 and parts[1] == "perf":
-            results["perf"].setdefault(parts[2], {})[parts[0]] = json.loads(path.read_text())
+        elif len(parts) == 3 and parts[1] in ("perf", "completeness"):
+            results[parts[1]].setdefault(parts[2], {})[parts[0]] = json.loads(path.read_text())
         elif stem == "maintenance":
             results["maintenance"] = json.loads(path.read_text())
         elif len(parts) == 2 and parts[1] == "describe":
@@ -452,6 +460,62 @@ def _accuracy(results: dict, adapters: list[str]) -> str:
             ["Library", "Messages decoded", "Unsupported", "Errors", "Crashes", "Fields correct", "Wrong", "Absent"],
             rows,
         )
+        + _completeness(results, adapters)
+    )
+
+
+def _completeness(results: dict, adapters: list[str]) -> str:
+    out = []
+    for dataset in sorted(results["completeness"]):
+        reports = results["completeness"][dataset]
+        rows = []
+        for adapter in (a for a in adapters if a in reports):
+            report = reports[a := adapter]
+            skipped = report["out_of_scope_count"]
+            rows.append(
+                [
+                    _label(a, results),
+                    f"{report['reference_count']:,}",
+                    f"{report['correct_decoded']:,}",
+                    f"{report['completeness']:.2%}",
+                    f"{report['missed']:,}",
+                    f"{report['overdecode']['total']:,}",
+                    f"{report['overdecode']['bad_checksum']:,}",
+                    f"{skipped:,}",
+                    f"{report['records']:,}",
+                ]
+            )
+        if rows:
+            out.append(
+                f"<h3>{escape(dataset)}</h3>"
+                + _table(
+                    [
+                        "Library",
+                        "Reference",
+                        "Decoded correctly",
+                        "Completeness",
+                        "Missed",
+                        "Overdecode",
+                        "of which bad checksum",
+                        "Out of scope",
+                        "Raw records",
+                    ],
+                    rows,
+                )
+            )
+    if not out:
+        return ""
+    return (
+        "<h2>Completeness</h2>"
+        "<p>These datasets have no golden file. A neutral reader finds the reference: the messages with a valid "
+        "checksum and all fragments. A library decodes a message correctly when it returns a message at the line "
+        "of the last fragment. Completeness is the decoded share of the reference. "
+        "Overdecode counts the messages that a library returns for lines that are not in the reference. "
+        "The two values are separate. Overdecode does not raise or lower completeness.</p>"
+        "<p>A message type is out of scope for a library when the library decoded none of that type in the "
+        "synthetic dataset. The reference column does not count these messages. "
+        "Raw records is the number of records that the library returned, errors and unsupported types included. "
+        "It is not a quality measure. The site shows counts only.</p>" + "".join(out)
     )
 
 
@@ -507,6 +571,32 @@ def _visibility(results: dict, dataset: str) -> str:
     return ""
 
 
+def _decoded_nothing(report: dict) -> bool:
+    return report["parse"]["messages"] == 0
+
+
+def _stripped_sibling(adapter: str, reports: dict, libraries: dict) -> str | None:
+    """Return the variant of a library that has a perf report in `reports`, or None."""
+    for other in sorted(reports):
+        if libraries.get(other, {}).get("variant_of") == adapter:
+            return other
+    return None
+
+
+def _none_decoded_note(dataset: str, zero: list[str], reports: dict, libraries: dict) -> str:
+    """Explain the runs that decoded nothing, when a variant of the library shows the result on stripped input."""
+    explained = [a for a in zero if _stripped_sibling(a, reports, libraries)]
+    if not explained:
+        return ""
+    names = ", ".join(escape(a) for a in explained)
+    variants = ", ".join(escape(_stripped_sibling(a, reports, libraries) or "") for a in explained)
+    return (
+        f'<p class="note">None decoded: {names}. These libraries do not read tag blocks. '
+        f"Every line in {escape(dataset)} has a tag block. "
+        f"The run of each variant ({variants}) shows the result on input without tag blocks.</p>"
+    )
+
+
 def _performance(results: dict, libraries: dict) -> str:
     out = []
     for dataset, reports in sorted(results["perf"].items()):
@@ -519,17 +609,21 @@ def _performance(results: dict, libraries: dict) -> str:
                 f"{' or '.join(str(n) for n in repeats) or 'the configured number of'} repeats.</p>"
             )
         adapters = sorted(reports)
-        top = max(r["parse"]["messages_per_second"]["median"] for r in reports.values())
+        zero = [a for a in adapters if _decoded_nothing(reports[a])]
+        top = max(r["parse"]["messages_per_second"]["median"] for r in reports.values()) or 1.0
         rows = []
         for adapter in adapters:
             r = reports[adapter]
             parse = r["parse"]["messages_per_second"]["median"]
+            nothing = adapter in zero
             rows.append(
                 [
                     _label(adapter, {"perf": {dataset: reports}}),
-                    f'{parse:,.0f} <span class="bar" style="width:{parse / top * 10:.1f}rem"></span>',
-                    f"{r['extract']['messages_per_second']['median']:,.0f}",
-                    f"{r['parse']['messages']:,}",
+                    "none decoded"
+                    if nothing
+                    else f'{parse:,.0f} <span class="bar" style="width:{parse / top * 10:.1f}rem"></span>',
+                    "none decoded" if nothing else f"{r['extract']['messages_per_second']['median']:,.0f}",
+                    "none decoded" if nothing else f"{r['parse']['messages']:,}",
                     f"{r['latency']['p50_us']:.2f} / {r['latency']['p99_us']:.2f}"
                     if r.get("latency", {}).get("samples")
                     else "n/a",
@@ -548,8 +642,10 @@ def _performance(results: dict, libraries: dict) -> str:
                     f"{reports[a][mode]['messages_per_second']['median']:,.0f}",
                 )
                 for a in adapters
+                if a not in zero
             ]
-            charts += bar_chart(f"{name} throughput", "messages/s", chart_rows)
+            if chart_rows:
+                charts += bar_chart(f"{name} throughput", "messages/s", chart_rows)
         title = f"{dataset} (private dataset)" if private else dataset
         out.append(
             f"<h2>{escape(title)}</h2>"
@@ -567,6 +663,7 @@ def _performance(results: dict, libraries: dict) -> str:
                 ],
                 rows,
             )
+            + _none_decoded_note(dataset, zero, reports, libraries)
         )
     note = (
         '<p class="note">Parse is each library\'s bulk path. Extract adds the conversion to common fields. '
@@ -617,6 +714,8 @@ METHOD = (
     "<ul><li><b>Performance</b>: a fresh process pinned to one CPU. Parse uses the bulk path. Extract adds conversion. "
     "Latency is per line.</li>"
     "<li><b>Accuracy</b>: decoded fields against the exact values of a synthetic dataset.</li>"
+    "<li><b>Completeness</b>: on datasets with no golden file, the share of the messages of a neutral reader that a "
+    "library decodes, with the messages that it returns for invalid input counted separately.</li>"
     "<li><b>Robustness</b>: adversarial cases, each in a fresh parser, compared with the library's own result "
     "for the unbroken message.</li>"
     "<li><b>Capability</b>: derived from the accuracy and robustness results, plus library metadata.</li></ul>"
@@ -679,6 +778,17 @@ REQUIRED_KEYS = {
         "extract",
     },
     "describe": {"lines", "messages", "message_counts"},
+    "completeness": {
+        "schema",
+        "adapter",
+        "dataset",
+        "reference_count",
+        "correct_decoded",
+        "completeness",
+        "missed",
+        "overdecode",
+        "records",
+    },
 }
 MAINTENANCE_KEYS = {"package", "registry", "retrieved_at"}
 MAINTENANCE_RELEASE_KEYS = {
@@ -761,8 +871,8 @@ def validate_results(results_dir: Path) -> list[str]:
             continue
         parts = path.name[: -len(".json")].split(".")
         kind = parts[1] if len(parts) >= 2 else ""
-        if kind == "perf" and len(parts) == 3:
-            key = "perf"
+        if kind in ("perf", "completeness") and len(parts) == 3:
+            key = kind
         elif kind in ("accuracy", "robustness", "describe") and len(parts) == 2:
             key = kind
         else:

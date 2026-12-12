@@ -22,7 +22,7 @@ Each public dataset has a recipe in `datasets/<id>/` that fetches the source and
 
 A `private` dataset is local to the run machine. `scripts/make-private-dataset.py` builds it from a private source into `data/<id>.nmea.zst`, `data/<id>.json`, and `data/<id>.recipe.json`. The recipe names the source and stays local. Git ignores `data/`, so the data, the sidecar, and the recipe are never committed or published.
 
-`scripts/run-benchmark.sh` treats `private-a` as an optional, performance-only dataset. If `data/private-a.json` exists and `ais-bench verify --dataset data/private-a` passes, every run (Python adapters, native harnesses, and all Node runs, including `-notags`) writes `<run>.perf.private-a.json`, and the script writes `private-a.describe.json`. If the dataset is absent, the script prints a message and skips it. The dataset has no golden file, so it has no accuracy result and no records file (`--no-records` in `run-native.py` and `run-node.py`).
+`scripts/run-benchmark.sh` treats `private-a` as an optional, performance-only dataset. If `data/private-a.json` exists and `ais-bench verify --dataset data/private-a` passes, every run (Python adapters, native harnesses, and all Node runs, including `-notags`) writes `<run>.perf.private-a.json`, and the script writes `private-a.describe.json`. If the dataset is absent, the script prints a message and skips it. The dataset has no golden file, so it has no accuracy result and no kept records file (`--no-records` in `run-native.py` and `run-node.py`). Each run gets a completeness result instead (see Completeness method).
 
 The run uses 3 timing repeats on `private-a` and 5 on the other datasets, because one pass over 33M lines takes minutes. The method is the same in all other respects: a fresh process, one pinned CPU, and the same warm-up. Node runs set `--max-old-space-size` so the heap holds all lines. A Python measurement child gets a time limit that grows with the line count (`child_timeout` in `src/ais_bench/perf.py`).
 
@@ -69,6 +69,36 @@ Fairness caveats:
 - Results depend on the machine. The report records the machine profile and `git_dirty`.
 
 `describe` (`src/ais_bench/describe.py`) is a neutral reader. It reports message type counts and line statistics, and hides any count below 10.
+
+## Completeness method
+
+`vernon-2016` and `private-a` have no golden file, so the accuracy scorer cannot run on them. `src/ais_bench/score/completeness.py` measures how many messages a library decodes. It uses the neutral reader of `describe.py` as the reference, and it never uses a library under test. `ais-bench completeness --dataset PREFIX --records FILE --adapter NAME [--accuracy FILE] --out FILE` writes `<run>.completeness.<dataset>.json`.
+
+Definitions, for one run and one dataset:
+
+- Reference: each message that the reader finds. A message has valid checksums on all fragments, complete fragments, and a payload that holds every field except spare bits (see the length rule below). The line number of its last fragment identifies it (1-based, the `line` of a record).
+- Decoded: a record with no `error` and no `unsupported`. A record with `adapter_error` counts as decoded, because the library returned a message.
+- `reference_count`: reference messages in scope (see below).
+- `correct_decoded`: reference lines in scope that have at least one decoded record.
+- `completeness` is `correct_decoded / reference_count`. `missed` is `reference_count - correct_decoded`.
+- `overdecode`: decoded records at lines that are not a reference message. `overdecode.bad_checksum` counts those at a line that fails its checksum. `overdecode.other` counts the rest (a short payload, a fragment, or a line that is not AIS).
+- `records`: all records of the run, with `decoded_records`, `error_records`, and `unsupported_records`. It is not a quality measure.
+
+Length rule: a payload can lack the trailing spare bits of its message type and still be a reference message. A payload that cuts a field that is not a spare is not a reference message. A library that decodes it gets `overdecode.other`. A library that rejects a payload that lacks only spare bits (for example, a type 5 message of 418 bits instead of 424) gets `missed`, and a library that decodes it gets credit. `MIN_BITS` in `completeness.py` lists the minimum bit count of each type. It is the end of the last field that is not a spare in `generator/schema.py`, with three exceptions. A text field at the end of a message (types 12 and 14) needs only its first character. Type 5 needs 418 bits, which is the project decision: the destination can lose its last characters. Type 24 needs 162 bits for part B and 160 for part A. The bit count of a message is 6 times the payload characters, minus the fill bits of the last fragment. `describe.py` does not use this rule, so `messages` in a describe file can be higher than `reference_total`.
+
+Completeness and overdecode stay separate. The tool never combines them into one ratio. A library that decodes bad input gets a high `overdecode`, and its `completeness` does not change.
+
+Scope: a library gets no credit or penalty for a message type that it does not claim to decode. A message type is out of scope for a run when the run decoded none of the golden messages of that type in `synthetic-v1`. This includes the `unsupported` types of marlin and aisparser, and the types that `ais-nmea-decoder` rejects. `--accuracy` gives the accuracy result of the same run, and the tool reads the types from it. Without `--accuracy`, no type is out of scope. The result lists `out_of_scope_types` and `out_of_scope_count`. A type that a library decodes only in part (libais type 6 with an unknown DAC and FI, for example) stays in scope, so the gap shows as `missed`.
+
+The result holds counts only. It has no line, MMSI, or position. The reference is cached as one byte for each line number, in `data/` (Git ignores it), so a second run on the same dataset is fast.
+
+Record sources. The command reads plain JSONL or zstd records and scans them once. Memory use is one byte for each line of the dataset. The scripts write the records of a run only for the length of the pass:
+
+- Python adapters: `ais-bench decode --completeness OUT --accuracy FILE` (without `--out`, the records are not kept).
+- Native harnesses: `scripts/run-native.py --completeness OUT --accuracy FILE`.
+- Node libraries: `scripts/run-node.py --completeness OUT --accuracy FILE`. The `records` mode writes in batches, because 33M records do not fit in one JavaScript string.
+
+`scripts/run-benchmark.sh` runs the pass for `vernon-2016` and for `private-a`. It adds the time of one records pass for each run and dataset. For `private-a` the pass needs about 7 GB of temporary disk space.
 
 ## Native harnesses
 

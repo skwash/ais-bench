@@ -16,6 +16,7 @@ The repository holds the design, the message schema, the encoder, and the synthe
 - `src/ais_bench/adapters/` has one adapter for each Python library: pyais, libais, and marlin-ais.
 - `harnesses/node/` has the Node harness and one adapter for each JavaScript library: ais-nmea-decoder and aisparser.
 - `src/ais_bench/score/accuracy.py` scores adapter records against a golden file.
+- `src/ais_bench/score/completeness.py` counts how many messages a library decodes on a dataset with no golden file (`ais-bench completeness`).
 - `src/ais_bench/generator/adversarial.py` makes the adversarial cases. `src/ais_bench/robustness.py` runs and scores them.
 - `docs/findings.md` lists library behaviors found so far.
 
@@ -92,11 +93,11 @@ uv run ais-bench verify --dataset data/vernon-2016 --expected-sha256 <sha256 fro
 
 ## Use a private dataset
 
-A private dataset stays on your machine. Build it with `scripts/make-private-dataset.py`, which writes `data/<id>.nmea.zst`, `data/<id>.json`, and a recipe `data/<id>.recipe.json`. Git ignores `data/`. Keep the recipe local, because it names the source. If `data/private-a.json` exists, `scripts/run-benchmark.sh` also measures every library on it (3 timing repeats instead of 5) and writes `private-a.describe.json`. The site shows only aggregate statistics and the performance results for it. It never shows the lines or the source.
+A private dataset stays on your machine. Build it with `scripts/make-private-dataset.py`, which writes `data/<id>.nmea.zst`, `data/<id>.json`, and a recipe `data/<id>.recipe.json`. Git ignores `data/`. Keep the recipe local, because it names the source. If `data/private-a.json` exists, `scripts/run-benchmark.sh` also measures every library on it (3 timing repeats instead of 5) and writes `private-a.describe.json` and a completeness result for each run. The site shows only aggregate statistics, the performance results, and the completeness counts for it. It never shows the lines or the source.
 
 ## Build the site
 
-Put the result files of one run in a directory, for example `results/2026-q4`. The names are `<adapter>.accuracy.json`, `<adapter>.robustness.json`, `<adapter>.perf.<dataset>.json`, and `<dataset>.describe.json`.
+Put the result files of one run in a directory, for example `results/2026-q4`. The names are `<adapter>.accuracy.json`, `<adapter>.robustness.json`, `<adapter>.perf.<dataset>.json`, `<adapter>.completeness.<dataset>.json` (optional), and `<dataset>.describe.json`.
 
 ```
 uv run ais-bench site --results results/2026-q4 --out site

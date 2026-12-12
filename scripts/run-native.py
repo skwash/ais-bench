@@ -2,9 +2,12 @@
 
 Usage: uv run python scripts/run-native.py <libais|marlin> <dataset prefix> <out dir> [--cpu N]
        [--repeats N] [--warmup N] [--assembler harness|crate] [--no-records]
+       [--completeness OUT.json --accuracy ACCURACY.json]
 
 Outputs in <out dir>:
   <harness>-native.zst         records for `ais-bench score --records` (not with --no-records)
+  <harness>-native.completeness.json   with --completeness: counts for a dataset with no golden file (see
+                               docs/design.md). The records file is not kept unless it is also asked for.
   <harness>-native.perf.json   timing in the shape of `ais-bench perf` (parse, extract), plus the build
 """
 
@@ -17,6 +20,7 @@ import sys
 from pathlib import Path
 
 from ais_bench.perf import harness_report, pinned_to
+from ais_bench.score.completeness import run_report
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARIES = {
@@ -35,6 +39,8 @@ def main() -> None:
     parser.add_argument("--warmup", type=int, default=1)
     parser.add_argument("--assembler", choices=["harness", "crate"], default="harness")
     parser.add_argument("--no-records", action="store_true", help="Time only. Skip the records file.")
+    parser.add_argument("--completeness", help="Write the completeness counts of the run to this file.")
+    parser.add_argument("--accuracy", help="Accuracy result of the same run. It sets the message types out of scope.")
     args = parser.parse_args()
 
     out = Path(args.out)
@@ -42,16 +48,26 @@ def main() -> None:
     stem = out / f"{args.harness}-native"
     records, timing = stem.with_suffix(".jsonl"), stem.with_suffix(".timing.json")
     command = [str(BINARIES[args.harness]), "--dataset", args.dataset]
-    if not args.no_records:
+    keep_records = not args.no_records
+    if keep_records or args.completeness:
         command += ["--records", str(records)]
     command += ["--timing", str(timing), "--repeats", str(args.repeats), "--warmup", str(args.warmup)]
     if args.harness == "marlin":
         command += ["--assembler", args.assembler]
     cpu = args.cpu
     subprocess.run(command, check=True, preexec_fn=pinned_to(cpu))
-    if not args.no_records:
+    if args.completeness:
+        report = run_report(
+            Path(args.dataset),
+            records,
+            f"{args.harness}-native",
+            Path(args.accuracy) if args.accuracy else None,
+            Path(args.dataset).parent,
+        )
+        Path(args.completeness).write_text(json.dumps(report, indent=2) + "\n")
+    if keep_records:
         subprocess.run(["zstd", "-q", "-f", "-9", str(records), "-o", str(stem.with_suffix(".zst"))], check=True)
-        records.unlink()
+    records.unlink(missing_ok=True)
 
     raw = json.loads(timing.read_text())
     timing.unlink()

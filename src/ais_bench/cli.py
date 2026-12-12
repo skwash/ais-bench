@@ -19,6 +19,7 @@ from ais_bench.ingest import verify
 from ais_bench.maintenance import collect
 from ais_bench.robustness import DEFAULT_TIMEOUT_SECONDS, OUTCOMES, run_cases, run_robustness, score_cases
 from ais_bench.score.accuracy import score
+from ais_bench.score.completeness import run_report
 from ais_bench.site import DEFAULT_THEME, THEMES, build_site, validate_results
 
 
@@ -34,23 +35,47 @@ def _decode(args: argparse.Namespace) -> None:
     from ais_bench.adapters import load_adapter
 
     adapter = load_adapter(args.adapter)
-    out = Path(args.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    raw_path = out.with_suffix(".jsonl")
+    if not args.out and not args.completeness:
+        raise SystemExit("decode needs --out or --completeness")
+    work = Path(args.out or args.completeness)
+    work.parent.mkdir(parents=True, exist_ok=True)
+    raw_path = work.with_suffix(".jsonl")
     stats = decode_supervised(args.adapter, Path(args.dataset), raw_path)
-    body = raw_path.read_bytes()
-    raw_path.unlink()
-    out.write_bytes(zstandard.ZstdCompressor(level=9).compress(body))
-    meta = {
-        "adapter": adapter.name,
-        "version": adapter.version(),
-        "dataset": read_sidecar(Path(args.dataset))["id"],
-        "records": body.count(b"\n"),
-        **stats,
-    }
-    Path(f"{out}.json").write_text(json.dumps(meta, indent=2) + "\n")
+    records = sum(1 for _ in raw_path.open("rb"))
+    if args.completeness:
+        accuracy = Path(args.accuracy) if args.accuracy else None
+        report = run_report(Path(args.dataset), raw_path, adapter.name, accuracy, Path(args.dataset).parent)
+        Path(args.completeness).write_text(json.dumps(report, indent=2) + "\n")
+    if args.out:
+        out = Path(args.out)
+        out.write_bytes(zstandard.ZstdCompressor(level=9).compress(raw_path.read_bytes()))
+        meta = {
+            "adapter": adapter.name,
+            "version": adapter.version(),
+            "dataset": read_sidecar(Path(args.dataset))["id"],
+            "records": records,
+            **stats,
+        }
+        Path(f"{out}.json").write_text(json.dumps(meta, indent=2) + "\n")
     crashes = len(stats["crashes"])
-    print(f"{adapter.name} {meta['version']}: {meta['records']} records in {meta['seconds']:.1f}s, {crashes} crashes")
+    print(f"{adapter.name} {adapter.version()}: {records} records in {stats['seconds']:.1f}s, {crashes} crashes")
+    raw_path.unlink()
+
+
+def _completeness(args: argparse.Namespace) -> None:
+    report = run_report(
+        Path(args.dataset),
+        Path(args.records),
+        args.adapter,
+        Path(args.accuracy) if args.accuracy else None,
+        Path(args.cache) if args.cache else None,
+    )
+    Path(args.out).write_text(json.dumps(report, indent=2) + "\n")
+    print(
+        f"{args.adapter} on {report['dataset']}: {report['correct_decoded']} of {report['reference_count']} "
+        f"({report['completeness']:.2%}), missed {report['missed']}, overdecode {report['overdecode']['total']}, "
+        f"records {report['records']}"
+    )
 
 
 def _decode_child(args: argparse.Namespace) -> None:
@@ -215,8 +240,20 @@ def main(argv: list[str] | None = None) -> None:
     dec = commands.add_parser("decode", help="Run one adapter over a dataset and write its records.")
     dec.add_argument("--adapter", required=True)
     dec.add_argument("--dataset", required=True, help="Dataset path without the extension.")
-    dec.add_argument("--out", required=True)
+    dec.add_argument("--out", help="Compressed records file. Needed unless --completeness is set.")
+    dec.add_argument("--completeness", help="Also write the completeness counts, for a dataset with no golden file.")
+    dec.add_argument("--accuracy", help="Accuracy result of the same run, for --completeness.")
     dec.set_defaults(handler=_decode)
+    com = commands.add_parser(
+        "completeness", help="Count the reference messages that a library decoded, for a dataset with no golden file."
+    )
+    com.add_argument("--dataset", required=True, help="Dataset path without the extension.")
+    com.add_argument("--records", required=True, help="Records file, plain JSONL or zstd.")
+    com.add_argument("--adapter", required=True, help="Run name, for example libais or marlin-native.")
+    com.add_argument("--accuracy", help="The accuracy result of the run. It sets the message types out of scope.")
+    com.add_argument("--cache", help="Directory that keeps the reference between runs. It holds no line content.")
+    com.add_argument("--out", required=True)
+    com.set_defaults(handler=_completeness)
     sco = commands.add_parser("score", help="Score adapter records against the golden file.")
     sco.add_argument("--dataset", required=True)
     sco.add_argument("--records", required=True)

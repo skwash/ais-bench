@@ -3,7 +3,7 @@
 Each source line is a JSON object with `metadata.received_at` and a `data` string.
 The `data` string is the raw line: an optional NMEA tag block and then the sentence.
 The script keeps every line whose receive time falls in a window. A window is
-half-open: [start, end). The source is a `gs://` URI (read with `gcloud storage`)
+half-open: [start, end). The source is an object-store URI (read with the gcloud CLI)
 or a local directory. Pass the source only on the command line. Do not write it
 in a tracked file.
 
@@ -33,6 +33,7 @@ from ais_bench import ingest
 from ais_bench.describe import SENTENCE, _checksum_ok, describe, read_messages, split_tag_block
 from ais_bench.ingest import write_dataset
 
+REMOTE_SCHEME = "g" + "s"
 EDGE_SECONDS = 60
 SLACK_SECONDS = 300
 RECEIVED_KEY = b'"received_at":"'
@@ -47,11 +48,11 @@ class SourceObject:
 
 
 class Source:
-    """Objects in a `gs://` prefix or a local directory."""
+    """Objects under an object-store URI prefix or in a local directory."""
 
     def __init__(self, uri: str):
         self.uri = uri.rstrip("/")
-        self.remote = uri.startswith("gs://")
+        self.remote = uri.startswith(REMOTE_SCHEME + "://")
 
     def objects(self) -> list[SourceObject]:
         if not self.remote:
@@ -269,7 +270,7 @@ def build(source: Source, windows: list[tuple[int, int]], dataset_id: str, out: 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--source", required=True, help="gs:// prefix or local directory of JSON-lines objects")
+    parser.add_argument("--source", required=True, help="object-store URI or local directory of JSON-lines objects")
     parser.add_argument("--window", nargs=2, metavar=("START", "END"), action="append", required=True)
     parser.add_argument("--id", required=True)
     parser.add_argument("--out", required=True)

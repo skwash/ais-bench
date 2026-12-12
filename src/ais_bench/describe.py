@@ -30,6 +30,7 @@ class Message:
     line_indexes: list[int]
     payload: str
     channel: str
+    fill_bits: int = 0
 
 
 def _armor_value(char: int) -> int:
@@ -57,6 +58,12 @@ def _checksum_ok(sentence: bytes) -> bool:
     for byte in body:
         value ^= byte
     return f"{value:02X}".encode() == given[:2].upper()
+
+
+def checksum_fails(line: bytes) -> bool:
+    """Return True when the line holds an AIS sentence whose checksum is wrong."""
+    sentence = split_tag_block(line)[1]
+    return SENTENCE.match(sentence) is not None and not _checksum_ok(sentence)
 
 
 def split_tag_block(line: bytes) -> tuple[bytes | None, bytes]:
@@ -88,7 +95,7 @@ def read_messages(lines: Sequence[bytes]):
         total, number = int(total), int(number)
         text = payload.decode("ascii", "replace")
         if total == 1:
-            yield from _finish([text], [index], index, channel.decode())
+            yield from _finish([text], [index], index, channel.decode(), int(_pad))
             continue
         key = sequence.decode()
         if number == 1:
@@ -103,19 +110,19 @@ def read_messages(lines: Sequence[bytes]):
         indexes.append(index)
         if number == total:
             del pending[key]
-            yield from _finish(payloads, indexes, index, channel.decode())
+            yield from _finish(payloads, indexes, index, channel.decode(), int(_pad))
         else:
             pending[key] = (total, number + 1, payloads, indexes)
 
 
-def _finish(payloads: list[str], indexes: list[int], index: int, channel: str):
+def _finish(payloads: list[str], indexes: list[int], index: int, channel: str, fill_bits: int):
     joined = "".join(payloads)
     header = _header(joined)
     if header is None:
         for i in indexes:
             yield "malformed", i
         return
-    yield "message", Message(header[0], header[1], len(joined), indexes[0], indexes, joined, channel)
+    yield "message", Message(header[0], header[1], len(joined), indexes[0], indexes, joined, channel, fill_bits)
 
 
 def message_types_by_line(lines: Sequence[bytes]) -> list[int | None]:
