@@ -1,0 +1,1047 @@
+{
+  "types": {
+    "1": {
+      "golden": 100160,
+      "decoded": 70315,
+      "unsupported": 0,
+      "errors": 29845,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "repeat": {
+          "correct": 70315
+        },
+        "mmsi": {
+          "correct": 70315
+        },
+        "nav_status": {
+          "sentinel": 7067,
+          "correct": 63248
+        },
+        "sog": {
+          "correct": 70315
+        },
+        "position_accuracy": {
+          "correct": 70315
+        },
+        "lon": {
+          "correct": 70315
+        },
+        "lat": {
+          "correct": 70315
+        },
+        "cog": {
+          "correct": 70315
+        },
+        "true_heading": {
+          "correct": 70315
+        },
+        "timestamp": {
+          "correct": 70315
+        },
+        "maneuver": {
+          "absent": 70315
+        },
+        "raim": {
+          "absent": 70315
+        },
+        "radio": {
+          "absent": 70315
+        }
+      },
+      "examples": {},
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225600,s:RX2*00\\!AIVDM,1,1,,A,16K4sC@t1Ro7H2fFanGs?9J00ukD,0*16]"
+      }
+    },
+    "2": {
+      "golden": 5085,
+      "decoded": 3594,
+      "unsupported": 0,
+      "errors": 1491,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "repeat": {
+          "correct": 3594
+        },
+        "mmsi": {
+          "correct": 3594
+        },
+        "nav_status": {
+          "correct": 3226,
+          "sentinel": 368
+        },
+        "sog": {
+          "correct": 3594
+        },
+        "position_accuracy": {
+          "correct": 3594
+        },
+        "lon": {
+          "correct": 3594
+        },
+        "lat": {
+          "correct": 3594
+        },
+        "cog": {
+          "correct": 3594
+        },
+        "true_heading": {
+          "correct": 3594
+        },
+        "timestamp": {
+          "correct": 3594
+        },
+        "maneuver": {
+          "absent": 3594
+        },
+        "raim": {
+          "absent": 3594
+        },
+        "radio": {
+          "absent": 3594
+        }
+      },
+      "examples": {},
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225600,s:RX2*00\\!AIVDM,1,1,,A,2`Ibj8P028PDAs8Loroc<St01Eh<,0*2F]"
+      }
+    },
+    "3": {
+      "golden": 3282,
+      "decoded": 2253,
+      "unsupported": 0,
+      "errors": 1029,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "repeat": {
+          "correct": 2253
+        },
+        "mmsi": {
+          "correct": 2253
+        },
+        "nav_status": {
+          "sentinel": 235,
+          "correct": 2018
+        },
+        "sog": {
+          "correct": 2253
+        },
+        "position_accuracy": {
+          "correct": 2253
+        },
+        "lon": {
+          "correct": 2253
+        },
+        "lat": {
+          "correct": 2253
+        },
+        "cog": {
+          "correct": 2253
+        },
+        "true_heading": {
+          "correct": 2253
+        },
+        "timestamp": {
+          "correct": 2253
+        },
+        "maneuver": {
+          "absent": 2253
+        },
+        "raim": {
+          "absent": 2253
+        },
+        "radio": {
+          "absent": 2253
+        }
+      },
+      "examples": {},
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225600,s:RX2*00\\!AIVDM,1,1,,B,33Kt;RP018qGT0TBBeSHu7203Rj0,0*19]"
+      }
+    },
+    "4": {
+      "golden": 6763,
+      "decoded": 4767,
+      "unsupported": 0,
+      "errors": 1996,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "repeat": {
+          "correct": 4767
+        },
+        "mmsi": {
+          "correct": 4767
+        },
+        "year": {
+          "correct": 4767
+        },
+        "month": {
+          "correct": 4767
+        },
+        "day": {
+          "correct": 4767
+        },
+        "hour": {
+          "correct": 4767
+        },
+        "minute": {
+          "correct": 4767
+        },
+        "second": {
+          "correct": 4767
+        },
+        "position_accuracy": {
+          "correct": 4767
+        },
+        "lon": {
+          "correct": 4767
+        },
+        "lat": {
+          "correct": 4767
+        },
+        "epfd": {
+          "correct": 4767
+        },
+        "raim": {
+          "absent": 4767
+        },
+        "radio": {
+          "absent": 4767
+        }
+      },
+      "examples": {},
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225600,s:RX3*01\\!AIVDM,1,1,,A,403OHwAv`@P000CngHNDhBQ01lF6,0*78]"
+      }
+    },
+    "5": {
+      "golden": 13382,
+      "decoded": 9389,
+      "unsupported": 0,
+      "errors": 3993,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "repeat": {
+          "correct": 9389
+        },
+        "mmsi": {
+          "correct": 9389
+        },
+        "ais_version": {
+          "correct": 9389
+        },
+        "imo": {
+          "correct": 9389
+        },
+        "callsign": {
+          "correct": 9389
+        },
+        "name": {
+          "correct": 9389
+        },
+        "ship_type": {
+          "correct": 9389
+        },
+        "dim_bow": {
+          "correct": 9389
+        },
+        "dim_stern": {
+          "correct": 9389
+        },
+        "dim_port": {
+          "correct": 9389
+        },
+        "dim_starboard": {
+          "correct": 9389
+        },
+        "epfd": {
+          "correct": 9389
+        },
+        "eta_month": {
+          "correct": 9389
+        },
+        "eta_day": {
+          "correct": 9389
+        },
+        "eta_hour": {
+          "correct": 8995,
+          "wrong": 394
+        },
+        "eta_minute": {
+          "correct": 9250,
+          "wrong": 139
+        },
+        "draught": {
+          "correct": 9389
+        },
+        "destination": {
+          "correct": 9389
+        },
+        "dte": {
+          "absent": 9389
+        }
+      },
+      "examples": {
+        "eta_hour": [
+          {
+            "line": 474,
+            "expected": 0,
+            "actual": null
+          },
+          {
+            "line": 2274,
+            "expected": 0,
+            "actual": null
+          },
+          {
+            "line": 2540,
+            "expected": 0,
+            "actual": null
+          }
+        ],
+        "eta_minute": [
+          {
+            "line": 1658,
+            "expected": 0,
+            "actual": null
+          },
+          {
+            "line": 4006,
+            "expected": 0,
+            "actual": null
+          },
+          {
+            "line": 7695,
+            "expected": 0,
+            "actual": null
+          }
+        ]
+      },
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225600,s:RX3,g:2-2-5*45\\!AIVDM,2,2,4,B,00000000000,2*23]"
+      }
+    },
+    "6": {
+      "golden": 1326,
+      "decoded": 0,
+      "unsupported": 978,
+      "errors": 348,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225601,s:RX3*00\\!AIVDM,1,1,,A,65NgLOJ6Cv2H06L?2W0t6tP:>B;843ggdpeKnuoTP,5*77]"
+      }
+    },
+    "7": {
+      "golden": 1378,
+      "decoded": 0,
+      "unsupported": 979,
+      "errors": 399,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225601,s:RX3*00\\!AIVDM,1,1,,B,702DsBPJTCEb,0*4F]"
+      }
+    },
+    "8": {
+      "golden": 2748,
+      "decoded": 1897,
+      "unsupported": 10,
+      "errors": 841,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "repeat": {
+          "correct": 1897
+        },
+        "mmsi": {
+          "correct": 1897
+        },
+        "dac": {
+          "correct": 1897
+        },
+        "fid": {
+          "correct": 1897
+        }
+      },
+      "examples": {},
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225602,s:RX1*01\\!AIVDM,1,1,,A,804k0PiKV7WQhWf`C8R1dosbwnPPLLn7QLs8abkhfqudpUeDsUQRaDJS0,4*56]"
+      }
+    },
+    "9": {
+      "golden": 681,
+      "decoded": 469,
+      "unsupported": 0,
+      "errors": 212,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "repeat": {
+          "correct": 469
+        },
+        "mmsi": {
+          "correct": 469
+        },
+        "altitude": {
+          "correct": 469
+        },
+        "sog": {
+          "correct": 469
+        },
+        "position_accuracy": {
+          "correct": 469
+        },
+        "lon": {
+          "correct": 469
+        },
+        "lat": {
+          "correct": 469
+        },
+        "cog": {
+          "correct": 469
+        },
+        "timestamp": {
+          "correct": 469
+        },
+        "altitude_sensor": {
+          "correct": 469
+        },
+        "dte": {
+          "wrong": 469
+        },
+        "assigned": {
+          "correct": 469
+        },
+        "raim": {
+          "correct": 469
+        },
+        "radio": {
+          "absent": 469
+        }
+      },
+      "examples": {
+        "dte": [
+          {
+            "line": 434,
+            "expected": false,
+            "actual": true
+          },
+          {
+            "line": 618,
+            "expected": false,
+            "actual": true
+          },
+          {
+            "line": 1999,
+            "expected": false,
+            "actual": true
+          }
+        ]
+      },
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225603,s:RX1*00\\!AIVDM,1,1,,A,91b=?Mld@mP<HbVME@:5phh0:WkU,0*62]"
+      }
+    },
+    "10": {
+      "golden": 161,
+      "decoded": 0,
+      "unsupported": 117,
+      "errors": 44,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225641,s:RX2*05\\!AIVDM,1,1,,B,:02<HIi@`1=P,0*35]"
+      }
+    },
+    "11": {
+      "golden": 159,
+      "decoded": 0,
+      "unsupported": 118,
+      "errors": 41,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225604,s:RX3*05\\!AIVDM,1,1,,B,;03>C8Av`@P04Ih4wBB:;@100:d6,0*61]"
+      }
+    },
+    "12": {
+      "golden": 317,
+      "decoded": 0,
+      "unsupported": 226,
+      "errors": 91,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225600,s:RX3*01\\!AIVDM,1,1,,B,<h473uWdWKi4>1F971D9?>P>1F971D9?>PCD1D9?>PD5CDP3<?C54,0*08]"
+      }
+    },
+    "13": {
+      "golden": 180,
+      "decoded": 0,
+      "unsupported": 124,
+      "errors": 56,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225627,s:RX2*05\\!AIVDM,1,1,,A,=3ALg`@nrQDi6`m=LP,4*1C]"
+      }
+    },
+    "14": {
+      "golden": 354,
+      "decoded": 246,
+      "unsupported": 0,
+      "errors": 108,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "repeat": {
+          "correct": 246
+        },
+        "mmsi": {
+          "correct": 246
+        },
+        "text": {
+          "correct": 246
+        }
+      },
+      "examples": {},
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225604,s:RX2*04\\!AIVDM,1,1,,A,>04k0OP9DuV0<hu<DB1@E=B0p5HTL5@Ttr0tHJ09DuV0<hu<DB0tHH,2*21]"
+      }
+    },
+    "15": {
+      "golden": 652,
+      "decoded": 0,
+      "unsupported": 473,
+      "errors": 179,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225600,s:RX3*01\\!AIVDM,1,1,,A,?02<HOP11hw=Rc8,2*59]"
+      }
+    },
+    "16": {
+      "golden": 75,
+      "decoded": 0,
+      "unsupported": 53,
+      "errors": 22,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225603,s:RX1*00\\!AIVDM,1,1,,B,@025bjCdr3=4u`ih,0*21]"
+      }
+    },
+    "17": {
+      "golden": 307,
+      "decoded": 0,
+      "unsupported": 203,
+      "errors": 104,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225603,s:RX3*02\\!AIVDM,1,1,,B,A03OHw@2R`v6`0`G4NaWkDpfd,2*73]"
+      }
+    },
+    "18": {
+      "golden": 39993,
+      "decoded": 28087,
+      "unsupported": 0,
+      "errors": 11906,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "repeat": {
+          "correct": 28087
+        },
+        "mmsi": {
+          "correct": 28087
+        },
+        "reserved_regional": {
+          "absent": 28087
+        },
+        "sog": {
+          "correct": 28087
+        },
+        "position_accuracy": {
+          "correct": 28087
+        },
+        "lon": {
+          "correct": 28087
+        },
+        "lat": {
+          "correct": 28087
+        },
+        "cog": {
+          "correct": 28087
+        },
+        "true_heading": {
+          "correct": 28087
+        },
+        "timestamp": {
+          "correct": 28087
+        },
+        "cs_unit": {
+          "absent": 28087
+        },
+        "display": {
+          "absent": 28087
+        },
+        "dsc": {
+          "absent": 28087
+        },
+        "band": {
+          "absent": 28087
+        },
+        "msg22": {
+          "absent": 28087
+        },
+        "assigned": {
+          "absent": 28087
+        },
+        "raim": {
+          "absent": 28087
+        },
+        "radio": {
+          "absent": 28087
+        }
+      },
+      "examples": {},
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225600,s:RX2*00\\!AIVDM,1,1,,A,B536u;Al6rQgw<UB5AJ0eNP6>NeW,0*18]"
+      }
+    },
+    "19": {
+      "golden": 2727,
+      "decoded": 1904,
+      "unsupported": 0,
+      "errors": 823,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "repeat": {
+          "correct": 1904
+        },
+        "mmsi": {
+          "correct": 1904
+        },
+        "reserved_regional": {
+          "absent": 1904
+        },
+        "sog": {
+          "correct": 1904
+        },
+        "position_accuracy": {
+          "correct": 1904
+        },
+        "lon": {
+          "correct": 1904
+        },
+        "lat": {
+          "correct": 1904
+        },
+        "cog": {
+          "correct": 1904
+        },
+        "true_heading": {
+          "correct": 1904
+        },
+        "timestamp": {
+          "correct": 1904
+        },
+        "name": {
+          "correct": 1904
+        },
+        "ship_type": {
+          "correct": 1904
+        },
+        "dim_bow": {
+          "correct": 1904
+        },
+        "dim_stern": {
+          "correct": 1904
+        },
+        "dim_port": {
+          "correct": 1904
+        },
+        "dim_starboard": {
+          "correct": 1904
+        },
+        "epfd": {
+          "correct": 1904
+        },
+        "raim": {
+          "absent": 1904
+        },
+        "dte": {
+          "absent": 1904
+        },
+        "assigned": {
+          "absent": 1904
+        }
+      },
+      "examples": {},
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225600,s:RX1*03\\!AIVDM,1,1,,A,C3AWm?8HcMjHf:70JvG<e3P0V:30fBL8000000000000WUD91b20,0*55]"
+      }
+    },
+    "20": {
+      "golden": 977,
+      "decoded": 0,
+      "unsupported": 662,
+      "errors": 315,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225600,s:RX3*01\\!AIVDM,1,1,,A,D03P00@S=`Qt,0*5A]"
+      }
+    },
+    "21": {
+      "golden": 6627,
+      "decoded": 4601,
+      "unsupported": 0,
+      "errors": 2026,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "repeat": {
+          "correct": 4601
+        },
+        "mmsi": {
+          "correct": 4601
+        },
+        "aton_type": {
+          "correct": 4601
+        },
+        "name": {
+          "correct": 4601
+        },
+        "position_accuracy": {
+          "correct": 4601
+        },
+        "lon": {
+          "correct": 4601
+        },
+        "lat": {
+          "correct": 4601
+        },
+        "dim_bow": {
+          "correct": 4601
+        },
+        "dim_stern": {
+          "correct": 4601
+        },
+        "dim_port": {
+          "correct": 4601
+        },
+        "dim_starboard": {
+          "correct": 4601
+        },
+        "epfd": {
+          "correct": 4601
+        },
+        "timestamp": {
+          "correct": 4601
+        },
+        "off_position": {
+          "wrong": 3166,
+          "correct": 1435
+        },
+        "regional": {
+          "absent": 4601
+        },
+        "raim": {
+          "absent": 4601
+        },
+        "virtual_aton": {
+          "absent": 4601
+        },
+        "assigned": {
+          "absent": 4601
+        },
+        "name_extension": {
+          "correct": 4601
+        }
+      },
+      "examples": {
+        "off_position": [
+          {
+            "line": 80,
+            "expected": false,
+            "actual": true
+          },
+          {
+            "line": 88,
+            "expected": false,
+            "actual": true
+          },
+          {
+            "line": 109,
+            "expected": false,
+            "actual": true
+          }
+        ]
+      },
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225600,s:RX3*01\\!AIVDM,1,1,,A,E>j>NIR6Pa4W2a@6Pa4W2a00000Cga6KwkFR93618`P00P,4*4D]"
+      }
+    },
+    "22": {
+      "golden": 325,
+      "decoded": 0,
+      "unsupported": 220,
+      "errors": 105,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225601,s:RX3*00\\!AIVDM,1,1,,A,F03>C>22N2PRRwA@sm4ujOmaP000,0*6C]"
+      }
+    },
+    "23": {
+      "golden": 167,
+      "decoded": 0,
+      "unsupported": 126,
+      "errors": 41,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225609,s:RX1*0A\\!AIVDM,1,1,,B,G02DsIPuqp2virp@46p90000K00,2*57]"
+      }
+    },
+    "24": {
+      "golden": 20160,
+      "decoded": 14101,
+      "unsupported": 0,
+      "errors": 6059,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "repeat": {
+          "correct": 14101
+        },
+        "mmsi": {
+          "correct": 14101
+        },
+        "part_number": {
+          "correct": 14101
+        },
+        "name": {
+          "correct": 7022
+        },
+        "ship_type": {
+          "correct": 7079
+        },
+        "vendor_id": {
+          "wrong": 6954,
+          "correct": 125
+        },
+        "unit_model": {
+          "absent": 7079
+        },
+        "serial_number": {
+          "absent": 7079
+        },
+        "callsign": {
+          "correct": 7079
+        },
+        "dim_bow": {
+          "correct": 7079
+        },
+        "dim_stern": {
+          "correct": 7079
+        },
+        "dim_port": {
+          "correct": 7079
+        },
+        "dim_starboard": {
+          "correct": 7079
+        }
+      },
+      "examples": {
+        "vendor_id": [
+          {
+            "line": 93,
+            "expected": "MTH",
+            "actual": "MTH=A>D"
+          },
+          {
+            "line": 125,
+            "expected": "MIA",
+            "actual": "MIASU^A"
+          },
+          {
+            "line": 150,
+            "expected": "ENP",
+            "actual": "ENPZ:/^"
+          }
+        ]
+      },
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225600,s:RX3*01\\!AIVDM,1,1,,A,H8IgQAm8H5?j4P>FE:IpklI12<A0,0*4F]"
+      }
+    },
+    "25": {
+      "golden": 131,
+      "decoded": 0,
+      "unsupported": 96,
+      "errors": 35,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225640,s:RX1*07\\!AIVDM,1,1,,A,I3`t>wFTgHnRQbB0,3*42]"
+      }
+    },
+    "26": {
+      "golden": 162,
+      "decoded": 0,
+      "unsupported": 114,
+      "errors": 48,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225615,s:RX3*05\\!AIVDM,1,1,,B,JFKFtu@Lgb<1L4,0*59]"
+      }
+    },
+    "27": {
+      "golden": 1635,
+      "decoded": 1140,
+      "unsupported": 0,
+      "errors": 495,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "repeat": {
+          "correct": 1140
+        },
+        "mmsi": {
+          "correct": 1140
+        },
+        "position_accuracy": {
+          "correct": 1140
+        },
+        "raim": {
+          "absent": 1140
+        },
+        "nav_status": {
+          "correct": 1025,
+          "sentinel": 115
+        },
+        "lon": {
+          "correct": 1140
+        },
+        "lat": {
+          "correct": 1140
+        },
+        "sog": {
+          "correct": 1122,
+          "sentinel": 18
+        },
+        "cog": {
+          "correct": 1107,
+          "sentinel": 23,
+          "wrong": 10
+        },
+        "gnss_status": {
+          "absent": 1140
+        }
+      },
+      "examples": {
+        "cog": [
+          {
+            "line": 16154,
+            "expected": 360,
+            "actual": null
+          },
+          {
+            "line": 76513,
+            "expected": 360,
+            "actual": null
+          },
+          {
+            "line": 76893,
+            "expected": 360,
+            "actual": null
+          }
+        ]
+      },
+      "error_examples": {
+        "Error": "Error: Invalid checksum in message: [\\c:1767225600,s:RX1*03\\!AIVDM,1,1,,B,K3`spNQKLqjcA01`,0*7E]"
+      }
+    }
+  },
+  "extra_records": 4123,
+  "crash_lines": [],
+  "totals": {
+    "golden": 209914,
+    "decoded": 142763,
+    "unsupported": 4499,
+    "errors": 62652,
+    "crashes": 0,
+    "missing": 0,
+    "wrong_type": 0,
+    "field_correct": 1443551,
+    "field_sentinel": 7826,
+    "field_absent": 543119,
+    "field_wrong": 11132
+  }
+}

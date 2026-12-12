@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "kind": "performance",
+  "mode": "native",
+  "tool": {
+    "version": "0.2.0",
+    "git_sha": "235b989bc89473f5ef35b1619cb1747cd800e87b",
+    "git_dirty": false
+  },
+  "machine": {
+    "cpu_model": "Intel(R) Xeon(R) CPU @ 2.80GHz",
+    "logical_cpus": 8,
+    "allowed_cpus": 8,
+    "thread_siblings_of_cpu0": "0,4",
+    "threads_per_core": 2,
+    "cpu_governor": null,
+    "memory_gb": 62.8,
+    "kernel": "6.12.121+deb13-cloud-amd64",
+    "machine": "x86_64"
+  },
+  "adapter": "libais-native",
+  "library_version": "0.17",
+  "build": {
+    "compiler": "g++ (Debian 14.2.0-19) 14.2.0",
+    "flags": "-O3 -DNDEBUG -std=c++17",
+    "library_source_sha256": "eb2aea2298c5e976927d748e4c0d01e1fdda2dc1d792003fdd6059041350d35f",
+    "assembler": "harness"
+  },
+  "dataset": {
+    "id": "synthetic-v1",
+    "visibility": "synthetic",
+    "lines": 223763,
+    "bytes": 15854340,
+    "sha256": "fc57d28dbcd618e843c095e81e16c291de085e929ba8da43afe7e75add3bd6c6"
+  },
+  "config": {
+    "repeats": 5,
+    "warmup": 1,
+    "pinned_cpu": 1,
+    "timed": "decode only"
+  },
+  "memory": {
+    "peak_rss_after_parse_mb": 40.9336
+  },
+  "parse": {
+    "messages": 209914,
+    "messages_consistent": true,
+    "messages_per_second": {
+      "median": 1062457.3849635571,
+      "mean": 1060823.1002799224,
+      "min": 1057315.7950696799,
+      "max": 1063698.166693807,
+      "q1": 1057409.6616668394,
+      "q3": 1063234.4930057283
+    },
+    "lines_per_second": {
+      "median": 1132552.625511402,
+      "mean": 1130810.5194886301,
+      "min": 1127071.8210894784,
+      "max": 1133875.2673661897,
+      "q1": 1127171.8805013339,
+      "q3": 1133381.002974746
+    },
+    "cpu_us_per_message": {
+      "median": 0.9410464094819784,
+      "mean": 0.9424426850996122,
+      "min": 0.9399707022876035,
+      "max": 0.9455907990891508,
+      "q1": 0.9401954324151796,
+      "q3": 0.945410082224149
+    },
+    "wall_seconds": {
+      "median": 0.197574042,
+      "mean": 0.1978798538,
+      "min": 0.197343576,
+      "max": 0.198534819,
+      "q1": 0.197429637,
+      "q3": 0.198517195
+    }
+  },
+  "extract": {
+    "messages": 209914,
+    "messages_consistent": true,
+    "messages_per_second": {
+      "median": 512668.97492017486,
+      "mean": 511250.6454047112,
+      "min": 506430.96688063454,
+      "max": 513005.7919305558,
+      "q1": 511316.05563106213,
+      "q3": 512831.4376611286
+    },
+    "lines_per_second": {
+      "median": 546492.1245608348,
+      "mean": 544980.2212701126,
+      "min": 539842.5662038331,
+      "max": 546851.1629512893,
+      "q1": 545049.9469124182,
+      "q3": 546665.3057221868
+    },
+    "cpu_us_per_message": {
+      "median": 1.9502168650018576,
+      "mean": 1.955547714778433,
+      "min": 1.9489631706317823,
+      "max": 1.9740015625446612,
+      "q1": 1.9490513972388694,
+      "q3": 1.9555055784749948
+    },
+    "wall_seconds": {
+      "median": 0.409453293,
+      "mean": 0.410598959,
+      "min": 0.409184464,
+      "max": 0.41449677,
+      "q1": 0.40932358,
+      "q3": 0.410536688
+    }
+  },
+  "load_seconds": 0.0620652
+}
