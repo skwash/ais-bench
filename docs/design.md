@@ -204,7 +204,7 @@ The `-notags` runs exist to show what each library does on clean input. The libr
 |--------------|--------------------------------------------------------------------------------------------------------------------------------------|
 | Accuracy     | `field_correct / (field_correct + field_wrong + field_absent)` of the synthetic accuracy result, times 100.                           |
 | Completeness | Mean over datasets. Synthetic: `decoded / golden`. Each dataset with no golden file: `completeness - min(0.2, overdecode / reference)`. |
-| Robustness   | Cases with the outcome `ok` divided by all cases. Every other outcome, `unsupported` included, counts against the library.            |
+| Robustness   | Cases with the outcome `ok` divided by scored cases. Cases with the outcome `unsupported` are not scored. Every other outcome counts against. |
 | Capability   | Message types with at least 1 decoded golden message, divided by 27.                                                                  |
 | Performance  | Per dataset and mode (parse, extract): `clamp(1 + log10(rate / fastest rate) / 3, 0, 1)`. The fastest rate is the best run on the same dataset. A run that decoded nothing gets 0. The mean over modes and datasets, times 100. |
 | Maintenance  | 100 at 180 days or fewer since the latest release, a straight line to 0 at 730 days. Minus 10 points for each release behind the benchmarked version. |

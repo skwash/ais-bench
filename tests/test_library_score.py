@@ -41,7 +41,7 @@ def test_completeness_n_a_without_inputs():
     assert ls.completeness_score(None, {})["score"] is None
 
 
-def test_robustness_counts_every_outcome_but_ok_against():
+def test_robustness_scores_only_cases_the_library_supports():
     robustness = {
         "totals": {"ok": 6, "false_accept": 2, "unsupported": 2},
         "mutations": {
@@ -50,8 +50,10 @@ def test_robustness_counts_every_outcome_but_ok_against():
         },
     }
     result = ls.robustness_score(robustness)
-    assert result["score"] == 60.0
+    assert result["score"] == 75.0
     assert "bad_checksum (2 of 5)" in result["raise"]
+    assert "2 unsupported cases not scored" in result["why"]
+    assert "noise" not in result["raise"]
     assert ls.robustness_score(None)["score"] is None
 
 

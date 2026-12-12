@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 from collections import Counter
 
-SCORE_VERSION = 1
+SCORE_VERSION = 2
 
 CATEGORIES = ("accuracy", "completeness", "robustness", "capability", "performance", "maintenance")
 CATEGORY_LABELS = {
@@ -163,27 +163,25 @@ def completeness_score(accuracy: dict | None, completeness: dict[str, dict]) -> 
 
 
 def robustness_score(robustness: dict | None) -> dict:
-    """Share of adversarial cases with the outcome `ok`. Every other outcome, `unsupported` included, counts against."""
+    """Share of scored adversarial cases with the outcome `ok`. Cases with the outcome `unsupported` are not scored."""
     if not robustness or "totals" not in robustness:
         return _missing("No robustness result in this run (the harness has no robustness mode).")
     totals = robustness["totals"]
-    cases = sum(totals.values())
+    unsupported = totals.get("unsupported", 0)
+    cases = sum(totals.values()) - unsupported
     if not cases:
-        return _missing("The robustness result has no cases.")
+        return _missing("The robustness result has no scored cases.")
     ok = totals.get("ok", 0)
     bad = {name: n for name, n in totals.items() if name in BAD_ROBUSTNESS_OUTCOMES and n}
-    unsupported = totals.get("unsupported", 0)
     parts = [f"{name.replace('_', ' ')} ({_count(n)})" for name, n in sorted(bad.items(), key=lambda i: -i[1])]
     if unsupported:
-        parts.append(f"{_count(unsupported)} unsupported")
-    why = f"{_percent(ok / cases)} of {_count(cases)} adversarial cases handled correctly" + (
+        parts.append(f"{_count(unsupported)} unsupported cases not scored")
+    why = f"{_percent(ok / cases)} of {_count(cases)} scored adversarial cases handled correctly" + (
         f"; {_join(parts)}." if parts else "."
     )
     failures = []
     for name, entry in robustness.get("mutations", {}).items():
-        lost = sum(n for o, n in entry["outcomes"].items() if o in BAD_ROBUSTNESS_OUTCOMES) + entry["outcomes"].get(
-            "unsupported", 0
-        )
+        lost = sum(n for o, n in entry["outcomes"].items() if o in BAD_ROBUSTNESS_OUTCOMES)
         if lost:
             failures.append((name, lost))
     failures.sort(key=lambda item: (-item[1], item[0]))
