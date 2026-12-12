@@ -182,3 +182,56 @@ def test_native_harness_results_appear_on_the_site(tmp_path):
     build_site(results, LIBRARIES, out)
     assert "marlin-native 0.1.0" in (out / "performance.html").read_text()
     assert "marlin-native" in (out / "index.html").read_text()
+
+
+def _perf_report(dataset: dict, repeats: int) -> dict:
+    return {
+        "schema": 1,
+        "kind": "performance",
+        "tool": {},
+        "machine": {},
+        "adapter": "marlin-native",
+        "library_version": "0.1.0",
+        "dataset": dataset,
+        "config": {"repeats": repeats},
+        "parse": {"messages": 10, "messages_per_second": {"median": 5.0}},
+        "extract": {"messages_per_second": {"median": 4.0}},
+        "memory": {"peak_rss_after_parse_mb": 1.0},
+    }
+
+
+def test_private_dataset_is_shown_with_aggregates_only(tmp_path):
+    results, out = tmp_path / "results", tmp_path / "site"
+    results.mkdir()
+    _write_results(results)
+    (results / "marlin-native.accuracy.json").write_text((results / "pyais.accuracy.json").read_text())
+    for name, dataset, repeats in (
+        ("synthetic-v1", {"id": "synthetic-v1", "visibility": "synthetic"}, 5),
+        ("vernon-2016", {"id": "vernon-2016", "visibility": "public"}, 5),
+        ("private-a", {"id": "private-a", "visibility": "private"}, 3),
+    ):
+        (results / f"marlin-native.perf.{name}.json").write_text(json.dumps(_perf_report(dataset, repeats)))
+        (results / f"{name}.describe.json").write_text(
+            json.dumps({"lines": 3, "messages": 1, "message_counts": {"1": 12, "5": "<10"}})
+        )
+    assert validate_results(results) == []
+    build_site(results, LIBRARIES, out)
+    performance = (out / "performance.html").read_text()
+    assert "private-a (private dataset)" in performance
+    assert "vernon-2016 (private dataset)" not in performance
+    assert "3 repeats" in performance
+    datasets = (out / "datasets.html").read_text()
+    assert "private-a" in datasets and "stays on the run machine" in datasets
+
+
+def test_validate_results_rejects_an_unhidden_small_count(tmp_path):
+    _write_results(tmp_path)
+    (tmp_path / "private-a.describe.json").write_text(
+        json.dumps({"lines": 3, "messages": 1, "message_counts": {"1": 4}})
+    )
+    (tmp_path / "other.describe.json").write_text(
+        json.dumps({"lines": 3, "messages": 1, "message_counts": {}, "source": "x"})
+    )
+    problems = validate_results(tmp_path)
+    assert any("private-a.describe.json" in p and "not hidden" in p for p in problems)
+    assert any("other.describe.json" in p and "unexpected keys" in p for p in problems)

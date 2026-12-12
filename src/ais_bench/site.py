@@ -19,6 +19,7 @@ from html import escape
 from pathlib import Path
 
 from ais_bench.charts import FALLBACK_COLOR, bar_chart, stacked_chart
+from ais_bench.describe import MIN_PUBLIC_COUNT
 from ais_bench.generator.schema import MESSAGE_SCHEMAS
 
 OUTCOME_ORDER = [
@@ -496,9 +497,27 @@ def _robustness(results: dict, adapters: list[str]) -> str:
     )
 
 
+PRIVATE_VISIBILITIES = ("private", "private-results")
+
+
+def _visibility(results: dict, dataset: str) -> str:
+    """Return the visibility that the perf reports of a dataset record, or an empty string."""
+    for report in results["perf"].get(dataset, {}).values():
+        return report["dataset"].get("visibility", "")
+    return ""
+
+
 def _performance(results: dict, libraries: dict) -> str:
     out = []
     for dataset, reports in sorted(results["perf"].items()):
+        private = ""
+        if _visibility(results, dataset) in PRIVATE_VISIBILITIES:
+            repeats = sorted({r["config"]["repeats"] for r in reports.values() if "config" in r})
+            private = (
+                '<p class="note">Private dataset. It stays on the run machine, and the site publishes aggregate '
+                "statistics only (see Datasets). Each timing uses "
+                f"{' or '.join(str(n) for n in repeats) or 'the configured number of'} repeats.</p>"
+            )
         adapters = sorted(reports)
         top = max(r["parse"]["messages_per_second"]["median"] for r in reports.values())
         rows = []
@@ -529,8 +548,10 @@ def _performance(results: dict, libraries: dict) -> str:
                 for a in adapters
             ]
             charts += bar_chart(f"{name} throughput", "messages/s", chart_rows)
+        title = f"{dataset} (private dataset)" if private else dataset
         out.append(
-            f"<h2>{escape(dataset)}</h2>"
+            f"<h2>{escape(title)}</h2>"
+            + private
             + charts
             + _table(
                 [
@@ -572,7 +593,16 @@ def _datasets(results: dict) -> str:
     rows += [
         [f"type {t}"] + [escape(str(results["describe"][n]["message_counts"].get(t, 0))) for n in names] for t in types
     ]
-    return "<p>Aggregate statistics only. A count below 10 shows as &lt;10.</p>" + _table(
+    visibility = [escape(_visibility(results, n) or "n/a") for n in names]
+    rows.insert(0, ["visibility"] + visibility)
+    private = any(_visibility(results, n) in PRIVATE_VISIBILITIES for n in names)
+    note = (
+        " A private dataset stays on the run machine. The site shows its aggregate statistics and its "
+        "performance results, and nothing else."
+        if private
+        else ""
+    )
+    return f"<p>Aggregate statistics only. A count below 10 shows as &lt;10.{note}</p>" + _table(
         ["Statistic"] + [escape(n) for n in names], rows
     )
 
@@ -683,6 +713,38 @@ def _validate_maintenance(path: Path) -> list[str]:
     return problems
 
 
+DESCRIBE_KEYS = {
+    "lines",
+    "bytes",
+    "messages",
+    "duration_seconds",
+    "messages_per_second",
+    "message_counts",
+    "multipart_message_share",
+    "tag_block_line_share",
+    "duplicate_message_share",
+    "malformed_line_share",
+    "non_ais_line_share",
+    "orphan_fragment_share",
+    "channel_share",
+    "payload_chars",
+    "distinct_vessels",
+    "distinct_sources",
+}
+
+
+def _describe_leaks(name: str, report: dict) -> list[str]:
+    """Flag a describe file that holds more than public aggregates: unknown keys or an unhidden small count."""
+    problems = []
+    extra = set(report) - DESCRIBE_KEYS
+    if extra:
+        problems.append(f"{name}: unexpected keys {sorted(extra)}")
+    cells = [*report.get("message_counts", {}).values(), report.get("distinct_vessels"), report.get("distinct_sources")]
+    if any(isinstance(cell, int) and not isinstance(cell, bool) and cell < MIN_PUBLIC_COUNT for cell in cells):
+        problems.append(f"{name}: a count below {MIN_PUBLIC_COUNT} is not hidden")
+    return problems
+
+
 def validate_results(results_dir: Path) -> list[str]:
     """Return the problems in a results directory. An empty list means the site can build from it."""
     from ais_bench.perf import SCHEMA_VERSION
@@ -710,6 +772,8 @@ def validate_results(results_dir: Path) -> list[str]:
             problems.append(f"{path.name}: {error}")
             continue
         missing = REQUIRED_KEYS[key] - set(report)
+        if key == "describe":
+            problems += _describe_leaks(path.name, report)
         if missing:
             problems.append(f"{path.name}: missing keys {sorted(missing)}")
         elif key == "perf" and (report["schema"] != SCHEMA_VERSION or report["kind"] != "performance"):

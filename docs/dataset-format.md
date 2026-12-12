@@ -23,7 +23,7 @@ Each line is `<rx_epoch_ms>` + TAB + `<raw line>`.
 | Key           | Meaning                                                     |
 |---------------|-------------------------------------------------------------|
 | `id`          | Dataset ID, for example `synthetic-v1` or `private-a`        |
-| `visibility`  | `public`, `private-results`, `synthetic`, or `licensed-public` |
+| `visibility`  | `public`, `private`, `synthetic`, or `licensed-public` |
 | `license`     | License or terms of the data                                |
 | `source`      | How the data was made or where it came from                 |
 | `lines`       | Number of lines in the data file                            |
@@ -53,7 +53,9 @@ Choose a source that holds raw NMEA. Decoded CSV archives (NOAA MarineCadastre, 
 
 ## Private datasets
 
-A private dataset uses this format on the run machine. The repository holds only the sidecar-style aggregates: message counts by type, multipart share, tag-block share, malformed-line share, and time span. A count below 10 is hidden.
+A private dataset uses this format on the run machine only. It has `visibility` `private` and no golden file. Build it with `scripts/make-private-dataset.py`. The script also writes `<id>.recipe.json`, which names the source and the object hashes. Keep the recipe local.
+
+The repository and the published site hold only aggregate statistics from `ais-bench describe`: message counts by type, multipart share, tag-block share, malformed-line share, time span, and distinct vessels and sources. A count below 10 is hidden. The perf reports add the line count, the byte count, and the checksum. No line, vessel identifier, receiver name, position, source, or recipe is published. The sidecar has extra keys (windows and tag-block statistics) that stay local.
 
 ## Adversarial datasets
 

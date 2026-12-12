@@ -44,3 +44,10 @@ def test_perf_report_has_consistent_measurements(name, dataset):
     if len(cores) > 1:
         assert [e["processes"] for e in report["scaling"]] == [1, 2]
         assert report["scaling"][0]["efficiency"] == pytest.approx(1.0)
+
+
+def test_child_timeout_grows_with_the_dataset():
+    from ais_bench.perf import CHILD_TIMEOUT_SECONDS, child_timeout
+
+    assert child_timeout(0) == CHILD_TIMEOUT_SECONDS
+    assert child_timeout(33_000_000) > 5 * CHILD_TIMEOUT_SECONDS

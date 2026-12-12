@@ -4,6 +4,10 @@
 # Run it with Node 22 or newer on the PATH, after `make-env.sh`, `make-native.sh`, and `make-node.sh`.
 # Every output is rewritten on each run, so a repeated run with the same run id gives the same file set.
 #
+# The private dataset `private-a` is optional and local. When data/private-a.json exists and verifies, every run also
+# gets a perf report and a describe file for it, with 3 repeats instead of 5 (a pass over 33M lines is long). It has no
+# golden file, no records, and no accuracy result. The repository never holds its data or its recipe.
+#
 # Usage: scripts/run-benchmark.sh <run-id> [adapter ...]
 #   An adapter list limits the Python adapters. The native and Node runs always happen.
 set -euo pipefail
@@ -42,9 +46,26 @@ ais verify --dataset "$ADVERSARIAL"
 uv run python datasets/vernon-2016/convert.py --out "$DATA"
 VERNON="$DATA/vernon-2016"
 PERF_DATASETS=("$SYNTHETIC" "$VERNON")
+REPEATS=5
+PRIVATE_REPEATS=3
+PRIVATE="$DATA/private-a"
+# Node needs a larger heap than its default to hold every line of the private dataset.
+PRIVATE_NODE_OPTIONS="--max-old-space-size=49152"
+
+repeats_for() { if [ "$(basename "$1")" = "private-a" ]; then echo "$PRIVATE_REPEATS"; else echo "$REPEATS"; fi; }
+
+if [ -f "$PRIVATE.json" ] && ais verify --dataset "$PRIVATE"; then
+  PERF_DATASETS+=("$PRIVATE")
+else
+  echo "run-benchmark: private-a is absent or failed verification. The run skips it." >&2
+fi
 
 ais describe --dataset "$SYNTHETIC" --out "$OUT/synthetic-v1.describe.json" > /dev/null
 ais describe --dataset "$VERNON" --out "$OUT/vernon-2016.describe.json" > /dev/null
+# `describe` hides every count below 10 and writes no line, name, or position.
+if [[ " ${PERF_DATASETS[*]} " == *" $PRIVATE "* ]]; then
+  ais describe --dataset "$PRIVATE" --out "$OUT/private-a.describe.json" > /dev/null
+fi
 
 # Python adapters. Vernon has no golden file, so it gets performance results and decoded counts only.
 for adapter in "${ADAPTERS[@]}"; do
@@ -53,7 +74,7 @@ for adapter in "${ADAPTERS[@]}"; do
   ais score --dataset "$SYNTHETIC" --records "$DATA/records/${adapter}.zst" --out "$OUT/${adapter}.accuracy.json" > /dev/null
   ais robustness --adapter "$adapter" --python "$python" --dataset "$ADVERSARIAL" --out "$OUT/${adapter}.robustness.json" > /dev/null
   for dataset in "${PERF_DATASETS[@]}"; do
-    ais perf --adapter "$adapter" --python "$python" --dataset "$dataset" --repeats 5 --out "$OUT/${adapter}.perf.$(basename "$dataset").json" > /dev/null
+    ais perf --adapter "$adapter" --python "$python" --dataset "$dataset" --repeats "$(repeats_for "$dataset")" --out "$OUT/${adapter}.perf.$(basename "$dataset").json" > /dev/null
   done
 done
 
@@ -62,7 +83,9 @@ for harness in "${NATIVE_HARNESSES[@]}"; do
   for dataset in "${PERF_DATASETS[@]}"; do
     name="$(basename "$dataset")"
     work="$DATA/records/native/${name}"
-    uv run python scripts/run-native.py "$harness" "$dataset" "$work" --cpu 1
+    extra=()
+    [ "$name" = "synthetic-v1" ] || [ "$name" = "vernon-2016" ] || extra=(--no-records)
+    uv run python scripts/run-native.py "$harness" "$dataset" "$work" --cpu 1 --repeats "$(repeats_for "$dataset")" "${extra[@]}"
     mv "$work/${harness}-native.perf.json" "$OUT/${harness}-native.perf.${name}.json"
   done
   ais score --dataset "$SYNTHETIC" --records "$DATA/records/native/synthetic-v1/${harness}-native.zst" --out "$OUT/${harness}-native.accuracy.json" > /dev/null
@@ -76,6 +99,10 @@ for library in "${NODE_LIBRARIES[@]}"; do
   ais score --dataset "$SYNTHETIC" --records "$work/${library}.records.zst" --out "$OUT/${library}.accuracy.json" > /dev/null
   uv run python scripts/run-node.py "$library" "$work/vernon" --dataset "$VERNON" --cpu 1
   mv "$work/vernon/${library}.perf.vernon-2016.json" "$OUT/"
+  if [[ " ${PERF_DATASETS[*]} " == *" $PRIVATE "* ]]; then
+    NODE_OPTIONS="$PRIVATE_NODE_OPTIONS" uv run python scripts/run-node.py "$library" "$work/private-a" --dataset "$PRIVATE" --cpu 1 --repeats "$PRIVATE_REPEATS" --no-records
+    mv "$work/private-a/${library}.perf.private-a.json" "$OUT/"
+  fi
 done
 
 # Release dates come from the package registries and need the network.

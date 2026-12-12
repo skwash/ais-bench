@@ -36,6 +36,12 @@ SCHEMA_VERSION = 1
 IMPORT_RUNS = 5
 SCALING_PASSES = 3
 CHILD_TIMEOUT_SECONDS = 3600
+CHILD_TIMEOUT_SECONDS_PER_MILLION_LINES = 600
+
+
+def child_timeout(lines: int) -> float:
+    """Return the time limit of a measurement child. A large dataset needs more time than a small one."""
+    return CHILD_TIMEOUT_SECONDS + CHILD_TIMEOUT_SECONDS_PER_MILLION_LINES * lines / 1_000_000
 
 
 def _rss_mb() -> float:
@@ -263,12 +269,14 @@ def tool_info() -> dict:
     }
 
 
-def _run_child(python: str, args: list[str], stdin=None) -> subprocess.CompletedProcess:
+def _run_child(
+    python: str, args: list[str], stdin=None, timeout: float = CHILD_TIMEOUT_SECONDS
+) -> subprocess.CompletedProcess:
     return subprocess.run(
         [python, "-m", "ais_bench.cli", *args],
         capture_output=True,
         text=True,
-        timeout=CHILD_TIMEOUT_SECONDS,
+        timeout=timeout,
         check=True,
     )
 
@@ -357,8 +365,8 @@ def run_perf(
     ]
     if types:
         child_args += ["--types", ",".join(map(str, types))]
-    child = _json_tail(_run_child(python, child_args).stdout)
     lines = sidecar["lines"]
+    child = _json_tail(_run_child(python, child_args, timeout=child_timeout(lines)).stdout)
     report = {
         "schema": SCHEMA_VERSION,
         "kind": "performance",

@@ -1,7 +1,7 @@
 """Run a Node harness over a dataset and write scorer-ready records, a timing report, and robustness results.
 
 Usage: uv run python scripts/run-node.py <run name> <out dir>
-       --dataset PREFIX [--adversarial PREFIX] [--cpu N] [--repeats N] [--warmup N]
+       --dataset PREFIX [--adversarial PREFIX] [--cpu N] [--repeats N] [--warmup N] [--no-records]
 
 Run it with the Node version that CI uses, for example
 `bash -lc 'source ~/.nvm/nvm.sh; nvm use 22 >/dev/null; uv run python scripts/run-node.py ...'`.
@@ -9,7 +9,7 @@ The `-notags` runs strip the NMEA tag block from each line in the harness (see d
 Set NODE to use another binary. Install the libraries first with `scripts/make-node.sh`.
 
 Outputs in <out dir>:
-  <library>.records.zst                 records for `ais-bench score --records`
+  <library>.records.zst                 records for `ais-bench score --records` (not with --no-records)
   <library>.perf.<dataset id>.json      timing in the shape of `ais-bench perf`, plus the build block
   <library>.robustness.json             with --adversarial: the outcome of each adversarial case
 
@@ -123,15 +123,14 @@ def main() -> None:
     parser.add_argument("--cpu", type=int, default=None, help="Pin the process to one CPU.")
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--warmup", type=int, default=2, help="Warm-up passes before each timed pass.")
+    parser.add_argument("--no-records", action="store_true", help="Time only. Skip the records file.")
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS)
     args = parser.parse_args()
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    written = [
-        write_records(args.library, args.dataset, out, args.cpu),
-        time_dataset(args.library, args.dataset, out, args.cpu, args.repeats, args.warmup),
-    ]
+    written = [] if args.no_records else [write_records(args.library, args.dataset, out, args.cpu)]
+    written.append(time_dataset(args.library, args.dataset, out, args.cpu, args.repeats, args.warmup))
     if args.adversarial:
         written.append(robustness(args.library, args.adversarial, out, args.timeout))
     print(", ".join(str(path) for path in written), file=sys.stderr)

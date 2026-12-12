@@ -13,10 +13,20 @@
 |------------------|--------------------------------------------------------|-------------------------------|
 | `synthetic`      | Capability, exact accuracy, repeatable performance     | Exact, from the generator     |
 | `public`         | Real-world quirks. Anyone can reproduce it.            | Consensus and human review    |
-| `private-results`| Held-out realism check. Only aggregates are published. | Consensus and human review    |
+| `private`        | Held-out realism check. Only aggregates are published. | None                          |
 | `licensed-public`| A licensed vendor sample, redistributable (future)     | Consensus and human review    |
 
 Each public dataset has a recipe in `datasets/<id>/` that fetches the source and converts it to the common format. See `dataset-format.md`.
+
+### Private dataset
+
+A `private` dataset is local to the run machine. `scripts/make-private-dataset.py` builds it from a private source into `data/<id>.nmea.zst`, `data/<id>.json`, and `data/<id>.recipe.json`. The recipe names the source and stays local. Git ignores `data/`, so the data, the sidecar, and the recipe are never committed or published.
+
+`scripts/run-benchmark.sh` treats `private-a` as an optional, performance-only dataset. If `data/private-a.json` exists and `ais-bench verify --dataset data/private-a` passes, every run (Python adapters, native harnesses, and all Node runs, including `-notags`) writes `<run>.perf.private-a.json`, and the script writes `private-a.describe.json`. If the dataset is absent, the script prints a message and skips it. The dataset has no golden file, so it has no accuracy result and no records file (`--no-records` in `run-native.py` and `run-node.py`).
+
+The run uses 3 timing repeats on `private-a` and 5 on the other datasets, because one pass over 33M lines takes minutes. The method is the same in all other respects: a fresh process, one pinned CPU, and the same warm-up. Node runs set `--max-old-space-size` so the heap holds all lines. A Python measurement child gets a time limit that grows with the line count (`child_timeout` in `src/ais_bench/perf.py`).
+
+The site publishes only the aggregates of `describe` (counts by type with counts below 10 hidden, shares, distributions, and counts of distinct vessels and sources) and the perf reports. A perf report holds the dataset ID, visibility, line and byte counts, and checksum. The sidecar `source` text and the recipe are not copied. The Datasets page and the Performance page label the dataset as private. `validate-results` rejects a describe file that has unknown keys or a count below 10 that is not hidden.
 
 ## Generator
 
@@ -157,7 +167,7 @@ The capability matrix comes from measured results. A message type is `full` when
 
 ## Runs
 
-A maintainer runs the benchmark by hand on a fixed machine, with `scripts/run-benchmark.sh <run-id>`. One run covers the Python adapters, the native harnesses, and the Node libraries (with the `-notags` variants). Every run measures performance on `synthetic-v1` and `vernon-2016`. Vernon has no golden file, so it has no accuracy result, and its decoded counts are in `parse.messages` of each perf report. The native harnesses have no robustness mode, so they have no robustness result. The result file records the machine profile, the library versions, the tool's git SHA, and the dataset checksums. CI validates the result schema and builds the site. CI does not run the benchmark.
+A maintainer runs the benchmark by hand on a fixed machine, with `scripts/run-benchmark.sh <run-id>`. One run covers the Python adapters, the native harnesses, and the Node libraries (with the `-notags` variants). Every run measures performance on `synthetic-v1` and `vernon-2016`, and on `private-a` when the run machine has it (see Private dataset). Vernon has no golden file, so it has no accuracy result, and its decoded counts are in `parse.messages` of each perf report. The native harnesses have no robustness mode, so they have no robustness result. The result file records the machine profile, the library versions, the tool's git SHA, and the dataset checksums. CI validates the result schema and builds the site. CI does not run the benchmark.
 
 ## Build order
 

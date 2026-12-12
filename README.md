@@ -90,6 +90,10 @@ uv run python datasets/vernon-2016/convert.py --out data
 uv run ais-bench verify --dataset data/vernon-2016 --expected-sha256 <sha256 from recipe.json>
 ```
 
+## Use a private dataset
+
+A private dataset stays on your machine. Build it with `scripts/make-private-dataset.py`, which writes `data/<id>.nmea.zst`, `data/<id>.json`, and a recipe `data/<id>.recipe.json`. Git ignores `data/`. Keep the recipe local, because it names the source. If `data/private-a.json` exists, `scripts/run-benchmark.sh` also measures every library on it (3 timing repeats instead of 5) and writes `private-a.describe.json`. The site shows only aggregate statistics and the performance results for it. It never shows the lines or the source.
+
 ## Build the site
 
 Put the result files of one run in a directory, for example `results/2026-q4`. The names are `<adapter>.accuracy.json`, `<adapter>.robustness.json`, `<adapter>.perf.<dataset>.json`, and `<dataset>.describe.json`.
