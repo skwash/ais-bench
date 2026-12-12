@@ -530,7 +530,9 @@ def _performance(results: dict, libraries: dict) -> str:
                     f'{parse:,.0f} <span class="bar" style="width:{parse / top * 10:.1f}rem"></span>',
                     f"{r['extract']['messages_per_second']['median']:,.0f}",
                     f"{r['parse']['messages']:,}",
-                    f"{r['latency']['p50_us']:.2f} / {r['latency']['p99_us']:.2f}" if "latency" in r else "n/a",
+                    f"{r['latency']['p50_us']:.2f} / {r['latency']['p99_us']:.2f}"
+                    if r.get("latency", {}).get("samples")
+                    else "n/a",
                     f"{r['import']['seconds']['median'] * 1000:.0f}" if "import" in r else "n/a",
                     f"{r['memory']['peak_rss_after_parse_mb']:.0f}",
                 ]

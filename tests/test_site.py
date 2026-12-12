@@ -214,6 +214,11 @@ def test_private_dataset_is_shown_with_aggregates_only(tmp_path):
         (results / f"{name}.describe.json").write_text(
             json.dumps({"lines": 3, "messages": 1, "message_counts": {"1": 12, "5": "<10"}})
         )
+    empty = _perf_report({"id": "private-a", "visibility": "private"}, 3)
+    empty["adapter"] = "no-tag-reader"
+    empty["latency"] = {"samples": 0}
+    (results / "no-tag-reader.perf.private-a.json").write_text(json.dumps(empty))
+    (results / "no-tag-reader.accuracy.json").write_text((results / "pyais.accuracy.json").read_text())
     assert validate_results(results) == []
     build_site(results, LIBRARIES, out)
     performance = (out / "performance.html").read_text()
