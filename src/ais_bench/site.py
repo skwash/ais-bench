@@ -7,6 +7,7 @@ Result files in the results directory:
   configuration, see `ais_bench/runs.py`)
 - `<adapter>.completeness.<dataset>.json` (optional, for datasets with no golden file)
 - `<dataset>.describe.json`
+- `<dataset>.consensus.json` and `<run>.consensus-accuracy.<dataset>.json` (optional, see `site_consensus.py`)
 - `maintenance.json` (optional)
 
 Library metadata comes from `<libraries>/<adapter>.toml`. The pages use Bootstrap for layout and Observable Plot for
@@ -30,6 +31,7 @@ from ais_bench.groups import GROUP_EXPLANATIONS, GROUP_ORDER, GROUPS_SENTENCE, g
 from ais_bench.message_types import message_type_link
 from ais_bench.score import library_score
 from ais_bench.score.completeness import MIN_BITS, TYPE_24_PART_A_MIN_BITS, TYPE_24_PART_B_MIN_BITS
+from ais_bench.site_consensus import consensus_section
 
 OUTCOME_ORDER = [
     "ok",
@@ -75,11 +77,18 @@ def load_results(results_dir: Path) -> dict:
         "maintenance": {},
         "completeness": {},
         "type_samples": None,
+        "consensus": {},
+        "consensus_accuracy": {},
     }
     for path in sorted(results_dir.glob("*.json")):
         stem = path.name[: -len(".json")]
+        parts = stem.split(".")
         name = runs.parse_name(path.name)
-        if name and name.kind in ("accuracy", "robustness"):
+        if len(parts) == 2 and parts[1] == "consensus":
+            results["consensus"][parts[0]] = json.loads(path.read_text())
+        elif len(parts) == 3 and parts[1] == "consensus-accuracy":
+            results["consensus_accuracy"].setdefault(parts[2], {})[parts[0]] = json.loads(path.read_text())
+        elif name and name.kind in ("accuracy", "robustness"):
             results[name.kind][name.library] = json.loads(path.read_text())
         elif name and name.kind == "perf" and name.configuration:
             by_library = results["perf_extra"].setdefault(name.dataset, {}).setdefault(name.library, {})
@@ -552,6 +561,7 @@ def _accuracy(results: dict, adapters: list[str], charts: ChartSet, libraries: d
             numeric=True,
         )
         + _completeness(results, adapters)
+        + consensus_section(results, adapters, lambda adapter: _label(adapter, results))
     )
 
 
@@ -1220,6 +1230,8 @@ REQUIRED_KEYS = {
         "extract",
     },
     "describe": {"lines", "messages", "message_counts"},
+    "consensus": {"schema", "dataset", "visibility", "method", "messages", "field_values", "types"},
+    "consensus-accuracy": {"schema", "run", "family", "dataset", "types", "totals", "by_tier"},
     "completeness": {
         "schema",
         "adapter",
@@ -1299,6 +1311,17 @@ def _describe_leaks(name: str, report: dict) -> list[str]:
     return problems
 
 
+def _consensus_leaks(name: str, report: dict) -> list[str]:
+    """A consensus result of a private dataset may hold counts only. Check it as the describe report is checked."""
+    from ais_bench.score.consensus import OPEN_VISIBILITIES, allowed_words, check_no_values
+
+    if report.get("visibility") in OPEN_VISIBILITIES:
+        return []
+
+    words = allowed_words(report)
+    return [f"{name}: {problem}" for problem in check_no_values(report, words)]
+
+
 def _validate_binary_pairs(name: str, report: dict) -> list[str]:
     """Check the optional `binary_pairs` and `name_extension` keys of an accuracy result."""
     problems = []
@@ -1356,7 +1379,11 @@ def validate_results(results_dir: Path) -> list[str]:
             continue
         name = runs.parse_name(path.name)
         parts = path.name[: -len(".json")].split(".")
-        if name:
+        if len(parts) == 2 and parts[1] == "consensus":
+            key = "consensus"
+        elif len(parts) == 3 and parts[1] == "consensus-accuracy":
+            key = "consensus-accuracy"
+        elif name:
             key = name.kind
         elif len(parts) == 2 and parts[1] == "describe":
             key = "describe"
@@ -1371,6 +1398,8 @@ def validate_results(results_dir: Path) -> list[str]:
         missing = REQUIRED_KEYS[key] - set(report)
         if key == "describe":
             problems += _describe_leaks(path.name, report)
+        if key in ("consensus", "consensus-accuracy") and not missing:
+            problems += _consensus_leaks(path.name, report)
         if key == "accuracy" and not missing:
             problems += _validate_binary_pairs(path.name, report)
         if missing:
