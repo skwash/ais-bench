@@ -238,6 +238,9 @@ def test_private_dataset_is_shown_with_aggregates_only(tmp_path):
     assert "private-a (private dataset)" in performance
     assert "vernon-2016 (private dataset)" not in performance
     assert "3 repeats" in performance
+    assert 'href="#perf-private-a">private-a (private dataset)</a>' in performance
+    assert 'id="perf-private-a-table"' in performance and 'class="toc"' in performance
+    assert "<h2 id=" in performance and "no-tag-reader" in performance
     datasets = (out / "datasets.html").read_text()
     assert "private-a" in datasets and "stays on the run machine" in datasets
 
@@ -277,6 +280,18 @@ def test_runs_that_decode_nothing_show_none_decoded(tmp_path):
     assert "do not read tag blocks" in performance and "(aisparser-notags)" in performance
     assert 'aria-label="aisparser"' not in performance
     assert 'aria-label="aisparser-notags"' in performance
+    for anchor in (
+        "perf-private-a",
+        "perf-private-a-parse",
+        "perf-private-a-extract",
+        "perf-private-a-table",
+        "perf-private-a-notes",
+    ):
+        assert f'id="{anchor}"' in performance
+        assert f'href="#{anchor}"' in performance
+    assert '<div class="chart-grid"><figure class="chart" id="perf-private-a-parse">' in performance
+    assert "http://" not in performance.split("<main", 1)[1].replace("https://github.com", "")
+    assert "<script" not in performance
 
 
 def _accuracy_with_binary():

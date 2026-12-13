@@ -15,6 +15,7 @@ It carries its own fonts.
 from __future__ import annotations
 
 import json
+import re
 import tomllib
 from html import escape
 from pathlib import Path
@@ -124,6 +125,17 @@ text-transform:uppercase;border-bottom:1px solid var(--eu-border-soft)}
 .chart figcaption{font:700 .8rem var(--eva-telop);letter-spacing:.08em;text-transform:uppercase;color:var(--eu-accent);
 margin-bottom:.5rem}
 .chart .eu-mtr{margin-bottom:.6rem}
+.chart .eu-prog-head{gap:.75rem}
+.chart .eu-field-label{min-width:0;overflow-wrap:anywhere}
+.chart .eu-mtr-val{flex:none}
+.chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,30rem),1fr));gap:0 1.5rem}
+.chart-grid .chart{max-width:none;min-width:0}
+.eu-shell [id]{scroll-margin-top:calc(var(--eu-header-h) + 5rem)}
+.toc{border:1.5px solid var(--eu-border);padding:.5rem 1rem;margin:1rem 0}
+.toc-title{margin:0;font:700 .8rem var(--eva-telop);letter-spacing:.08em;text-transform:uppercase}
+.toc ul{list-style:none;margin:.3rem 0 0;padding:0}
+.toc .toc-sub{display:flex;flex-wrap:wrap;gap:0 1.25rem;padding-left:1rem;margin:0 0 .4rem}
+.toc li{margin:0;line-height:1.5}
 .stack{display:flex;gap:2px;background:transparent}
 .stack-segment{display:block;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:1rem;font:400 .8rem var(--eva-mono)}
@@ -222,7 +234,7 @@ def _page(title: str, body: str, current: str, generated_from: str, theme: str) 
 BADGE_VARIANTS = {"full": "mint", "partial": "amber", "none": "emergency"}
 
 
-def _table(header: list[str], rows: list[list[str]], classes: list[list[str]] | None = None) -> str:
+def _table(header: list[str], rows: list[list[str]], classes: list[list[str]] | None = None, table_id: str = "") -> str:
     head = "".join(f"<th>{escape(h)}</th>" for h in header)
     body = []
     for index, row in enumerate(rows):
@@ -233,7 +245,8 @@ def _table(header: list[str], rows: list[list[str]], classes: list[list[str]] | 
                 cell = f'<span class="eu-badge" data-variant="{BADGE_VARIANTS[css]}">{cell}</span>'
             cells.append(f"<td>{cell}</td>")
         body.append("<tr>" + "".join(cells) + "</tr>")
-    return f'<div class="eu-table-wrap"><table class="eu-table"><tr>{head}</tr>{"".join(body)}</table></div>'
+    anchor = f' id="{table_id}"' if table_id else ""
+    return f'<div class="eu-table-wrap"{anchor}><table class="eu-table"><tr>{head}</tr>{"".join(body)}</table></div>'
 
 
 def _version(adapter: str, results: dict) -> str:
@@ -910,9 +923,25 @@ def _none_decoded_note(dataset: str, zero: list[str], reports: dict, libraries: 
     )
 
 
+def _slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def _contents(entries: list[tuple[str, str, list[tuple[str, str]]]]) -> str:
+    """List each section with anchors to its subsections. An entry is (id, title, [(id, label)])."""
+    items = "".join(
+        f'<li><a href="#{section_id}">{escape(title)}</a><ul class="toc-sub">'
+        + "".join(f'<li><a href="#{sub_id}">{escape(label)}</a></li>' for sub_id, label in subsections)
+        + "</ul></li>"
+        for section_id, title, subsections in entries
+    )
+    return f'<nav class="toc" aria-label="Contents"><p class="toc-title">Contents</p><ul>{items}</ul></nav>'
+
+
 def _performance(results: dict, libraries: dict, order: list[str] | None = None) -> str:
     rank = {a: i for i, a in enumerate(order or [])}
     out = []
+    entries = []
     for dataset, reports in sorted(results["perf"].items()):
         private = ""
         if _visibility(results, dataset) in PRIVATE_VISIBILITIES:
@@ -947,6 +976,8 @@ def _performance(results: dict, libraries: dict, order: list[str] | None = None)
             )
         colors = {a: libraries.get(a, {}).get("color", FALLBACK_COLOR) for a in adapters}
         charts = ""
+        base = f"perf-{_slug(dataset)}"
+        subsections = []
         for mode, name in (("parse", "Parse"), ("extract", "Extract")):
             chart_rows = [
                 (
@@ -959,10 +990,19 @@ def _performance(results: dict, libraries: dict, order: list[str] | None = None)
                 if a not in zero
             ]
             if chart_rows:
-                charts += bar_chart(f"{name} throughput", "messages/s", chart_rows)
+                charts += bar_chart(f"{name} throughput", "messages/s", chart_rows, f"{base}-{mode}")
+                subsections.append((f"{base}-{mode}", f"{name} throughput"))
+        if charts:
+            charts = f'<div class="chart-grid">{charts}</div>'
+        subsections.append((f"{base}-table", "Results table"))
+        notes = _none_decoded_note(dataset, zero, reports, libraries)
+        if notes:
+            notes = notes.replace("<p ", f'<p id="{base}-notes" ', 1)
+            subsections.append((f"{base}-notes", "None decoded"))
         title = f"{dataset} (private dataset)" if private else dataset
+        entries.append((base, title, subsections))
         out.append(
-            f"<h2>{escape(title)}</h2>"
+            f'<h2 id="{base}">{escape(title)}</h2>'
             + private
             + charts
             + _table(
@@ -976,8 +1016,9 @@ def _performance(results: dict, libraries: dict, order: list[str] | None = None)
                     "Peak RSS (MB)",
                 ],
                 rows,
+                table_id=f"{base}-table",
             )
-            + _none_decoded_note(dataset, zero, reports, libraries)
+            + notes
         )
     note = (
         '<p class="note">Parse is each library\'s bulk path. Extract adds the conversion to common fields. '
@@ -985,7 +1026,7 @@ def _performance(results: dict, libraries: dict, order: list[str] | None = None)
         "so compare extract for equal work. "
         "Libraries can decode different numbers of messages from the same input.</p>"
     )
-    return note + "".join(out)
+    return note + (_contents(entries) if entries else "") + "".join(out)
 
 
 def _datasets(results: dict) -> str:

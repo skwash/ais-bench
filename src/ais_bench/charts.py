@@ -30,7 +30,7 @@ OUTCOME_COLORS = {
 }
 
 
-def bar_chart(title: str, unit: str, rows: Sequence[tuple[str, float, str, str]]) -> str:
+def bar_chart(title: str, unit: str, rows: Sequence[tuple[str, float, str, str]], chart_id: str = "") -> str:
     """Meters that start at zero and share one scale. A row is (label, value, color, value text)."""
     top = max(value for _, value, _, _ in rows) or 1.0
     meters = []
@@ -45,7 +45,9 @@ def bar_chart(title: str, unit: str, rows: Sequence[tuple[str, float, str, str]]
             f'<div class="eu-mtr-rail"><div class="eu-prog-track"><div class="eu-prog-fill eu-mtr-fill" '
             f'style="width:{percent:.2f}%"></div></div></div></div>'
         )
-    return f'<figure class="chart"><figcaption>{escape(title)} ({escape(unit)})</figcaption>{"".join(meters)}</figure>'
+    anchor = f' id="{chart_id}"' if chart_id else ""
+    caption = f"{escape(title)} ({escape(unit)})"
+    return f'<figure class="chart"{anchor}><figcaption>{caption}</figcaption>{"".join(meters)}</figure>'
 
 
 def stacked_chart(title: str, rows: Sequence[tuple[str, Sequence[tuple[str, float]]]]) -> str:
