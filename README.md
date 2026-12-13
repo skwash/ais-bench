@@ -105,7 +105,7 @@ Put the result files of one run in a directory, for example `results/2026-q4`. T
 uv run ais-bench site --results results/2026-q4 --out site
 ```
 
-The site is plain HTML with no scripts. Library metadata is in `libraries/<adapter>.toml`.
+The pages use Bootstrap for layout and Observable Plot for charts. The site follows the light or dark setting of the browser. The build copies Bootstrap, D3, and Plot from `src/ais_bench/site_assets/vendor/` to the output, so a page makes no request to another host and works from `file://`. Library metadata is in `libraries/<adapter>.toml`. See the Site section of `docs/design.md` for the charts and for how to update the vendored files.
 
 ## Record the maintenance metric
 

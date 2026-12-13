@@ -1,0 +1,66 @@
+[data-bs-theme="dark"] {
+  --bs-body-bg: #191919;
+  --bs-body-bg-rgb: 25, 25, 25;
+}
+[id] {
+  scroll-margin-top: 5rem;
+}
+.swatch {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 2px;
+  display: inline-block;
+  flex: none;
+}
+.note {
+  color: var(--bs-secondary-color);
+  font-size: 0.9em;
+}
+.table-num th:not(:first-child),
+.table-num td:not(:first-child) {
+  text-align: right;
+}
+.table-num td {
+  font-variant-numeric: tabular-nums;
+}
+.tip {
+  text-decoration: underline dotted;
+  cursor: help;
+}
+summary {
+  cursor: pointer;
+}
+.toc ul ul {
+  margin-top: 0;
+}
+.chart-figure {
+  margin: 0 0 1rem;
+  min-width: 0;
+}
+.chart {
+  min-height: 80px;
+  color: var(--bs-body-color);
+}
+.chart svg {
+  max-width: 100%;
+  overflow: visible;
+  --plot-background: var(--bs-body-bg);
+}
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  font-size: 0.85rem;
+  margin-bottom: 0.25rem;
+}
+.chart-legend i {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 2px;
+  margin-right: 0.35rem;
+  vertical-align: -1px;
+}
+.card-body p {
+  overflow-wrap: anywhere;
+}
