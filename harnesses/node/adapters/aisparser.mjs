@@ -5,9 +5,8 @@
 // `valid` status: VALID, INCOMPLETE (a part of a multipart message), UNSUPPORTED (a type that
 // the library does not decode), or INVALID.
 //
-// Four named runs use this adapter: `aisparser` with the default `checksum: false`, and
-// `aisparser-checksum` with `checksum: true`. The `-notags` runs are harness variants: the harness removes
-// the tag block from each line before the library sees it. The library itself reads no tag blocks.
+// The library option `checksum` is false by default. The harness sets it with `--checksum`: `default` and `ignore`
+// leave it false, and `enforce` sets it to true. The library reads no tag blocks.
 //
 // The adapter reads every schema field that the library documents for the type
 // (`SupportedValues.md` in the package), and renames it. Documented conversions:
@@ -16,17 +15,13 @@
 import { createRequire } from "node:module";
 
 import { ERROR, FieldError, MESSAGE, PENDING, UNSUPPORTED } from "../lib/outcome.mjs";
-import { stripTagBlock } from "../lib/tagblock.mjs";
 
 const AisParser = createRequire(import.meta.url)("aisparser");
 
 export const packageName = "aisparser";
-export const variants = {
-  aisparser: { checksum: false },
-  "aisparser-checksum": { checksum: true },
-  "aisparser-notags": { checksum: false, stripTags: true },
-  "aisparser-checksum-notags": { checksum: true, stripTags: true },
-};
+export function resolveOptions(checksum) {
+  return { checksum: checksum === "enforce" };
+}
 
 const OFF_POSITION = { IN_POS: false, OFF_POS: true, NA: null };
 const offPosition = (value) => OFF_POSITION[value];
@@ -108,9 +103,8 @@ function outcome(native) {
 
 export function create(options) {
   const parser = new AisParser({ checksum: options.checksum });
-  const prepare = options.stripTags ? stripTagBlock : (line) => line;
   return {
-    parse: (line) => parser.parse(prepare(line)),
+    parse: (line) => parser.parse(line),
     outcome,
     convert,
     failure: (native) => ({ text: native.errMsg, name: "Error" }),

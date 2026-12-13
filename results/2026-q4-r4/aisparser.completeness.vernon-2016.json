@@ -33,5 +33,12 @@
   "records": 391811,
   "decoded_records": 363014,
   "error_records": 162,
-  "unsupported_records": 28635
+  "unsupported_records": 28635,
+  "config": {
+    "tags": "stripped",
+    "checksum": "default",
+    "harness_strips_tags": true,
+    "migrated_from": "aisparser-notags",
+    "tag_stripping": "inside the timed passes"
+  }
 }

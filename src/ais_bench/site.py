@@ -3,7 +3,8 @@
 Result files in the results directory:
 
 - `<adapter>.accuracy.json`, `<adapter>.robustness.json`
-- `<adapter>.perf.<dataset>.json`
+- `<adapter>.perf.<dataset>.json` (headline run) and `<adapter>.perf.<dataset>.<tags>-<checksum>.json` (extra
+  configuration, see `ais_bench/runs.py`)
 - `<adapter>.completeness.<dataset>.json` (optional, for datasets with no golden file)
 - `<dataset>.describe.json`
 - `maintenance.json` (optional)
@@ -18,11 +19,10 @@ from __future__ import annotations
 import json
 import re
 import shutil
-import tomllib
 from html import escape
 from pathlib import Path
 
-from ais_bench import site_ui
+from ais_bench import input_page, runs, site_ui
 from ais_bench.charts import FALLBACK_COLOR, ChartSet
 from ais_bench.describe import MIN_PUBLIC_COUNT
 from ais_bench.generator.schema import MESSAGE_SCHEMAS
@@ -51,6 +51,7 @@ PAGES = [
     ("types.html", "Message types"),
     ("robustness.html", "Robustness"),
     ("performance.html", "Performance"),
+    ("input.html", "Input handling"),
     ("datasets.html", "Datasets"),
     ("method.html", "Method"),
 ]
@@ -69,6 +70,7 @@ def load_results(results_dir: Path) -> dict:
         "accuracy": {},
         "robustness": {},
         "perf": {},
+        "perf_extra": {},
         "describe": {},
         "maintenance": {},
         "completeness": {},
@@ -76,22 +78,24 @@ def load_results(results_dir: Path) -> dict:
     }
     for path in sorted(results_dir.glob("*.json")):
         stem = path.name[: -len(".json")]
-        parts = stem.split(".")
-        if len(parts) == 2 and parts[1] in ("accuracy", "robustness"):
-            results[parts[1]][parts[0]] = json.loads(path.read_text())
-        elif len(parts) == 3 and parts[1] in ("perf", "completeness"):
-            results[parts[1]].setdefault(parts[2], {})[parts[0]] = json.loads(path.read_text())
+        name = runs.parse_name(path.name)
+        if name and name.kind in ("accuracy", "robustness"):
+            results[name.kind][name.library] = json.loads(path.read_text())
+        elif name and name.kind == "perf" and name.configuration:
+            by_library = results["perf_extra"].setdefault(name.dataset, {}).setdefault(name.library, {})
+            by_library[name.configuration] = json.loads(path.read_text())
+        elif name:
+            results[name.kind].setdefault(name.dataset, {})[name.library] = json.loads(path.read_text())
         elif stem == "type-samples":
             results["type_samples"] = json.loads(path.read_text())
         elif stem == "maintenance":
             results["maintenance"] = json.loads(path.read_text())
-        elif len(parts) == 2 and parts[1] == "describe":
-            results["describe"][parts[0]] = json.loads(path.read_text())
+        elif len(stem.split(".")) == 2 and stem.split(".")[1] == "describe":
+            results["describe"][stem.split(".")[0]] = json.loads(path.read_text())
     return results
 
 
-def load_libraries(libraries_dir: Path) -> dict[str, dict]:
-    return {path.stem: tomllib.loads(path.read_text()) for path in sorted(libraries_dir.glob("*.toml"))}
+load_libraries = runs.load_libraries
 
 
 def type_support(stats: dict) -> tuple[str, str]:
@@ -299,15 +303,6 @@ def _readouts(adapters: list[str], results: dict, libraries: dict) -> str:
     )
 
 
-def _variant_notes(libraries: dict, adapters: list[str]) -> str:
-    items = [
-        f"<li><b>{escape(a)}</b>: {escape(libraries[a]['note'])}</li>"
-        for a in adapters
-        if libraries.get(a, {}).get("variant_of") and libraries[a].get("note")
-    ]
-    return f'<p class="mb-1">Harness variants:</p><ul class="note">{"".join(items)}</ul>' if items else ""
-
-
 def _by_group(adapters: list[str], libraries: dict) -> list[tuple[str, list[str]]]:
     """Split the ordered `adapters` into runs of one group each. The order inside a group does not change."""
     groups: list[tuple[str, list[str]]] = []
@@ -328,9 +323,8 @@ def _group_heading(group: str, prefix: str) -> str:
 
 
 def _release_cells(adapter: str, libraries: dict, results: dict) -> list[str]:
-    """Latest release and its age. A variant shows the entry of its base library."""
-    entries = results["maintenance"].get("libraries", {})
-    entry = entries.get(libraries.get(adapter, {}).get("variant_of", adapter))
+    """Latest release and its age."""
+    entry = results["maintenance"].get("libraries", {}).get(adapter)
     if not entry or "error" in entry:
         return ["", ""]
     return [
@@ -372,12 +366,19 @@ def _score_cards(scores: dict, libraries: dict, results: dict, adapters: list[st
         + "<p>Each score runs from 0 to 100. Point at a category, or focus it, to see why the library has the score "
         "and what would raise it. The Method page gives the formula of each category. "
         f"Score version {library_score.SCORE_VERSION}. A category with no input in this run shows n/a. "
-        "Harness variants and compiled runs have their own cards. The as-is library runs are the headline results.</p>"
+        "Each score comes from the headline run of the library (see Input handling).</p>"
+        + site_ui.tag_caveat(adapters, libraries)
         + '<div data-view-panel="cards" hidden>'
         + "".join(cards)
         + "</div>"
         + site_ui.matrix_table(matrix)
     )
+
+
+def _tag_blocks_cell(meta: dict) -> str:
+    if "tags_supported" not in meta:
+        return ""
+    return "stripped by harness" if runs.harness_strips_tags(meta) else "read"
 
 
 def _libraries_table(adapters: list[str], results: dict, libraries: dict) -> str:
@@ -390,8 +391,6 @@ def _libraries_table(adapters: list[str], results: dict, libraries: dict) -> str
             else escape(adapter)
         )
         link += site_ui.group_tag(meta)
-        if meta.get("variant_of"):
-            link += f' <span class="note">(variant of {escape(meta["variant_of"])})</span>'
         rows.append(
             [
                 link,
@@ -399,10 +398,20 @@ def _libraries_table(adapters: list[str], results: dict, libraries: dict) -> str
                 escape(meta.get("license", "")),
                 escape(meta.get("language", "")),
                 escape(meta.get("implementation", "")),
+                _tag_blocks_cell(meta),
                 *_release_cells(adapter, libraries, results),
             ]
         )
-    header = ["Library", "Version", "License", "Language", "Implementation", "Latest release", "Days since release"]
+    header = [
+        "Library",
+        "Version",
+        "License",
+        "Language",
+        "Implementation",
+        "Tag blocks",
+        "Latest release",
+        "Days since release",
+    ]
     return _table(header, rows, row_libraries=adapters)
 
 
@@ -435,8 +444,8 @@ def _overview(results: dict, libraries: dict, adapters: list[str], scores: dict 
             + "</div>"
             for group, members in _by_group(adapters, libraries)
         )
+        + site_ui.tag_caveat(adapters, libraries)
         + _maintenance_note(results)
-        + _variant_notes(libraries, adapters)
         + run
     )
 
@@ -455,6 +464,7 @@ def _capability(results: dict, libraries: dict, adapters: list[str]) -> str:
     meta_rows = [[labels[a], escape(libraries.get(a, {}).get("api_style", ""))] for a in adapters]
     out = [
         site_ui.filter_bar(adapters, libraries),
+        site_ui.tag_caveat(adapters, libraries),
         _h2("Interface"),
         _table(
             ["Library", "API style"],
@@ -493,7 +503,7 @@ def _capability(results: dict, libraries: dict, adapters: list[str]) -> str:
     return "".join(out)
 
 
-def _accuracy(results: dict, adapters: list[str], charts: ChartSet) -> str:
+def _accuracy(results: dict, adapters: list[str], charts: ChartSet, libraries: dict) -> str:
     rows = []
     for adapter in adapters:
         totals = results["accuracy"].get(adapter, {}).get("totals")
@@ -530,7 +540,8 @@ def _accuracy(results: dict, adapters: list[str], charts: ChartSet) -> str:
         ],
     )
     return (
-        _h2("Scored fields")
+        site_ui.tag_caveat(adapters, libraries)
+        + _h2("Scored fields")
         + chart
         + "<p>Each decoded field is compared with the exact value that the generator encoded. "
         "A value is correct within a quarter of the wire resolution. "
@@ -600,7 +611,7 @@ def _completeness(results: dict, adapters: list[str]) -> str:
     )
 
 
-def _robustness(results: dict, adapters: list[str], charts: ChartSet) -> str:
+def _robustness(results: dict, adapters: list[str], charts: ChartSet, libraries: dict) -> str:
     present = [a for a in adapters if a in results["robustness"]]
     outcomes = [
         o
@@ -634,7 +645,8 @@ def _robustness(results: dict, adapters: list[str], charts: ChartSet) -> str:
         [(a, [(o, results["robustness"][a]["totals"].get(o, 0)) for o in OUTCOME_ORDER]) for a in present],
     )
     return (
-        _h2("Outcomes")
+        site_ui.tag_caveat(adapters, libraries)
+        + _h2("Outcomes")
         + chart
         + "<p>Each case breaks one valid message in one known way. A fresh parser handles each case. "
         "The result is compared with what the same library returns for the unbroken message. "
@@ -928,32 +940,6 @@ def _visibility(results: dict, dataset: str) -> str:
     return ""
 
 
-def _decoded_nothing(report: dict) -> bool:
-    return report["parse"]["messages"] == 0
-
-
-def _stripped_sibling(adapter: str, reports: dict, libraries: dict) -> str | None:
-    """Return the variant of a library that has a perf report in `reports`, or None."""
-    for other in sorted(reports):
-        if libraries.get(other, {}).get("variant_of") == adapter:
-            return other
-    return None
-
-
-def _none_decoded_note(dataset: str, zero: list[str], reports: dict, libraries: dict) -> str:
-    """Explain the runs that decoded nothing, when a variant of the library shows the result on stripped input."""
-    explained = [a for a in zero if _stripped_sibling(a, reports, libraries)]
-    if not explained:
-        return ""
-    names = ", ".join(escape(a) for a in explained)
-    variants = ", ".join(escape(_stripped_sibling(a, reports, libraries) or "") for a in explained)
-    return (
-        f'<p class="note">None decoded: {names}. These libraries do not read tag blocks. '
-        f"Every line in {escape(dataset)} has a tag block. "
-        f"The run of each variant ({variants}) shows the result on input without tag blocks.</p>"
-    )
-
-
 def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
@@ -971,18 +957,15 @@ def _performance(results: dict, libraries: dict, charts: ChartSet, order: list[s
                 f"{' or '.join(str(n) for n in repeats) or 'the configured number of'} repeats.</p>"
             )
         adapters = sorted(reports, key=lambda a: (rank.get(a, len(rank)), a))
-        zero = [a for a in adapters if _decoded_nothing(reports[a])]
         rows = []
         for adapter in adapters:
             r = reports[adapter]
-            nothing = adapter in zero
-            none = '<span class="text-body-secondary">none decoded</span>'
             rows.append(
                 [
                     _label(adapter, {"perf": {dataset: reports}}) + site_ui.group_tag(libraries.get(adapter, {})),
-                    none if nothing else f"{r['parse']['messages_per_second']['median']:,.0f}",
-                    none if nothing else f"{r['extract']['messages_per_second']['median']:,.0f}",
-                    none if nothing else f"{r['parse']['messages']:,}",
+                    f"{r['parse']['messages_per_second']['median']:,.0f}",
+                    f"{r['extract']['messages_per_second']['median']:,.0f}",
+                    f"{r['parse']['messages']:,}",
                     f"{r['latency']['p50_us']:.2f} / {r['latency']['p99_us']:.2f}"
                     if r.get("latency", {}).get("samples")
                     else "n/a",
@@ -1002,7 +985,6 @@ def _performance(results: dict, libraries: dict, charts: ChartSet, order: list[s
                     f"{reports[a][mode]['messages_per_second']['median']:,.0f} messages/s",
                 )
                 for a in adapters
-                if a not in zero
             ]
             if chart_rows:
                 figures.append(
@@ -1015,9 +997,6 @@ def _performance(results: dict, libraries: dict, charts: ChartSet, order: list[s
             if figures
             else ""
         )
-        notes = _none_decoded_note(dataset, zero, reports, libraries)
-        if notes:
-            notes = _h3("None decoded", f"{base}-notes") + notes
         title = f"{dataset} (private dataset)" if private else dataset
         out.append(
             _h2(title, base)
@@ -1038,15 +1017,17 @@ def _performance(results: dict, libraries: dict, charts: ChartSet, order: list[s
                 table_id=f"{base}-table",
                 numeric=True,
             )
-            + notes
         )
     note = (
         '<p class="note">Parse is each library\'s bulk path. Extract adds the conversion to common fields. '
         "marlin objects and aisparser results are lazy, and the other libraries decode all fields at once, "
         "so compare extract for equal work. "
-        "Libraries can decode different numbers of messages from the same input.</p>"
+        "Libraries can decode different numbers of messages from the same input. "
+        "Every value here is the headline run of a library. "
+        'The <a href="input.html#performance-impact">Input handling page</a> shows the other configurations: tag '
+        "blocks stripped, and the checksum enforced or ignored.</p>"
     )
-    return note + "".join(out)
+    return note + site_ui.tag_caveat(order or [], libraries) + "".join(out)
 
 
 def _datasets(results: dict) -> str:
@@ -1118,8 +1099,7 @@ def _method() -> str:
         f"100 times the clamp to 0 to 1 of 1 + log10(rate / fastest rate) / {scoring.PERFORMANCE_DECADES}. The "
         f"fastest rate "
         "is the best run on the same dataset, compiled runs included. A run at 1/"
-        f"{10**scoring.PERFORMANCE_DECADES:,} of the fastest rate or slower gets 0, and so does a run that "
-        f"decoded nothing. "
+        f"{10**scoring.PERFORMANCE_DECADES:,} of the fastest rate or slower gets 0. "
         "The score is the mean over the modes and datasets.</li>"
         f"<li><b>Maintenance</b>: 100 when the latest release is {scoring.MAINTENANCE_FRESH_DAYS} days old or "
         f"newer, falling in a "
@@ -1128,9 +1108,9 @@ def _method() -> str:
         f"{scoring.MAINTENANCE_POINTS_PER_RELEASE_BEHIND} points off.</li></ul>"
         "<p>The why line of a category states the numbers behind its score. The line that says what would "
         "raise a score "
-        f"names the {scoring.LISTED_CONTRIBUTORS} largest losses. Variants and compiled runs have their "
-        f"own scores and "
-        "are marked. The as-is library runs are the headline results.</p>"
+        f"names the {scoring.LISTED_CONTRIBUTORS} largest losses. Every score comes from the headline run of the "
+        "library: the run on the line as it is for a library that reads tag blocks, and on the stripped line for a "
+        "library that does not. The headline run uses the checksum default of the library.</p>"
         + _h2("Groups")
         + f"<p>Each library belongs to one group: {', '.join(GROUP_ORDER)}. {escape(GROUPS_SENTENCE)} "
         "The groups come first in the order of the pages. Inside a group, the order follows the internal overall "
@@ -1160,10 +1140,16 @@ _METHOD_INTRO = (
     "for the unbroken message.</li>"
     "<li><b>Capability</b>: derived from the accuracy and robustness results, plus library metadata.</li></ul>"
     "<p>An adapter converts a value only where the library documents its unit. It does not fix wrong output.</p>"
+    "<p>Two input choices are measured apart. <b>Tags</b>: the line keeps its NMEA tag block (as-is), or the harness "
+    "removes the tag block first (stripped). <b>Checksum</b>: the default of the library, or enforce or ignore when "
+    "the library has the option. The harness strips tag blocks for libraries that do not read them, so the headline "
+    "run of such a library uses the stripped line. Every headline run uses the checksum default. The scores, the "
+    "capability tables, and the performance charts come from the headline runs. Performance for the other "
+    'configurations is on the <a href="input.html">Input handling page</a>.</p>'
     "<p>Maintenance: the overview shows the latest stable release of each library and the days since that release. "
     "The data comes from the package registries (PyPI, crates.io, npm) at the run date. It ignores yanked and "
     "pre-releases. A release date reflects release practice as well as activity, so a library with no recent release "
-    "can still be maintained. A variant uses the entry of its base library.</p>"
+    "can still be maintained.</p>"
 )
 _METHOD_SOFTWARE = (
     "<p>The pages use Bootstrap 5.3.9 (MIT License) for layout and Observable Plot 0.6.19 with D3 7.9.2 (ISC License) "
@@ -1185,16 +1171,17 @@ def build_site(results_dir: Path, libraries_dir: Path, out_dir: Path) -> list[Pa
     """Write the pages and their assets to `out_dir`. Return the pages written."""
     results = load_results(results_dir)
     libraries = load_libraries(libraries_dir)
-    scores = library_score.score_all(results, libraries, _adapters(results, libraries))
+    scores = library_score.score_all(results, _adapters(results, libraries))
     adapters = library_score.order_adapters(scores, libraries)
     charts = {href: ChartSet() for href, _ in PAGES}
     bodies = {
         "index.html": _overview(results, libraries, adapters, scores),
         "capability.html": _capability(results, libraries, adapters),
-        "accuracy.html": _accuracy(results, adapters, charts["accuracy.html"]),
-        "robustness.html": _robustness(results, adapters, charts["robustness.html"]),
+        "accuracy.html": _accuracy(results, adapters, charts["accuracy.html"], libraries),
+        "robustness.html": _robustness(results, adapters, charts["robustness.html"], libraries),
         "binary.html": _binary(results, adapters, charts["binary.html"]),
         "performance.html": _performance(results, libraries, charts["performance.html"], adapters),
+        "input.html": input_page.render(results, libraries, adapters, charts["input.html"]),
         "datasets.html": _datasets(results),
         "method.html": _method(),
     }
@@ -1330,6 +1317,16 @@ def _validate_binary_pairs(name: str, report: dict) -> list[str]:
     return problems
 
 
+def _validate_extra_perf(filename: str, configuration: runs.Configuration, report: dict) -> list[str]:
+    """An extra performance file must record the configuration that its name gives."""
+    config = report.get("config", {})
+    problems = []
+    for key, value in (("tags", configuration.tags), ("checksum", configuration.checksum)):
+        if config.get(key) != value:
+            problems.append(f"{filename}: config.{key} is {config.get(key)!r}, and the name says {value!r}")
+    return problems
+
+
 def _validate_type_samples(path: Path) -> list[str]:
     try:
         document = json.loads(path.read_text())
@@ -1357,12 +1354,12 @@ def validate_results(results_dir: Path) -> list[str]:
         if path.name == "type-samples.json":
             problems += _validate_type_samples(path)
             continue
+        name = runs.parse_name(path.name)
         parts = path.name[: -len(".json")].split(".")
-        kind = parts[1] if len(parts) >= 2 else ""
-        if kind in ("perf", "completeness") and len(parts) == 3:
-            key = kind
-        elif kind in ("accuracy", "robustness", "describe") and len(parts) == 2:
-            key = kind
+        if name:
+            key = name.kind
+        elif len(parts) == 2 and parts[1] == "describe":
+            key = "describe"
         else:
             problems.append(f"{path.name}: unknown file name")
             continue
@@ -1380,4 +1377,6 @@ def validate_results(results_dir: Path) -> list[str]:
             problems.append(f"{path.name}: missing keys {sorted(missing)}")
         elif key == "perf" and (report["schema"] != SCHEMA_VERSION or report["kind"] != "performance"):
             problems.append(f"{path.name}: schema {report['schema']} or kind {report['kind']} is not supported")
+        elif key == "perf" and name.configuration:
+            problems += _validate_extra_perf(path.name, name.configuration, report)
     return problems

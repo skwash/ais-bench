@@ -6,6 +6,10 @@ api_style = "Streaming parser: push bytes, iterate lazy messages (AisParser.stre
 color = "#00a888"
 language = "Python"
 group = "Python"
+# Run matrix (see docs/design.md, "Run matrix"). The envelope parser always checks the checksum.
+tags_supported = true
+checksum_options = ["default"]
+default_checksum = "enforce"
 
 registry = "pypi"
 package = "marlin-py"

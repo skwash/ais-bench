@@ -18,7 +18,7 @@
     "kernel": "6.12.121+deb13-cloud-amd64",
     "machine": "x86_64"
   },
-  "adapter": "aisparser-checksum",
+  "adapter": "aisparser",
   "library_version": "0.1.2",
   "build": {
     "runtime": "node v22.23.2",
@@ -39,7 +39,11 @@
     "repeats": 5,
     "warmup": 2,
     "pinned_cpu": 1,
-    "timed": "decode only, one fresh process per repeat"
+    "timed": "decode only, one fresh process per repeat",
+    "tags": "as-is",
+    "checksum": "enforce",
+    "harness_strips_tags": false,
+    "migrated_from": "aisparser-checksum"
   },
   "memory": {
     "rss_before_mb": 106,

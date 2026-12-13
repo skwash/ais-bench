@@ -6,6 +6,10 @@ api_style = "Queue: push a line, then pull decoded messages (NmeaQueue)"
 color = "#e76624"
 language = "Python"
 group = "Python"
+# Run matrix (see docs/design.md, "Run matrix"). NmeaQueue always checks the checksum.
+tags_supported = true
+checksum_options = ["default"]
+default_checksum = "enforce"
 
 registry = "pypi"
 package = "libais"

@@ -21,17 +21,24 @@
   ],
   "out_of_scope_count": 647024,
   "reference_count": 30535795,
-  "correct_decoded": 0,
-  "completeness": 0.0,
-  "missed": 30535795,
+  "correct_decoded": 30528159,
+  "completeness": 0.99975,
+  "missed": 7636,
   "overdecode": {
-    "total": 0,
+    "total": 949,
     "bad_checksum": 0,
-    "other": 0
+    "other": 949
   },
   "decoded_out_of_scope": 0,
-  "records": 33048069,
-  "decoded_records": 0,
-  "error_records": 33048069,
-  "unsupported_records": 0
+  "records": 31183917,
+  "decoded_records": 30529108,
+  "error_records": 1229,
+  "unsupported_records": 653580,
+  "config": {
+    "tags": "stripped",
+    "checksum": "default",
+    "harness_strips_tags": true,
+    "migrated_from": "aisparser-notags",
+    "tag_stripping": "inside the timed passes"
+  }
 }

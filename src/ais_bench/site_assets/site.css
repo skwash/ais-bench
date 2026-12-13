@@ -168,10 +168,13 @@ summary {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.known-behavior {
+.card-note {
   padding-left: 0.5rem;
-  border-left: 3px solid var(--bs-danger);
+  border-left: 3px solid var(--bs-secondary-border-subtle);
   color: var(--bs-secondary-color);
+}
+.known-behavior {
+  border-left-color: var(--bs-danger);
 }
 .ais-popover {
   --bs-popover-max-width: 22rem;

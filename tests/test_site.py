@@ -96,7 +96,7 @@ def test_build_site(tmp_path):
     _write_results(results)
     written = build_site(results, LIBRARIES, out)
     assert {p.name for p in written} == {p.name for p in out.iterdir() if p.suffix == ".html"}
-    assert len(written) == 9 + 27
+    assert len(written) == 10 + 27
     capability = (out / "capability.html").read_text()
     assert "accepts some" in capability
     assert "badge text-bg-danger" in capability
@@ -132,8 +132,7 @@ def test_library_colors_are_stable_and_readable():
 
     libraries = {p.stem: tomllib.loads(p.read_text()) for p in LIBRARIES.glob("*.toml")}
     for name, meta in libraries.items():
-        base = libraries.get(meta.get("variant_of", name), meta)
-        assert meta["color"] == base["color"], name
+        assert "variant_of" not in meta, name
         assert 1.05 / (luminance(meta["color"]) + 0.05) >= 3, f"{name} has less than 3:1 on white"
         assert (luminance(meta["color"]) + 0.05) / (luminance("#191919") + 0.05) >= 3, f"{name} on the dark surface"
 
@@ -169,15 +168,18 @@ def test_crashes_are_reported_as_known_behavior(tmp_path):
     assert "crashes: 1" in (out / "capability.html").read_text()
 
 
-def test_variants_are_marked_on_the_overview(tmp_path):
+def test_overview_marks_stripped_tag_blocks_once_per_place(tmp_path):
     results, out = tmp_path / "results", tmp_path / "site"
     results.mkdir()
     _write_results(results)
     build_site(results, LIBRARIES, out)
     index = (out / "index.html").read_text()
-    assert "variant of aisparser)" in index
-    assert "Harness variants" in index
-    assert "The harness removes the tag block" in index
+    assert "Harness variants" not in index and "variant of" not in index
+    assert "The harness strips tag blocks for libraries that do not read them." in index
+    assert "stripped by harness" in index and "Tag blocks" in index
+    assert index.count("<td>read</td>") == 5
+    for page in ("accuracy", "robustness", "capability", "performance", "input"):
+        assert "strips tag blocks for libraries that do not read them" in (out / f"{page}.html").read_text()
 
 
 def _maintenance_report():
@@ -223,7 +225,8 @@ def test_overview_shows_release_columns(tmp_path):
     assert "2.1.0 (2025-06-01)" in index
     assert "<td>123</td>" in index
     assert "as of 2025-10-04" in index
-    assert "variants" in (out / "method.html").read_text() or "variant" in (out / "method.html").read_text()
+    method = (out / "method.html").read_text()
+    assert "Input handling page" in method and "variant" not in method
 
 
 def test_native_harness_results_appear_on_the_site(tmp_path):
@@ -312,41 +315,50 @@ def test_validate_results_rejects_an_unhidden_small_count(tmp_path):
     assert any("other.describe.json" in p and "unexpected keys" in p for p in problems)
 
 
-def test_runs_that_decode_nothing_show_none_decoded(tmp_path):
+def test_performance_page_shows_headline_runs_only(tmp_path):
     results, out = tmp_path / "results", tmp_path / "site"
     results.mkdir()
     _write_results(results)
     dataset = {"id": "private-a", "visibility": "private"}
-    for adapter, messages, speed in (("marlin", 10, 5.0), ("aisparser", 0, 0.0), ("aisparser-notags", 10, 7.0)):
+    for name, speed in (("marlin.perf.private-a.json", 5.0), ("aisparser.perf.private-a.json", 7.0)):
         report = _perf_report(dataset, 3)
-        report["adapter"] = adapter
-        report["parse"] = {"messages": messages, "messages_per_second": {"median": speed}}
+        report["adapter"] = name.split(".")[0]
+        report["parse"] = {"messages": 10, "messages_per_second": {"median": speed}}
         report["extract"] = {"messages_per_second": {"median": speed}}
-        (results / f"{adapter}.perf.private-a.json").write_text(json.dumps(report))
-        (results / f"{adapter}.accuracy.json").write_text((results / "pyais.accuracy.json").read_text())
+        (results / name).write_text(json.dumps(report))
+    extra = _perf_report(dataset, 3)
+    extra["adapter"] = "aisparser"
+    extra["config"].update({"tags": "stripped", "checksum": "enforce"})
+    extra["parse"] = {"messages": 10, "messages_per_second": {"median": 3.0}}
+    extra["extract"] = {"messages_per_second": {"median": 3.0}}
+    (results / "aisparser.perf.private-a.stripped-enforce.json").write_text(json.dumps(extra))
     (results / "private-a.describe.json").write_text(
         json.dumps({"lines": 3, "messages": 1, "message_counts": {"1": 12, "5": "<10"}})
     )
+    assert validate_results(results) == []
     build_site(results, LIBRARIES, out)
     performance = (out / "performance.html").read_text()
-    assert performance.count("none decoded") == 3
-    assert "None decoded: aisparser." in performance
-    assert "do not read tag blocks" in performance and "(aisparser-notags)" in performance
+    assert "none decoded" not in performance and "input.html#performance-impact" in performance
     rows = _page_data(performance)["charts"]["perf-private-a-parse"]["rows"]
-    labels = [row["label"] for row in rows]
-    assert "aisparser" not in labels and "aisparser-notags" in labels
-    for anchor in (
-        "perf-private-a",
-        "perf-private-a-parse",
-        "perf-private-a-extract",
-        "perf-private-a-table",
-        "perf-private-a-notes",
-    ):
+    assert sorted(row["label"] for row in rows) == ["aisparser", "marlin"]
+    assert [row["value"] for row in rows if row["label"] == "aisparser"] == [7.0]
+    for anchor in ("perf-private-a", "perf-private-a-parse", "perf-private-a-extract", "perf-private-a-table"):
         assert f'id="{anchor}"' in performance
         assert f'href="#{anchor}"' in performance
     assert 'class="row row-cols-1 row-cols-lg-2' in performance
     assert "http://" not in performance.split("<main", 1)[1].replace("https://github.com", "")
     assert_every_chart_has_an_alternative(performance)
+
+
+def test_validate_results_checks_extra_perf_names_against_their_config(tmp_path):
+    _write_results(tmp_path)
+    report = _perf_report({"id": "d"}, 3)
+    report["config"].update({"tags": "as-is", "checksum": "default"})
+    (tmp_path / "pyais.perf.d.stripped-default.json").write_text(json.dumps(report))
+    assert any("config.tags" in p for p in validate_results(tmp_path))
+    (tmp_path / "pyais.perf.d.stripped-default.json").unlink()
+    (tmp_path / "pyais.perf.d.plain-default.json").write_text(json.dumps(report))
+    assert any("unknown file name" in p for p in validate_results(tmp_path))
 
 
 def _accuracy_with_binary():

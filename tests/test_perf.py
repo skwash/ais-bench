@@ -51,3 +51,23 @@ def test_child_timeout_grows_with_the_dataset():
 
     assert child_timeout(0) == CHILD_TIMEOUT_SECONDS
     assert child_timeout(33_000_000) > 5 * CHILD_TIMEOUT_SECONDS
+
+
+def test_perf_records_the_input_configuration(dataset):
+    pytest.importorskip("pyais")
+    cores = sorted(os.sched_getaffinity(0))[:1]
+    kwargs = {"repeats": 1, "warmup": 0, "types": [], "cores": cores, "scaling": False}
+    plain = run_perf("pyais", sys.executable, dataset, **kwargs)
+    stripped = run_perf("pyais", sys.executable, dataset, tags="stripped", checksum="enforce", **kwargs)
+    assert plain["config"]["tags"] == "as-is" and plain["config"]["harness_strips_tags"] is False
+    assert stripped["config"]["tags"] == "stripped" and stripped["config"]["checksum"] == "enforce"
+    assert stripped["config"]["harness_strips_tags"] is True
+    assert stripped["parse"]["messages"] == plain["parse"]["messages"]
+
+
+def test_adapters_reject_a_checksum_mode_they_cannot_set():
+    from ais_bench.adapters import load_adapter
+
+    with pytest.raises(ValueError):
+        load_adapter("libais-py", "enforce")
+    assert load_adapter("pyais", "enforce").checksum == "enforce"

@@ -11,12 +11,14 @@
 import { AisDecoder } from "ais-nmea-decoder";
 
 import { ERROR, MESSAGE, PENDING } from "../lib/outcome.mjs";
-import { stripTagBlock } from "../lib/tagblock.mjs";
 
 export const packageName = "ais-nmea-decoder";
-// `ais-nmea-decoder-notags` is a harness variant: the harness removes the tag block from each line before the
-// library sees it. The library itself reads no tag blocks.
-export const variants = { "ais-nmea-decoder": {}, "ais-nmea-decoder-notags": { stripTags: true } };
+
+// The library reads no tag blocks and has no checksum option. It always checks the checksum.
+export function resolveOptions(checksum) {
+  if (checksum !== "default") throw new Error(`ais-nmea-decoder has no checksum option, so --checksum ${checksum} is not possible`);
+  return {};
+}
 
 const HEADER = [["message_type", "mtype"], ["repeat"], ["mmsi"]];
 const DIMENSIONS = [["dim_bow", "dimA"], ["dim_stern", "dimB"], ["dim_port", "dimC"], ["dim_starboard", "dimD"]];
@@ -62,11 +64,10 @@ function convert(native) {
   return record;
 }
 
-export function create(options = {}) {
-  const prepare = options.stripTags ? stripTagBlock : (line) => line;
+export function create() {
   const decoder = new AisDecoder();
   return {
-    parse: (line) => decoder.parse(prepare(line)),
+    parse: (line) => decoder.parse(line),
     outcome(native) {
       if (native.status === "decoded") return MESSAGE;
       return native.status === "pending" ? PENDING : ERROR;

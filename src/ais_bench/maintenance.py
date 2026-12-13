@@ -111,7 +111,7 @@ def collect(
     entries: dict[str, dict] = {}
     for path in sorted(libraries_dir.glob("*.toml")):
         meta = tomllib.loads(path.read_text())
-        if meta.get("variant_of") or "registry" not in meta:
+        if "registry" not in meta:
             continue
         registry, package, name = meta["registry"], meta["package"], path.stem
         try:

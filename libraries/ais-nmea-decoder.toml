@@ -6,6 +6,10 @@ group = "JavaScript"
 implementation = "TypeScript compiled to JavaScript, for Node.js"
 api_style = "Stateful decoder: parse(line) returns a decoded, pending, or error result (AisDecoder)"
 color = "#e24d8b"
+# Run matrix (see docs/design.md, "Run matrix"). The decoder always checks the checksum.
+tags_supported = false
+checksum_options = ["default"]
+default_checksum = "enforce"
 
 registry = "npm"
 package = "ais-nmea-decoder"

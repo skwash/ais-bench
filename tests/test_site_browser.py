@@ -18,6 +18,7 @@ PAGES = (
     "binary",
     "robustness",
     "performance",
+    "input",
     "datasets",
     "method",
     "types",

@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections import Counter
 from html import escape
 
+from ais_bench import runs
 from ais_bench.charts import FALLBACK_COLOR
 from ais_bench.groups import GROUP_ORDER, group_of
 from ais_bench.score import library_score
@@ -43,6 +44,18 @@ def known_behavior(accuracy: dict | None) -> str:
     if causes:
         text += ": " + "; ".join(causes)
     return text + ". A multipart message in progress at a crash is lost."
+
+
+def tag_caveat(adapters: list[str], libraries: dict) -> str:
+    """The one caveat line for the libraries whose input has the tag block stripped. Empty when none applies."""
+    stripped = [a for a in adapters if runs.harness_strips_tags(libraries.get(a, {}))]
+    if not stripped:
+        return ""
+    names = ", ".join(escape(a) for a in stripped)
+    return (
+        f'<p class="note tag-caveat">{escape(runs.TAG_CAVEAT)} Stripped: {names}. '
+        '<a href="input.html">Input handling</a> has the details.</p>'
+    )
 
 
 def popover_source(parts: list[tuple[str, str]]) -> str:
@@ -93,20 +106,21 @@ def group_tag(meta: dict) -> str:
 
 def library_card(adapter: str, entry: dict, meta: dict, label_html: str, known: str) -> str:
     color = meta.get("color", FALLBACK_COLOR)
-    variant = (
-        f' <span class="badge text-bg-secondary fw-normal text-wrap">{escape(entry["variant"])}</span>'
-        if entry["variant"]
-        else ""
-    )
-    behavior = (
-        f'<p class="small mb-2 known-behavior"><strong>Known behavior:</strong> {escape(known)}</p>' if known else ""
+    notes = []
+    if runs.harness_strips_tags(meta):
+        notes.append(("input-note", "Input", "the harness strips tag blocks, because the library does not read them."))
+    if known:
+        notes.append(("known-behavior", "Known behavior", known))
+    behavior = "".join(
+        f'<p class="small mb-2 card-note {css}"><strong>{head}:</strong> {escape(text)}</p>'
+        for css, head, text in notes
     )
     rows = "".join(category_row(c, entry["categories"][c], color) for c in library_score.CATEGORIES)
     return (
         f'<div class="col" data-lib="{escape(adapter)}"><div class="card h-100">'
         '<div class="card-header d-flex align-items-center gap-2 flex-wrap">'
         f'<span class="swatch" style="background:{color}"></span><h4 class="h6 mb-0">{label_html}</h4>'
-        f"{group_tag(meta)}{variant}</div>"
+        f"{group_tag(meta)}</div>"
         f'<div class="card-body p-2">{behavior}{rows}</div></div></div>'
     )
 

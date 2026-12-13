@@ -51,7 +51,7 @@ To run the tests with all three libraries, use `uv run --group libraries pytest`
 
 ## Run the Node libraries
 
-The Node harness needs Node 22 or newer. Install the pinned libraries once, then run each library. `aisparser-checksum` is `aisparser` with its checksum option on. The runs `ais-nmea-decoder-notags`, `aisparser-notags`, and `aisparser-checksum-notags` are harness variants: the harness removes the NMEA tag block from each line before it calls the library, because neither library reads tag blocks. The as-is runs stay the headline.
+The Node harness needs Node 22 or newer. Install the pinned libraries once, then run each library. Neither library reads NMEA tag blocks, so the headline run of both uses `--tags stripped`: the harness removes the tag block from each line before it calls the library. `--tags as-is|stripped` and `--checksum default|enforce|ignore` set the input choices. A run that is not the headline run writes performance only. See `docs/design.md` ("Run matrix").
 
 ```
 scripts/make-node.sh
@@ -99,7 +99,7 @@ A private dataset stays on your machine. Build it with `scripts/make-private-dat
 
 ## Build the site
 
-Put the result files of one run in a directory, for example `results/2026-q4`. The names are `<adapter>.accuracy.json`, `<adapter>.robustness.json`, `<adapter>.perf.<dataset>.json`, `<adapter>.completeness.<dataset>.json` (optional), and `<dataset>.describe.json`.
+Put the result files of one run in a directory, for example `results/2026-q4`. The names are `<adapter>.accuracy.json`, `<adapter>.robustness.json`, `<adapter>.perf.<dataset>.json` (and `<adapter>.perf.<dataset>.<tags>-<checksum>.json` for each extra input configuration), `<adapter>.completeness.<dataset>.json` (optional), and `<dataset>.describe.json`.
 
 ```
 uv run ais-bench site --results results/2026-q4 --out site

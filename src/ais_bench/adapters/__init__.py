@@ -14,7 +14,7 @@ REGISTRY = {
 PACKAGES = {"pyais": "pyais", "libais-py": "libais", "marlin-py": "marlin-py"}
 
 
-def load_adapter(name: str) -> Adapter:
+def load_adapter(name: str, checksum: str = "default") -> Adapter:
     """Import the adapter lazily, because each library lives in its own environment."""
     module_name, class_name = REGISTRY[name]
-    return getattr(import_module(module_name), class_name)()
+    return getattr(import_module(module_name), class_name)(checksum)

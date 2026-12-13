@@ -1,5 +1,9 @@
 """pyais: `IterMessages` assembles multipart messages and `decode()` builds the message object.
 
+Checksum: pyais does not check the checksum by default. With `checksum="enforce"` the adapter does what
+`decode(..., error_if_checksum_invalid=True)` documents: it raises `InvalidNMEAChecksum` for a message whose
+`is_valid` flag is false, and the message becomes a `ParseFailure`.
+
 Documented conversions: pyais documents the positions of types 17, 22, and 23 in
 0.1 minute units, so the adapter converts them to degrees.
 """
@@ -9,6 +13,7 @@ from __future__ import annotations
 import enum
 from collections.abc import Iterator, Sequence
 
+from pyais.exceptions import InvalidNMEAChecksum
 from pyais.stream import IterMessages
 
 from ais_bench.adapters.base import Adapter, ParseFailure
@@ -80,6 +85,7 @@ DROPPED = {"turn", "full_name"}  # Rate of turn is not scored yet; full_name is 
 class PyaisAdapter(Adapter):
     name = "pyais"
     package = "pyais"
+    checksum_modes = ("default", "enforce")
 
     def parse(self, lines: Sequence[bytes]) -> Iterator[tuple[int, object]]:
         current = [0]
@@ -92,6 +98,8 @@ class PyaisAdapter(Adapter):
         for message in IterMessages(feed()):
             number = current[0]
             try:
+                if self.checksum == "enforce" and not message.is_valid:
+                    raise InvalidNMEAChecksum(f"The checksum is invalid for message {message.raw!r}")
                 yield number, message.decode()
             except Exception as error:
                 yield number, ParseFailure(error)

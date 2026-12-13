@@ -2,16 +2,21 @@
 
 Usage: uv run python scripts/run-node.py <run name> <out dir>
        --dataset PREFIX [--adversarial PREFIX] [--cpu N] [--repeats N] [--warmup N] [--no-records]
+       [--tags as-is|stripped] [--checksum default|enforce|ignore]
        [--completeness OUT.json --accuracy ACCURACY.json]
 
 Run it with the Node version that CI uses, for example
 `bash -lc 'source ~/.nvm/nvm.sh; nvm use 22 >/dev/null; uv run python scripts/run-node.py ...'`.
-The `-notags` runs strip the NMEA tag block from each line in the harness (see docs/design.md).
+`--tags stripped` removes the NMEA tag block from each line in the harness, before the timer starts. The default
+tags value is the headline of the library (`stripped` for a library that does not read tag blocks). A run with a
+non-headline configuration writes a performance file only, named `<library>.perf.<dataset>.<tags>-<checksum>.json`
+(see docs/design.md, "Run matrix").
 Set NODE to use another binary. Install the libraries first with `scripts/make-node.sh`.
 
 Outputs in <out dir>:
   <library>.records.zst                 records for `ais-bench score --records` (not with --no-records)
   <library>.perf.<dataset id>.json      timing in the shape of `ais-bench perf`, plus the build block
+  <library>.perf.<dataset id>.<tags>-<checksum>.json   the same for a non-headline configuration
   <library>.robustness.json             with --adversarial: the outcome of each adversarial case
 
 Each repeat of the timing is a fresh Node process. The process loads the dataset, runs the warm-up passes, then
@@ -27,6 +32,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from ais_bench import runs
 from ais_bench.dataset_io import read_cases, read_lines, read_sidecar
 from ais_bench.perf import harness_report, pinned_to, summarize
 from ais_bench.robustness import DEFAULT_TIMEOUT_SECONDS, score_cases, supervise
@@ -34,33 +40,31 @@ from ais_bench.score.completeness import run_report
 
 ROOT = Path(__file__).resolve().parents[1]
 HARNESS_DIR = ROOT / "harnesses/node"
-LIBRARIES = (
-    "ais-nmea-decoder",
-    "aisparser",
-    "aisparser-checksum",
-    "ais-nmea-decoder-notags",
-    "aisparser-notags",
-    "aisparser-checksum-notags",
-)
+LIBRARIES = ("ais-nmea-decoder", "aisparser")
 NODE_FLAGS = ["--expose-gc"]  # The harness collects garbage before each timed pass.
 
 
-def node_command(library: str, mode: str, *args: str) -> list[str]:
+def node_command(library: str, mode: str, config: runs.Configuration, *args: str) -> list[str]:
     node = os.environ.get("NODE", "node")
-    return [node, *NODE_FLAGS, str(HARNESS_DIR / "harness.mjs"), library, mode, *args]
+    options = ["--tags", config.tags, "--checksum", config.checksum]
+    return [node, *NODE_FLAGS, str(HARNESS_DIR / "harness.mjs"), library, mode, *options, *args]
 
 
-def run_json(library: str, mode: str, cpu: int | None, *args: str) -> dict:
+def run_json(library: str, mode: str, config: runs.Configuration, cpu: int | None, *args: str) -> dict:
     result = subprocess.run(
-        node_command(library, mode, *args), check=True, capture_output=True, text=True, preexec_fn=pinned_to(cpu)
+        node_command(library, mode, config, *args),
+        check=True,
+        capture_output=True,
+        text=True,
+        preexec_fn=pinned_to(cpu),
     )
     return json.loads(result.stdout.strip().splitlines()[-1])
 
 
-def write_records(library: str, dataset: str, out: Path, cpu: int | None) -> Path:
+def write_records(library: str, dataset: str, out: Path, config: runs.Configuration, cpu: int | None) -> Path:
     raw, target = out / f"{library}.records.jsonl", out / f"{library}.records.zst"
     subprocess.run(
-        node_command(library, "records", "--dataset", dataset, "--out", str(raw)),
+        node_command(library, "records", config, "--dataset", dataset, "--out", str(raw)),
         check=True,
         preexec_fn=pinned_to(cpu),
     )
@@ -69,12 +73,21 @@ def write_records(library: str, dataset: str, out: Path, cpu: int | None) -> Pat
     return target
 
 
-def time_dataset(library: str, dataset: str, out: Path, cpu: int | None, repeats: int, warmup: int) -> Path:
-    runs = []
+def time_dataset(
+    library: str,
+    dataset: str,
+    out: Path,
+    cpu: int | None,
+    repeats: int,
+    warmup: int,
+    config: runs.Configuration,
+    meta: dict,
+) -> Path:
+    passes = []
     for repeat in range(repeats):
         extra = ["--latency"] if repeat == 0 else []
-        runs.append(run_json(library, "bench", cpu, "--dataset", dataset, "--warmup", str(warmup), *extra))
-    info = run_json(library, "info", None)
+        passes.append(run_json(library, "bench", config, cpu, "--dataset", dataset, "--warmup", str(warmup), *extra))
+    info = run_json(library, "info", config, None)
     sidecar = read_sidecar(Path(dataset))
     report = harness_report(
         mode="node",
@@ -87,28 +100,33 @@ def time_dataset(library: str, dataset: str, out: Path, cpu: int | None, repeats
             "warmup": warmup,
             "pinned_cpu": cpu,
             "timed": "decode only, one fresh process per repeat",
+            "tags": config.tags,
+            "checksum": config.checksum,
+            "harness_strips_tags": config.tags == runs.STRIPPED,
+            **({"tag_stripping": "before the timed passes"} if config.tags == runs.STRIPPED else {}),
         },
         memory={
-            "rss_before_mb": runs[0]["rss_before_mb"],
-            "peak_rss_after_parse_mb": max(r["peak_rss_after_parse_mb"] for r in runs),
+            "rss_before_mb": passes[0]["rss_before_mb"],
+            "peak_rss_after_parse_mb": max(r["peak_rss_after_parse_mb"] for r in passes),
         },
-        parse_runs=[r["parse"] for r in runs],
-        extract_runs=[r["extract"] for r in runs],
-        load_seconds=summarize([r["load_seconds"] for r in runs])["median"],
-        latency=runs[0]["latency"],
-        **{"import": {"runs": repeats, "seconds": summarize([r["import_seconds"] for r in runs])}},
+        parse_runs=[r["parse"] for r in passes],
+        extract_runs=[r["extract"] for r in passes],
+        load_seconds=summarize([r["load_seconds"] for r in passes])["median"],
+        latency=passes[0]["latency"],
+        **{"import": {"runs": repeats, "seconds": summarize([r["import_seconds"] for r in passes])}},
     )
-    target = out / f"{library}.perf.{sidecar['id']}.json"
+    name = runs.perf_name(library, sidecar["id"], None if runs.is_headline(meta, config) else config)
+    target = out / name
     target.write_text(json.dumps(report, indent=2) + "\n")
     return target
 
 
-def robustness(library: str, adversarial: str, out: Path, timeout: float) -> Path:
+def robustness(library: str, adversarial: str, out: Path, timeout: float, config: runs.Configuration) -> Path:
     prefix = Path(adversarial)
     cases, lines = read_cases(prefix), read_lines(prefix)
 
     def command_for(start: int) -> list[str]:
-        return node_command(library, "cases", "--dataset", adversarial, "--start", str(start))
+        return node_command(library, "cases", config, "--dataset", adversarial, "--start", str(start))
 
     report = score_cases(cases, supervise(command_for, len(cases), timeout), lines)
     target = out / f"{library}.robustness.json"
@@ -135,14 +153,25 @@ def main() -> None:
         help="Write the completeness counts to this file. It needs a records pass, also with --no-records.",
     )
     parser.add_argument("--accuracy", help="Accuracy result of the same run. It sets the message types out of scope.")
+    parser.add_argument("--tags", choices=runs.TAGS, help="Default: the headline of the library.")
+    parser.add_argument("--checksum", choices=runs.CHECKSUMS, default=runs.DEFAULT)
+    parser.add_argument("--libraries", type=Path, default=ROOT / "libraries")
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS)
     args = parser.parse_args()
+    meta = runs.load_libraries(args.libraries)[args.library]
+    config = runs.canonical(meta, runs.Configuration(args.tags or runs.headline(meta).tags, args.checksum))
+    try:
+        runs.check_supported(args.library, meta, config)
+    except ValueError as error:
+        parser.error(str(error))
+    if not runs.is_headline(meta, config) and (args.adversarial or args.completeness or not args.no_records):
+        parser.error("an extra configuration writes performance only: pass --no-records and no --adversarial")
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     written = []
     if not args.no_records or args.completeness:
-        records = write_records(args.library, args.dataset, out, args.cpu)
+        records = write_records(args.library, args.dataset, out, config, args.cpu)
         if args.completeness:
             report = run_report(
                 Path(args.dataset),
@@ -156,9 +185,9 @@ def main() -> None:
             records.unlink()
         else:
             written.append(records)
-    written.append(time_dataset(args.library, args.dataset, out, args.cpu, args.repeats, args.warmup))
+    written.append(time_dataset(args.library, args.dataset, out, args.cpu, args.repeats, args.warmup, config, meta))
     if args.adversarial:
-        written.append(robustness(args.library, args.adversarial, out, args.timeout))
+        written.append(robustness(args.library, args.adversarial, out, args.timeout, config))
     print(", ".join(str(path) for path in written), file=sys.stderr)
 
 
