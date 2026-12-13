@@ -25,6 +25,7 @@ The run matrix of a library comes from three keys of `libraries/<library>.toml`:
 
 from __future__ import annotations
 
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -73,8 +74,17 @@ class ResultName:
     configuration: Configuration | None = None
 
 
+def load_libraries(libraries_dir: Path) -> dict[str, dict]:
+    return {path.stem: tomllib.loads(path.read_text()) for path in sorted(libraries_dir.glob("*.toml"))}
+
+
 def tags_supported(meta: dict) -> bool:
     return bool(meta.get("tags_supported", False))
+
+
+def harness_strips_tags(meta: dict) -> bool:
+    """True when the library file says that the library does not read tag blocks."""
+    return "tags_supported" in meta and not meta["tags_supported"]
 
 
 def checksum_options(meta: dict) -> tuple[str, ...]:
@@ -119,6 +129,27 @@ def all_configurations(meta: dict) -> list[Configuration]:
 def effective_checksum(meta: dict, configuration: Configuration) -> str:
     """The checksum behavior of a run: `enforce` or `ignore`, with `default` resolved."""
     return default_checksum(meta) if configuration.checksum == DEFAULT else configuration.checksum
+
+
+def is_headline(meta: dict, configuration: Configuration) -> bool:
+    return configuration == headline(meta)
+
+
+def canonical(meta: dict, configuration: Configuration) -> Configuration:
+    """Name the behavior of the library default `default`. For a library that ignores the checksum by default,
+    `ignore` is the same run as `default`."""
+    if configuration.checksum == default_checksum(meta):
+        return Configuration(configuration.tags, DEFAULT)
+    return configuration
+
+
+def check_supported(library: str, meta: dict, configuration: Configuration) -> None:
+    """Raise ValueError when the run matrix of the library does not hold the configuration."""
+    if configuration not in all_configurations(meta):
+        known = ", ".join(c.suffix for c in all_configurations(meta))
+        raise ValueError(
+            f"{library} has no run with tags={configuration.tags}, checksum={configuration.checksum}. Known: {known}"
+        )
 
 
 def checksum_configurable(meta: dict) -> bool:

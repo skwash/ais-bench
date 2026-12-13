@@ -32,6 +32,14 @@ class ParseFailure:
 class Adapter(ABC):
     name: str
     package: str  # Distribution name, used to read the installed version.
+    # The checksum modes that the adapter can set. `default` is the library as it ships. A library with a
+    # checksum option lists `enforce` too (see `checksum_options` in libraries/<adapter>.toml).
+    checksum_modes: tuple[str, ...] = ("default",)
+
+    def __init__(self, checksum: str = "default") -> None:
+        if checksum not in self.checksum_modes:
+            raise ValueError(f"{self.name} cannot set checksum mode {checksum!r}. It supports {self.checksum_modes}.")
+        self.checksum = checksum
 
     def version(self) -> str:
         return metadata.version(self.package)

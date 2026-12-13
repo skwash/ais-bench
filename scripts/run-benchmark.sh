@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 # Run the whole benchmark and write the result files to results/<run-id>/.
 # One run covers the Python adapters, the native harnesses, and the Node libraries.
+#
+# Each library has one headline run (tags as-is when the library reads tag blocks, stripped when it does not, and the
+# checksum default). The headline run gives accuracy, robustness, completeness, and performance results. Every other
+# configuration of the run matrix (`ais-bench run-matrix --library <library>`, from the keys `tags_supported` and
+# `checksum_options` of libraries/<library>.toml) gives a performance file only:
+# `<library>.perf.<dataset>.<tags>-<checksum>.json`. See docs/design.md, "Run matrix".
 # Run it with Node 22 or newer on the PATH, after `make-env.sh`, `make-native.sh`, and `make-node.sh`.
 # Every output is rewritten on each run, so a repeated run with the same run id gives the same file set.
 #
@@ -27,10 +33,7 @@ shift || true
 ADAPTERS=("$@")
 [ ${#ADAPTERS[@]} -gt 0 ] || ADAPTERS=(pyais libais-py marlin-py)
 NATIVE_HARNESSES=(libais marlin)
-NODE_LIBRARIES=(
-  ais-nmea-decoder aisparser aisparser-checksum
-  ais-nmea-decoder-notags aisparser-notags aisparser-checksum-notags
-)
+NODE_LIBRARIES=(ais-nmea-decoder aisparser)
 ONLY="${ONLY:-}"
 [ -z "$ONLY" ] || [ "$ONLY" = node ] || { echo "run-benchmark: ONLY must be empty or node" >&2; exit 1; }
 OUT="results/${RUN}"
@@ -38,6 +41,8 @@ DATA=data
 mkdir -p "$OUT" "$DATA/records"
 
 ais() { uv run ais-bench "$@"; }
+# Print the extra configurations of a library as "<tags> <checksum>" lines.
+extra_runs() { ais run-matrix --library "$1"; }
 die() { echo "run-benchmark: $*" >&2; exit 1; }
 
 SYNTHETIC=datasets/synthetic-v1/synthetic-v1
@@ -89,6 +94,10 @@ for adapter in "${ADAPTERS[@]}"; do
   ais robustness --adapter "$adapter" --python "$python" --dataset "$ADVERSARIAL" --out "$OUT/${adapter}.robustness.json" > /dev/null
   for dataset in "${PERF_DATASETS[@]}"; do
     ais perf --adapter "$adapter" --python "$python" --dataset "$dataset" --repeats "$(repeats_for "$dataset")" --out "$OUT/${adapter}.perf.$(basename "$dataset").json" > /dev/null
+    while read -r tags checksum <&3; do
+      ais perf --adapter "$adapter" --python "$python" --dataset "$dataset" --repeats "$(repeats_for "$dataset")" \
+        --tags "$tags" --checksum "$checksum" --out "$OUT/${adapter}.perf.$(basename "$dataset").${tags}-${checksum}.json" > /dev/null
+    done 3< <(extra_runs "$adapter")
     if [ "$dataset" != "$SYNTHETIC" ]; then
       "$python" -m ais_bench.cli decode --adapter "$adapter" --dataset "$dataset" \
         --completeness "$OUT/${adapter}.completeness.$(basename "$dataset").json" --accuracy "$OUT/${adapter}.accuracy.json" > /dev/null
@@ -105,7 +114,12 @@ for harness in "${NATIVE_HARNESSES[@]}"; do
     [ "$name" = "synthetic-v1" ] || [ "$name" = "vernon-2016" ] || extra=(--no-records)
     [ "$name" = "synthetic-v1" ] || extra+=(--completeness "$OUT/${harness}.completeness.${name}.json" --accuracy "$OUT/${harness}.accuracy.json")
     uv run python scripts/run-native.py "$harness" "$dataset" "$work" --cpu 1 --repeats "$(repeats_for "$dataset")" "${extra[@]}"
-    mv "$work/${harness}.perf.json" "$OUT/${harness}.perf.${name}.json"
+    mv "$work/${harness}.perf.${name}.json" "$OUT/"
+    while read -r tags checksum <&3; do
+      uv run python scripts/run-native.py "$harness" "$dataset" "$work" --cpu 1 --repeats "$(repeats_for "$dataset")" \
+        --tags "$tags" --checksum "$checksum" --no-records
+      mv "$work/${harness}.perf.${name}.${tags}-${checksum}.json" "$OUT/"
+    done 3< <(extra_runs "$harness")
     # The accuracy result of the run must exist before the completeness pass of the next dataset.
     if [ "$name" = "synthetic-v1" ]; then
       ais score --dataset "$SYNTHETIC" --records "$work/${harness}.zst" --out "$OUT/${harness}.accuracy.json" > /dev/null
@@ -115,7 +129,7 @@ done
 
 fi
 
-# Node libraries, including the -notags variants.
+# Node libraries. Each library runs its headline configuration, then the extra performance configurations.
 for library in "${NODE_LIBRARIES[@]}"; do
   work="$DATA/records/node"
   uv run python scripts/run-node.py "$library" "$work" --dataset "$SYNTHETIC" --adversarial "$ADVERSARIAL" --cpu 1
@@ -129,6 +143,16 @@ for library in "${NODE_LIBRARIES[@]}"; do
       --completeness "$OUT/${library}.completeness.private-a.json" --accuracy "$OUT/${library}.accuracy.json"
     mv "$work/private-a/${library}.perf.private-a.json" "$OUT/"
   fi
+  while read -r tags checksum <&3; do
+    for dataset in "${PERF_DATASETS[@]}"; do
+      name="$(basename "$dataset")"
+      options=""
+      [ "$name" != "private-a" ] || options="$PRIVATE_NODE_OPTIONS"
+      NODE_OPTIONS="$options" uv run python scripts/run-node.py "$library" "$work/extra" --dataset "$dataset" --cpu 1 \
+        --repeats "$(repeats_for "$dataset")" --tags "$tags" --checksum "$checksum" --no-records
+      mv "$work/extra/${library}.perf.${name}.${tags}-${checksum}.json" "$OUT/"
+    done
+  done 3< <(extra_runs "$library")
 done
 
 # Release dates come from the package registries and need the network.
@@ -137,7 +161,7 @@ ais maintenance --libraries libraries --out "$OUT/maintenance.json"
 # Sample messages of each type with the output of each library, for the message type pages. It reads the records files.
 uv run python scripts/make-type-samples.py --out "$OUT/type-samples.json"
 
-ais validate-results --results "$OUT"
+ais validate-results --results "$OUT" --libraries libraries
 
 # Decoded message counts. Vernon has no golden file, so these counts show the differences between libraries.
 uv run python - "$OUT" <<'PY'
@@ -146,6 +170,6 @@ from pathlib import Path
 
 for path in sorted(Path(sys.argv[1]).glob("*.perf.*.json")):
     report = json.loads(path.read_text())
-    adapter, _, dataset = path.name[: -len(".json")].split(".")
-    print(f"{adapter:28} {dataset:14} decoded={report['parse']['messages']:>10,}")
+    adapter, _, dataset, *configuration = path.name[: -len(".json")].split(".")
+    print(f"{adapter:20} {dataset:14} {(configuration or ['headline'])[0]:18} decoded={report['parse']['messages']:>10,}")
 PY

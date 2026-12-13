@@ -22,8 +22,7 @@ ROOT = Path(__file__).parent.parent
 PROFILE = ROOT / "profiles" / "realistic-v1.toml"
 HARNESS = ROOT / "harnesses/node/harness.mjs"
 ADVERSARIAL = ROOT / "datasets/adversarial-v1/adversarial-v1"
-LIBRARIES = ("ais-nmea-decoder", "aisparser", "aisparser-checksum")
-NOTAGS = ("ais-nmea-decoder-notags", "aisparser-notags", "aisparser-checksum-notags")
+LIBRARIES = ("ais-nmea-decoder", "aisparser")
 BODY = "!AIVDM,1,1,,B,15MqhT0026:Otl8EoR4<H?vL0<1h,0*18"
 NODE = os.environ.get("NODE") or shutil.which("node")
 needs_node = pytest.mark.skipif(
@@ -44,7 +43,7 @@ def dataset(tmp_path_factory):
 
 
 @needs_node
-@pytest.mark.parametrize("library", LIBRARIES + NOTAGS)
+@pytest.mark.parametrize("library", LIBRARIES)
 def test_records_are_scored_by_the_standard_scorer(library, dataset, tmp_path):
     records_path = tmp_path / "records.jsonl"
     run_harness(library, "records", "--dataset", str(dataset), "--out", str(records_path))
@@ -68,19 +67,30 @@ def read_records_file(path: Path):
 
 
 @needs_node
-def test_checksum_run_rejects_a_bad_checksum_and_default_run_accepts_it():
+def test_checksum_enforce_rejects_a_bad_checksum_and_default_accepts_it():
     line = "!AIVDM,1,1,,B,15MqhT0026:Otl8EoR4<H?vL0<1h,0*2D"
-    for library, expected in (("aisparser", True), ("aisparser-checksum", False)):
+    for mode, expected in (("default", True), ("ignore", True), ("enforce", False)):
         script = (
             "import('./adapters/aisparser.mjs').then(async (m) => {"
-            f"const d = m.create(m.variants['{library}']);"
+            f"const d = m.create(m.resolveOptions('{mode}'));"
             f"const r = d.parse({json.dumps(line)});"
             "console.log(d.outcome(r) === 0);})"
         )
         result = subprocess.run(
             [NODE, "-e", script], cwd=ROOT / "harnesses/node", check=True, capture_output=True, text=True
         )
-        assert (result.stdout.strip() == "true") is expected, library
+        assert (result.stdout.strip() == "true") is expected, mode
+
+
+@needs_node
+def test_a_library_without_a_checksum_option_rejects_the_mode():
+    script = (
+        "import('./adapters/ais-nmea-decoder.mjs').then((m) => {"
+        "let message = '';"
+        "try { m.resolveOptions('enforce'); } catch (error) { message = error.message; }"
+        "console.log(JSON.stringify(message));});"
+    )
+    assert "no checksum option" in run_node(script)
 
 
 TAG_BLOCK = "\\s:a,c:1*7F\\"
@@ -103,20 +113,21 @@ def test_strip_tag_block_follows_the_native_rule():
 
 
 @needs_node
-@pytest.mark.parametrize("library", NOTAGS)
-def test_notags_runs_decode_a_line_with_a_tag_block(library):
-    base = library.removesuffix("-notags")
-    module = "aisparser" if base.startswith("aisparser") else "ais-nmea-decoder"
-    script = (
-        f"import('./adapters/{module}.mjs').then((m) => {{"
-        f"const line = {json.dumps(TAG_BLOCK + BODY)};"
-        f"const plain = m.create(m.variants['{base}']);"
-        f"const stripped = m.create(m.variants['{library}']);"
-        "console.log(JSON.stringify([plain.outcome(plain.parse(line)), stripped.outcome(stripped.parse(line))]));});"
-    )
-    as_is, stripped = run_node(script)
-    assert as_is == 3  # ERROR: the library does not read tag blocks
-    assert stripped == 0  # MESSAGE
+@pytest.mark.parametrize("library", LIBRARIES)
+def test_stripped_tags_decode_more_lines_than_as_is(library, dataset, tmp_path):
+    counts = {}
+    for tags in ("as-is", "stripped"):
+        records_path = tmp_path / f"{tags}.jsonl"
+        run_harness(library, "records", "--tags", tags, "--dataset", str(dataset), "--out", str(records_path))
+        counts[tags] = sum("error" not in record for record in read_records_file(records_path))
+    assert counts["stripped"] > counts["as-is"] > 0
+
+
+@needs_node
+def test_the_harness_rejects_unknown_options(dataset):
+    for option in (("--tags", "plain"), ("--checksum", "strict")):
+        command = [NODE, "--expose-gc", str(HARNESS), "aisparser", "info", *option]
+        assert subprocess.run(command, capture_output=True).returncode != 0
 
 
 @needs_node
@@ -135,6 +146,15 @@ def test_bench_mode_reports_one_pass_of_each_kind(dataset):
     assert result["parse"]["messages"] == result["extract"]["messages"] > 0
     assert result["parse"]["wall_s"] > 0
     assert result["latency"]["p50_us"] <= result["latency"]["p99_us"] <= result["latency"]["max_us"]
+
+
+@needs_node
+def test_bench_mode_times_a_stripped_run(dataset):
+    result = json.loads(
+        run_harness("aisparser", "bench", "--tags", "stripped", "--dataset", str(dataset), "--warmup", "0")
+    )
+    plain = json.loads(run_harness("aisparser", "bench", "--dataset", str(dataset), "--warmup", "0"))
+    assert result["parse"]["messages"] > plain["parse"]["messages"]
 
 
 @needs_node
@@ -185,3 +205,25 @@ def test_run_node_completeness_writes_counts_and_removes_records(dataset, tmp_pa
     assert report["dataset"] == "t"
     assert not list(out.glob("*.records.*"))
     assert (out / "aisparser.perf.t.json").exists()
+
+
+@needs_node
+def test_run_node_writes_an_extra_configuration_as_a_named_perf_file(dataset, tmp_path):
+    out = tmp_path / "out"
+    command = [
+        sys.executable, str(ROOT / "scripts/run-node.py"), "aisparser", str(out),
+        "--dataset", str(dataset), "--repeats", "1", "--warmup", "0", "--no-records", "--checksum", "enforce",
+    ]  # fmt: skip
+    env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
+    subprocess.run(command, check=True, capture_output=True, env=env)
+    report = json.loads((out / "aisparser.perf.t.stripped-enforce.json").read_text())
+    assert report["config"]["tags"] == "stripped" and report["config"]["checksum"] == "enforce"
+    assert report["config"]["harness_strips_tags"] is True
+    assert not (out / "aisparser.perf.t.json").exists()
+    refused = subprocess.run([*command[:-2], "--checksum", "ignore"], capture_output=True, env=env)
+    assert refused.returncode == 0  # `ignore` is the library default, so it is the headline run
+    assert (out / "aisparser.perf.t.json").exists()
+    records = subprocess.run(
+        [*command[:-1], "enforce", "--adversarial", str(ADVERSARIAL)], capture_output=True, env=env
+    )
+    assert records.returncode != 0

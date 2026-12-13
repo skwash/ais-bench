@@ -8,8 +8,11 @@
 //                                          extract pass. Print one JSON object.
 //   cases   --dataset PREFIX --start N     Decode adversarial cases from case N, one JSON line per case.
 //
-// <library> is a run name: ais-nmea-decoder, aisparser, aisparser-checksum, or one of these with a `-notags`
-// suffix (the harness removes the tag block from each line first).
+// <library> is ais-nmea-decoder or aisparser. Every mode takes the input options:
+//   --tags as-is|stripped                  `stripped` removes the tag block from each line once, before any
+//                                          timer starts (default as-is).
+//   --checksum default|enforce|ignore      The checksum mode that the adapter sets (default `default`). An adapter
+//                                          rejects a mode that the library cannot set.
 import { createHash } from "node:crypto";
 import { closeSync, openSync, readFileSync, writeSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -18,22 +21,18 @@ import { fileURLToPath } from "node:url";
 import { readJsonLines, readLines } from "./lib/dataset.mjs";
 import { MESSAGE } from "./lib/outcome.mjs";
 import { parseRecord, toAsciiJson } from "./lib/records.mjs";
+import { stripTagBlock } from "./lib/tagblock.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ADAPTERS = {
-  "ais-nmea-decoder": "ais-nmea-decoder",
-  "ais-nmea-decoder-notags": "ais-nmea-decoder",
-  aisparser: "aisparser",
-  "aisparser-checksum": "aisparser",
-  "aisparser-notags": "aisparser",
-  "aisparser-checksum-notags": "aisparser",
-};
+const ADAPTERS = { "ais-nmea-decoder": "ais-nmea-decoder", aisparser: "aisparser" };
+const TAG_MODES = ["as-is", "stripped"];
+const CHECKSUM_MODES = ["default", "enforce", "ignore"];
 const RECORD_BATCH = 50000; // A dataset can hold more records than one JavaScript string can.
 const SINK = { total: 0 }; // Keeps the extract work alive for the optimizer.
 
 function parseArguments(argv) {
   const [library, mode, ...rest] = argv;
-  const options = { library, mode, warmup: 2, latency: false };
+  const options = { library, mode, warmup: 2, latency: false, tags: "as-is", checksum: "default" };
   for (let index = 0; index < rest.length; index++) {
     const key = rest[index];
     if (key === "--latency") options.latency = true;
@@ -41,9 +40,13 @@ function parseArguments(argv) {
     else if (key === "--out") options.out = rest[++index];
     else if (key === "--start") options.start = Number(rest[++index]);
     else if (key === "--warmup") options.warmup = Number(rest[++index]);
+    else if (key === "--tags") options.tags = rest[++index];
+    else if (key === "--checksum") options.checksum = rest[++index];
     else throw new Error(`unknown argument ${key}`);
   }
   if (!ADAPTERS[library]) throw new Error(`unknown library ${library}`);
+  if (!TAG_MODES.includes(options.tags)) throw new Error(`unknown --tags ${options.tags}`);
+  if (!CHECKSUM_MODES.includes(options.checksum)) throw new Error(`unknown --checksum ${options.checksum}`);
   return options;
 }
 
@@ -219,9 +222,10 @@ async function main() {
   const importStart = process.hrtime.bigint();
   const adapter = await import(`./adapters/${packageName}.mjs`);
   const importSeconds = seconds(importStart);
-  const variant = adapter.variants[options.library];
+  const variant = adapter.resolveOptions(options.checksum);
   const loadStart = process.hrtime.bigint();
-  const lines = readLines(options.dataset);
+  const loaded = readLines(options.dataset);
+  const lines = options.tags === "stripped" ? loaded.map(stripTagBlock) : loaded;
   const loadSeconds = seconds(loadStart);
   if (options.mode === "records") {
     writeRecords(adapter, variant, packageName, lines, options.out);

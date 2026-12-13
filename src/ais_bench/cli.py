@@ -9,6 +9,7 @@ from pathlib import Path
 
 import zstandard
 
+from ais_bench import runs
 from ais_bench.dataset_io import read_cases, read_golden, read_lines, read_records, read_sidecar, read_timed_lines
 from ais_bench.decode import decode_child, decode_supervised
 from ais_bench.describe import describe
@@ -167,11 +168,27 @@ def _maintenance(args: argparse.Namespace) -> None:
 
 def _validate_results(args: argparse.Namespace) -> None:
     problems = validate_results(Path(args.results))
+    if args.libraries:
+        results = Path(args.results)
+        libraries = runs.load_libraries(Path(args.libraries))
+        present = runs.resolve(results)
+        datasets = sorted({d for by_dataset in present.values() for d in by_dataset})
+        scoped = {name: meta for name, meta in libraries.items() if name in present}
+        problems += [
+            f"missing {name}: the run matrix expects it" for name in runs.missing_extras(results, scoped, datasets)
+        ]
     for problem in problems:
         print(problem)
     if problems:
         raise SystemExit(1)
     print("ok")
+
+
+def _run_matrix(args: argparse.Namespace) -> None:
+    meta = runs.load_libraries(Path(args.libraries))[args.library]
+    configurations = runs.all_configurations(meta) if args.all else runs.extra_configurations(meta)
+    for configuration in configurations:
+        print(configuration.tags, configuration.checksum)
 
 
 def _verify(args: argparse.Namespace) -> None:
@@ -206,8 +223,23 @@ def _perf(args: argparse.Namespace) -> None:
     allowed = sorted(os.sched_getaffinity(0))
     cores = [int(c) for c in args.cores.split(",")] if args.cores else allowed[1:] or allowed
     types = [int(t) for t in args.types.split(",")] if args.types else []
+    meta = runs.load_libraries(Path(args.libraries)).get(args.adapter, {})
+    config = runs.canonical(meta, runs.Configuration(args.tags or runs.headline(meta).tags, args.checksum))
+    try:
+        runs.check_supported(args.adapter, meta, config)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
     report = run_perf(
-        args.adapter, args.python, Path(args.dataset), args.repeats, args.warmup, types, cores, args.scaling
+        args.adapter,
+        args.python,
+        Path(args.dataset),
+        args.repeats,
+        args.warmup,
+        types,
+        cores,
+        args.scaling,
+        config.tags,
+        config.checksum,
     )
     if args.out:
         Path(args.out).write_text(json.dumps(report, indent=2) + "\n")
@@ -224,7 +256,10 @@ def _perf_child(args: argparse.Namespace) -> None:
         perf.child_scaling_worker(args.adapter, Path(args.dataset))
     else:
         types = [int(t) for t in args.types.split(",")] if args.types else []
-        print(json.dumps(perf.child_measure(args.adapter, Path(args.dataset), args.repeats, args.warmup, types)))
+        measured = perf.child_measure(
+            args.adapter, Path(args.dataset), args.repeats, args.warmup, types, args.tags, args.checksum
+        )
+        print(json.dumps(measured))
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -299,7 +334,18 @@ def main(argv: list[str] | None = None) -> None:
     mnt.set_defaults(handler=_maintenance)
     vre = commands.add_parser("validate-results", help="Check the result files of one run.")
     vre.add_argument("--results", required=True)
+    vre.add_argument(
+        "--libraries", help="Library folder. Also report extra performance files that the run matrix expects."
+    )
     vre.set_defaults(handler=_validate_results)
+    mtx = commands.add_parser(
+        "run-matrix",
+        help="Print the configurations of a library as `<tags> <checksum>` lines (extras only by default).",
+    )
+    mtx.add_argument("--library", required=True)
+    mtx.add_argument("--libraries", default="libraries")
+    mtx.add_argument("--all", action="store_true", help="Include the headline configuration, first.")
+    mtx.set_defaults(handler=_run_matrix)
     ver = commands.add_parser("verify", help="Check a dataset against its sidecar and an expected checksum.")
     ver.add_argument("--dataset", required=True)
     ver.add_argument("--expected-sha256")
@@ -313,6 +359,9 @@ def main(argv: list[str] | None = None) -> None:
     prf.add_argument("--types", help="Comma-separated message types to measure on their own.")
     prf.add_argument("--cores", help="Comma-separated CPUs to use. The first one runs the single-process test.")
     prf.add_argument("--scaling", action="store_true", help="Also measure throughput with several processes.")
+    prf.add_argument("--tags", choices=runs.TAGS, help="Default: the headline of the library.")
+    prf.add_argument("--checksum", choices=runs.CHECKSUMS, default=runs.DEFAULT)
+    prf.add_argument("--libraries", default="libraries", help="Folder with the library files (the run matrix).")
     prf.add_argument("--out")
     prf.set_defaults(handler=_perf)
     dch = commands.add_parser("decode-child", help="Internal: decode lines and write records.")
@@ -328,6 +377,8 @@ def main(argv: list[str] | None = None) -> None:
     chd.add_argument("--repeats", type=int, default=5)
     chd.add_argument("--warmup", type=int, default=1)
     chd.add_argument("--types")
+    chd.add_argument("--tags", choices=runs.TAGS, default=runs.AS_IS)
+    chd.add_argument("--checksum", choices=runs.CHECKSUMS, default=runs.DEFAULT)
     chd.add_argument("--pin", type=int)
     chd.add_argument("--import-only", action="store_true")
     chd.add_argument("--worker", action="store_true")

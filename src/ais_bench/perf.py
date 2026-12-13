@@ -31,6 +31,7 @@ from ais_bench import __version__
 from ais_bench.adapters import load_adapter
 from ais_bench.dataset_io import read_lines, read_sidecar
 from ais_bench.describe import message_types_by_line
+from ais_bench.tagblock import strip_tag_blocks
 
 SCHEMA_VERSION = 1
 IMPORT_RUNS = 5
@@ -110,11 +111,21 @@ def child_import_only(adapter_name: str) -> dict:
     return {"import_seconds": time.perf_counter() - began, "version": adapter.version()}
 
 
-def child_measure(adapter_name: str, prefix: Path, repeats: int, warmup: int, types: list[int]) -> dict:
+def child_measure(
+    adapter_name: str,
+    prefix: Path,
+    repeats: int,
+    warmup: int,
+    types: list[int],
+    tags: str = "as-is",
+    checksum: str = "default",
+) -> dict:
     began = time.perf_counter()
-    adapter = load_adapter(adapter_name)
+    adapter = load_adapter(adapter_name, checksum)
     import_seconds = time.perf_counter() - began
     lines = read_lines(prefix)
+    if tags == "stripped":
+        lines = strip_tag_blocks(lines)
     gc.collect()
     rss_before = _rss_mb()
     parse = _repeat(adapter.parse_bulk, lines, repeats, warmup)
@@ -347,7 +358,13 @@ def run_perf(
     types: list[int],
     cores: list[int],
     scaling: bool,
+    tags: str = "as-is",
+    checksum: str = "default",
 ) -> dict:
+    """Measure one adapter. `tags` and `checksum` are the input dimensions of the run (see `ais_bench/runs.py`).
+
+    A stripped run removes the tag blocks once, before any timer starts.
+    """
     sidecar = read_sidecar(prefix)
     measure_core = cores[0]
     child_args = [
@@ -362,6 +379,10 @@ def run_perf(
         str(warmup),
         "--pin",
         str(measure_core),
+        "--tags",
+        tags,
+        "--checksum",
+        checksum,
     ]
     if types:
         child_args += ["--types", ",".join(map(str, types))]
@@ -380,6 +401,10 @@ def run_perf(
             "warmup": warmup,
             "pinned_cpu": measure_core,
             "python": platform.python_version(),
+            "tags": tags,
+            "checksum": checksum,
+            "harness_strips_tags": tags == "stripped",
+            **({"tag_stripping": "before the timed passes"} if tags == "stripped" else {}),
         },
         "import": measure_imports(python, adapter),
         "memory": {
