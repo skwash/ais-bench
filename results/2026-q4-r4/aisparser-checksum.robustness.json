@@ -1,0 +1,463 @@
+{
+  "mutations": {
+    "bad_checksum": {
+      "cases": 100,
+      "expect": "reject",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "missing_checksum": {
+      "cases": 100,
+      "expect": "either",
+      "outcomes": {
+        "ok": 96,
+        "unsupported": 4
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "lowercase_checksum": {
+      "cases": 100,
+      "expect": "either",
+      "outcomes": {
+        "ok": 96,
+        "unsupported": 4
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "truncated_sentence": {
+      "cases": 100,
+      "expect": "reject",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "truncated_then_valid": {
+      "cases": 100,
+      "expect": "recover",
+      "outcomes": {
+        "ok": 95,
+        "unsupported": 5
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "trailing_garbage": {
+      "cases": 100,
+      "expect": "either",
+      "outcomes": {
+        "ok": 93,
+        "unsupported": 7
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "leading_garbage": {
+      "cases": 100,
+      "expect": "either",
+      "outcomes": {
+        "ok": 97,
+        "unsupported": 3
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "tag_block_bad_checksum": {
+      "cases": 100,
+      "expect": "either",
+      "outcomes": {
+        "ok": 94,
+        "unsupported": 6
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "truncated_payload": {
+      "cases": 100,
+      "expect": "reject",
+      "outcomes": {
+        "ok": 86,
+        "false_accept": 14
+      },
+      "examples": [
+        {
+          "case": 805,
+          "outcome": "false_accept",
+          "lines": [
+            "!AIVDM,1,1,,B,16KRrfOp00:0IBdDSVHsNlJ00,0*67"
+          ],
+          "detail": [
+            {
+              "message_type": 1
+            }
+          ]
+        },
+        {
+          "case": 809,
+          "outcome": "false_accept",
+          "lines": [
+            "!AIVDM,1,1,,A,352F;4Pogw0n:VJR8P6tTBv01,0*15"
+          ],
+          "detail": [
+            {
+              "message_type": 3
+            }
+          ]
+        },
+        {
+          "case": 810,
+          "outcome": "false_accept",
+          "lines": [
+            "!AIVDM,1,1,,B,13Ka4Rh00gGBmTrFHwqGmCF00,0*0D"
+          ],
+          "detail": [
+            {
+              "message_type": 1
+            }
+          ]
+        }
+      ],
+      "max_seconds": 0.0
+    },
+    "extended_payload": {
+      "cases": 100,
+      "expect": "either",
+      "outcomes": {
+        "ok": 98,
+        "unsupported": 2
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "invalid_fill_bits": {
+      "cases": 100,
+      "expect": "reject",
+      "outcomes": {
+        "ok": 39,
+        "false_accept": 61
+      },
+      "examples": [
+        {
+          "case": 1001,
+          "outcome": "false_accept",
+          "lines": [
+            "!AIVDM,1,1,,A,13AVv>001bro5HRFMewhUrb00lhI,7*64"
+          ],
+          "detail": [
+            {
+              "message_type": 1
+            }
+          ]
+        },
+        {
+          "case": 1002,
+          "outcome": "false_accept",
+          "lines": [
+            "!AIVDM,1,1,,B,13a>Ceh011qKUb0?Ls1dbBf03d34,9*41"
+          ],
+          "detail": [
+            {
+              "message_type": 1
+            }
+          ]
+        },
+        {
+          "case": 1003,
+          "outcome": "false_accept",
+          "lines": [
+            "!AIVDM,1,1,,B,16Ko2w@00urT1DHHVeNFMm@014o3,6*11"
+          ],
+          "detail": [
+            {
+              "message_type": 1
+            }
+          ]
+        }
+      ],
+      "max_seconds": 0.0
+    },
+    "invalid_armor_char": {
+      "cases": 100,
+      "expect": "reject",
+      "outcomes": {
+        "ok": 82,
+        "false_accept": 18
+      },
+      "examples": [
+        {
+          "case": 1104,
+          "outcome": "false_accept",
+          "lines": [
+            "!AIVDM,1,1,,B,17PDE0@\\1TqGvqB@ToNRuqB01E:9,0*2E"
+          ],
+          "detail": [
+            {
+              "message_type": 1
+            }
+          ]
+        },
+        {
+          "case": 1107,
+          "outcome": "false_accept",
+          "lines": [
+            "!AIVDM,1,1,,A,13aIu2w000oGeM>IjF8FkP200]I2,0*06"
+          ],
+          "detail": [
+            {
+              "message_type": 1
+            }
+          ]
+        },
+        {
+          "case": 1108,
+          "outcome": "false_accept",
+          "lines": [
+            "!AIVDM,1,1,,B,D03PX4A9hU`k>MRDP0,4*11"
+          ],
+          "detail": [
+            {
+              "message_type": 20,
+              "unsupported": true
+            }
+          ]
+        }
+      ],
+      "max_seconds": 0.0
+    },
+    "empty_payload": {
+      "cases": 100,
+      "expect": "reject",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "orphan_first_fragment": {
+      "cases": 100,
+      "expect": "reject",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "orphan_last_fragment": {
+      "cases": 100,
+      "expect": "reject",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "out_of_order_fragments": {
+      "cases": 100,
+      "expect": "either",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "duplicate_fragment": {
+      "cases": 100,
+      "expect": "either",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "mismatched_sequence_id": {
+      "cases": 100,
+      "expect": "reject",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "mismatched_total": {
+      "cases": 100,
+      "expect": "reject",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "inconsistent_channel": {
+      "cases": 100,
+      "expect": "either",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "noise_lines": {
+      "cases": 100,
+      "expect": "recover",
+      "outcomes": {
+        "ok": 96,
+        "unsupported": 4
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "non_ascii_bytes": {
+      "cases": 100,
+      "expect": "reject",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "nul_bytes": {
+      "cases": 100,
+      "expect": "reject",
+      "outcomes": {
+        "ok": 82,
+        "false_accept": 18
+      },
+      "examples": [
+        {
+          "case": 2201,
+          "outcome": "false_accept",
+          "lines": [
+            "!AIVDM,1,1,,A,15M<`>P1AaoG;`>L;4VW?2<0\u00007h:,0*27"
+          ],
+          "detail": [
+            {
+              "message_type": 1
+            }
+          ]
+        },
+        {
+          "case": 2216,
+          "outcome": "false_accept",
+          "lines": [
+            "!AIVDM,1,1,,A,402<HMAv`@P00:2e0nDw7WQ03\u0000=D,0*25"
+          ],
+          "detail": [
+            {
+              "message_type": 4
+            }
+          ]
+        },
+        {
+          "case": 2217,
+          "outcome": "false_accept",
+          "lines": [
+            "!AIVDM,1,1,,A,BoPFaDf4B5kJmgUBo1p5qIP43\u0000AP,0*44"
+          ],
+          "detail": [
+            {
+              "message_type": 18
+            }
+          ]
+        }
+      ],
+      "max_seconds": 0.0
+    },
+    "oversized_line_then_valid": {
+      "cases": 100,
+      "expect": "recover",
+      "outcomes": {
+        "ok": 96,
+        "unsupported": 4
+      },
+      "examples": [],
+      "max_seconds": 0.001
+    },
+    "other_talker": {
+      "cases": 100,
+      "expect": "recover",
+      "outcomes": {
+        "lost": 63,
+        "unsupported": 3,
+        "ok": 34
+      },
+      "examples": [
+        {
+          "case": 2400,
+          "outcome": "lost",
+          "lines": [
+            "!ASVDM,1,1,,B,13KJ;Lh02fawE=TBt@3f43N039f?,0*74"
+          ],
+          "detail": [
+            {
+              "error": "Error: Invalid checksum in message: [!ASVDM,1,1,,B,13KJ;Lh02fawE=TBt@3f43N039f?,0*74]"
+            }
+          ]
+        },
+        {
+          "case": 2401,
+          "outcome": "lost",
+          "lines": [
+            "!SAVDO,1,1,,B,18Ibqmh0180JqJ0LrOv6mCl00>cb,0*6F"
+          ],
+          "detail": [
+            {
+              "error": "Error: Invalid checksum in message: [!SAVDO,1,1,,B,18Ibqmh0180JqJ0LrOv6mCl00>cb,0*6F]"
+            }
+          ]
+        },
+        {
+          "case": 2402,
+          "outcome": "lost",
+          "lines": [
+            "!ADVDM,1,1,,B,15391Th02:o3bG4LBfuf42h0RlQ:,0*2E"
+          ],
+          "detail": [
+            {
+              "error": "Error: Invalid checksum in message: [!ADVDM,1,1,,B,15391Th02:o3bG4LBfuf42h0RlQ:,0*2E]"
+            }
+          ]
+        }
+      ],
+      "max_seconds": 0.0
+    },
+    "out_of_range_values": {
+      "cases": 100,
+      "expect": "either",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "fuzz_payload": {
+      "cases": 100,
+      "expect": "either",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    },
+    "fuzz_bytes": {
+      "cases": 100,
+      "expect": "either",
+      "outcomes": {
+        "ok": 100
+      },
+      "examples": [],
+      "max_seconds": 0.0
+    }
+  },
+  "totals": {
+    "ok": 2584,
+    "unsupported": 42,
+    "false_accept": 111,
+    "lost": 63
+  }
+}

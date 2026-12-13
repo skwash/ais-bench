@@ -1,0 +1,1792 @@
+{
+  "types": {
+    "1": {
+      "golden": 100160,
+      "decoded": 100160,
+      "unsupported": 0,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "repeat": {
+          "absent": 100160
+        },
+        "mmsi": {
+          "correct": 100160
+        },
+        "nav_status": {
+          "correct": 100160
+        },
+        "sog": {
+          "correct": 100160
+        },
+        "position_accuracy": {
+          "correct": 100160
+        },
+        "lon": {
+          "correct": 100160
+        },
+        "lat": {
+          "correct": 100160
+        },
+        "cog": {
+          "correct": 100160
+        },
+        "true_heading": {
+          "correct": 100160
+        },
+        "timestamp": {
+          "correct": 100160
+        },
+        "maneuver": {
+          "correct": 100160
+        },
+        "raim": {
+          "correct": 100160
+        },
+        "radio": {
+          "correct": 100160
+        }
+      },
+      "examples": {},
+      "error_examples": {}
+    },
+    "2": {
+      "golden": 5085,
+      "decoded": 5085,
+      "unsupported": 0,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "repeat": {
+          "absent": 5085
+        },
+        "mmsi": {
+          "correct": 5085
+        },
+        "nav_status": {
+          "correct": 5085
+        },
+        "sog": {
+          "correct": 5085
+        },
+        "position_accuracy": {
+          "correct": 5085
+        },
+        "lon": {
+          "correct": 5085
+        },
+        "lat": {
+          "correct": 5085
+        },
+        "cog": {
+          "correct": 5085
+        },
+        "true_heading": {
+          "correct": 5085
+        },
+        "timestamp": {
+          "correct": 5085
+        },
+        "maneuver": {
+          "correct": 5085
+        },
+        "raim": {
+          "correct": 5085
+        },
+        "radio": {
+          "correct": 5085
+        }
+      },
+      "examples": {},
+      "error_examples": {}
+    },
+    "3": {
+      "golden": 3282,
+      "decoded": 3282,
+      "unsupported": 0,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "repeat": {
+          "absent": 3282
+        },
+        "mmsi": {
+          "correct": 3282
+        },
+        "nav_status": {
+          "correct": 3282
+        },
+        "sog": {
+          "correct": 3282
+        },
+        "position_accuracy": {
+          "correct": 3282
+        },
+        "lon": {
+          "correct": 3282
+        },
+        "lat": {
+          "correct": 3282
+        },
+        "cog": {
+          "correct": 3282
+        },
+        "true_heading": {
+          "correct": 3282
+        },
+        "timestamp": {
+          "correct": 3282
+        },
+        "maneuver": {
+          "correct": 3282
+        },
+        "raim": {
+          "correct": 3282
+        },
+        "radio": {
+          "correct": 3282
+        }
+      },
+      "examples": {},
+      "error_examples": {}
+    },
+    "4": {
+      "golden": 6763,
+      "decoded": 0,
+      "unsupported": 6763,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {}
+    },
+    "5": {
+      "golden": 13382,
+      "decoded": 13382,
+      "unsupported": 0,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "repeat": {
+          "absent": 13382
+        },
+        "mmsi": {
+          "correct": 13382
+        },
+        "ais_version": {
+          "correct": 13382
+        },
+        "imo": {
+          "correct": 13382
+        },
+        "callsign": {
+          "correct": 13382
+        },
+        "name": {
+          "correct": 13382
+        },
+        "ship_type": {
+          "correct": 13382
+        },
+        "dim_bow": {
+          "correct": 13382
+        },
+        "dim_stern": {
+          "correct": 13382
+        },
+        "dim_port": {
+          "correct": 13382
+        },
+        "dim_starboard": {
+          "correct": 13382
+        },
+        "epfd": {
+          "correct": 13382
+        },
+        "eta_month": {
+          "correct": 13382
+        },
+        "eta_day": {
+          "correct": 13382
+        },
+        "eta_hour": {
+          "correct": 13382
+        },
+        "eta_minute": {
+          "correct": 13382
+        },
+        "draught": {
+          "correct": 13382
+        },
+        "destination": {
+          "correct": 13382
+        },
+        "dte": {
+          "correct": 13382
+        }
+      },
+      "examples": {},
+      "error_examples": {}
+    },
+    "6": {
+      "golden": 1326,
+      "decoded": 0,
+      "unsupported": 1326,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {}
+    },
+    "7": {
+      "golden": 1378,
+      "decoded": 0,
+      "unsupported": 1378,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {}
+    },
+    "8": {
+      "golden": 2748,
+      "decoded": 0,
+      "unsupported": 2748,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {}
+    },
+    "9": {
+      "golden": 681,
+      "decoded": 681,
+      "unsupported": 0,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "repeat": {
+          "absent": 681
+        },
+        "mmsi": {
+          "correct": 681
+        },
+        "altitude": {
+          "correct": 681
+        },
+        "sog": {
+          "correct": 681
+        },
+        "position_accuracy": {
+          "correct": 681
+        },
+        "lon": {
+          "correct": 681
+        },
+        "lat": {
+          "correct": 681
+        },
+        "cog": {
+          "correct": 681
+        },
+        "timestamp": {
+          "correct": 681
+        },
+        "altitude_sensor": {
+          "correct": 681
+        },
+        "dte": {
+          "correct": 681
+        },
+        "assigned": {
+          "correct": 681
+        },
+        "raim": {
+          "correct": 681
+        },
+        "radio": {
+          "correct": 681
+        }
+      },
+      "examples": {},
+      "error_examples": {}
+    },
+    "10": {
+      "golden": 161,
+      "decoded": 0,
+      "unsupported": 161,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {}
+    },
+    "11": {
+      "golden": 159,
+      "decoded": 0,
+      "unsupported": 159,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {}
+    },
+    "12": {
+      "golden": 317,
+      "decoded": 0,
+      "unsupported": 317,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {}
+    },
+    "13": {
+      "golden": 180,
+      "decoded": 0,
+      "unsupported": 180,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {}
+    },
+    "14": {
+      "golden": 354,
+      "decoded": 0,
+      "unsupported": 354,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {}
+    },
+    "15": {
+      "golden": 652,
+      "decoded": 0,
+      "unsupported": 652,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {}
+    },
+    "16": {
+      "golden": 75,
+      "decoded": 0,
+      "unsupported": 75,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {}
+    },
+    "17": {
+      "golden": 307,
+      "decoded": 0,
+      "unsupported": 307,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {}
+    },
+    "18": {
+      "golden": 39993,
+      "decoded": 39993,
+      "unsupported": 0,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "repeat": {
+          "absent": 39993
+        },
+        "mmsi": {
+          "correct": 39993
+        },
+        "reserved_regional": {
+          "absent": 39993
+        },
+        "sog": {
+          "correct": 39993
+        },
+        "position_accuracy": {
+          "correct": 39993
+        },
+        "lon": {
+          "correct": 39993
+        },
+        "lat": {
+          "correct": 39993
+        },
+        "cog": {
+          "correct": 39993
+        },
+        "true_heading": {
+          "correct": 39993
+        },
+        "timestamp": {
+          "correct": 39993
+        },
+        "cs_unit": {
+          "correct": 39993
+        },
+        "display": {
+          "correct": 39993
+        },
+        "dsc": {
+          "correct": 39993
+        },
+        "band": {
+          "correct": 39993
+        },
+        "msg22": {
+          "correct": 39993
+        },
+        "assigned": {
+          "correct": 39993
+        },
+        "raim": {
+          "correct": 39993
+        },
+        "radio": {
+          "correct": 39993
+        }
+      },
+      "examples": {},
+      "error_examples": {}
+    },
+    "19": {
+      "golden": 2727,
+      "decoded": 2727,
+      "unsupported": 0,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "repeat": {
+          "absent": 2727
+        },
+        "mmsi": {
+          "correct": 2727
+        },
+        "reserved_regional": {
+          "absent": 2727
+        },
+        "sog": {
+          "correct": 2727
+        },
+        "position_accuracy": {
+          "correct": 2727
+        },
+        "lon": {
+          "correct": 2727
+        },
+        "lat": {
+          "correct": 2727
+        },
+        "cog": {
+          "correct": 2727
+        },
+        "true_heading": {
+          "correct": 2727
+        },
+        "timestamp": {
+          "correct": 2727
+        },
+        "name": {
+          "correct": 2727
+        },
+        "ship_type": {
+          "correct": 2727
+        },
+        "dim_bow": {
+          "correct": 2727
+        },
+        "dim_stern": {
+          "correct": 2727
+        },
+        "dim_port": {
+          "correct": 2727
+        },
+        "dim_starboard": {
+          "correct": 2727
+        },
+        "epfd": {
+          "correct": 2727
+        },
+        "raim": {
+          "correct": 2727
+        },
+        "dte": {
+          "correct": 2727
+        },
+        "assigned": {
+          "correct": 2727
+        }
+      },
+      "examples": {},
+      "error_examples": {}
+    },
+    "20": {
+      "golden": 977,
+      "decoded": 0,
+      "unsupported": 977,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {}
+    },
+    "21": {
+      "golden": 6627,
+      "decoded": 6627,
+      "unsupported": 0,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "repeat": {
+          "absent": 6627
+        },
+        "mmsi": {
+          "correct": 6627
+        },
+        "aton_type": {
+          "correct": 6627
+        },
+        "name": {
+          "correct": 6627
+        },
+        "position_accuracy": {
+          "correct": 6627
+        },
+        "lon": {
+          "correct": 6627
+        },
+        "lat": {
+          "correct": 6627
+        },
+        "dim_bow": {
+          "correct": 6627
+        },
+        "dim_stern": {
+          "correct": 6627
+        },
+        "dim_port": {
+          "correct": 6627
+        },
+        "dim_starboard": {
+          "correct": 6627
+        },
+        "epfd": {
+          "correct": 6627
+        },
+        "timestamp": {
+          "correct": 6627
+        },
+        "off_position": {
+          "correct": 6627
+        },
+        "regional": {
+          "correct": 6627
+        },
+        "raim": {
+          "correct": 6627
+        },
+        "virtual_aton": {
+          "correct": 6627
+        },
+        "assigned": {
+          "correct": 6627
+        },
+        "name_extension": {
+          "correct": 6627
+        }
+      },
+      "examples": {},
+      "error_examples": {}
+    },
+    "22": {
+      "golden": 325,
+      "decoded": 0,
+      "unsupported": 325,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {}
+    },
+    "23": {
+      "golden": 167,
+      "decoded": 0,
+      "unsupported": 167,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {}
+    },
+    "24": {
+      "golden": 20160,
+      "decoded": 20160,
+      "unsupported": 0,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "repeat": {
+          "absent": 20160
+        },
+        "mmsi": {
+          "correct": 20160
+        },
+        "part_number": {
+          "correct": 20160
+        },
+        "ship_type": {
+          "correct": 10087
+        },
+        "vendor_id": {
+          "wrong": 10087
+        },
+        "unit_model": {
+          "absent": 10087
+        },
+        "serial_number": {
+          "absent": 10087
+        },
+        "callsign": {
+          "correct": 10087
+        },
+        "dim_bow": {
+          "correct": 10087
+        },
+        "dim_stern": {
+          "correct": 10087
+        },
+        "dim_port": {
+          "correct": 10087
+        },
+        "dim_starboard": {
+          "correct": 10087
+        },
+        "name": {
+          "correct": 10073
+        }
+      },
+      "examples": {
+        "vendor_id": [
+          {
+            "line": 12,
+            "expected": "XEO",
+            "actual": "XEO2D N"
+          },
+          {
+            "line": 93,
+            "expected": "MTH",
+            "actual": "MTH=A>D"
+          },
+          {
+            "line": 125,
+            "expected": "MIA",
+            "actual": "MIASU^A"
+          }
+        ]
+      },
+      "error_examples": {}
+    },
+    "25": {
+      "golden": 131,
+      "decoded": 0,
+      "unsupported": 131,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {}
+    },
+    "26": {
+      "golden": 162,
+      "decoded": 0,
+      "unsupported": 162,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {}
+    },
+    "27": {
+      "golden": 1635,
+      "decoded": 0,
+      "unsupported": 1635,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {},
+      "examples": {},
+      "error_examples": {}
+    }
+  },
+  "extra_records": 0,
+  "crash_lines": [],
+  "totals": {
+    "golden": 209914,
+    "decoded": 192097,
+    "unsupported": 17817,
+    "errors": 0,
+    "crashes": 0,
+    "missing": 0,
+    "wrong_type": 0,
+    "field_absent": 254991,
+    "field_correct": 2471228,
+    "field_wrong": 10087
+  },
+  "binary_pairs": {
+    "6": {
+      "1/0": {
+        "unsupported": 10
+      },
+      "1/1": {
+        "unsupported": 8
+      },
+      "1/2": {
+        "unsupported": 11
+      },
+      "1/3": {
+        "unsupported": 8
+      },
+      "1/4": {
+        "unsupported": 7
+      },
+      "1/5": {
+        "unsupported": 3
+      },
+      "1/6": {
+        "unsupported": 5
+      },
+      "1/7": {
+        "unsupported": 5
+      },
+      "1/8": {
+        "unsupported": 7
+      },
+      "1/9": {
+        "unsupported": 6
+      },
+      "1/10": {
+        "unsupported": 4
+      },
+      "1/11": {
+        "unsupported": 7
+      },
+      "1/12": {
+        "unsupported": 5
+      },
+      "1/13": {
+        "unsupported": 6
+      },
+      "1/14": {
+        "unsupported": 3
+      },
+      "1/15": {
+        "unsupported": 4
+      },
+      "1/16": {
+        "unsupported": 7
+      },
+      "1/17": {
+        "unsupported": 6
+      },
+      "1/18": {
+        "unsupported": 10
+      },
+      "1/19": {
+        "unsupported": 10
+      },
+      "1/20": {
+        "unsupported": 11
+      },
+      "1/21": {
+        "unsupported": 7
+      },
+      "1/22": {
+        "unsupported": 14
+      },
+      "1/23": {
+        "unsupported": 8
+      },
+      "1/24": {
+        "unsupported": 8
+      },
+      "1/25": {
+        "unsupported": 1
+      },
+      "1/26": {
+        "unsupported": 8
+      },
+      "1/27": {
+        "unsupported": 7
+      },
+      "1/28": {
+        "unsupported": 9
+      },
+      "1/29": {
+        "unsupported": 2
+      },
+      "1/30": {
+        "unsupported": 6
+      },
+      "1/31": {
+        "unsupported": 10
+      },
+      "1/32": {
+        "unsupported": 10
+      },
+      "1/33": {
+        "unsupported": 4
+      },
+      "1/34": {
+        "unsupported": 12
+      },
+      "1/35": {
+        "unsupported": 9
+      },
+      "1/36": {
+        "unsupported": 9
+      },
+      "1/37": {
+        "unsupported": 7
+      },
+      "1/38": {
+        "unsupported": 8
+      },
+      "1/39": {
+        "unsupported": 13
+      },
+      "1/40": {
+        "unsupported": 9
+      },
+      "200/0": {
+        "unsupported": 11
+      },
+      "200/1": {
+        "unsupported": 11
+      },
+      "200/2": {
+        "unsupported": 8
+      },
+      "200/3": {
+        "unsupported": 6
+      },
+      "200/4": {
+        "unsupported": 7
+      },
+      "200/5": {
+        "unsupported": 5
+      },
+      "200/6": {
+        "unsupported": 11
+      },
+      "200/7": {
+        "unsupported": 9
+      },
+      "200/8": {
+        "unsupported": 8
+      },
+      "200/9": {
+        "unsupported": 8
+      },
+      "200/10": {
+        "unsupported": 7
+      },
+      "200/11": {
+        "unsupported": 8
+      },
+      "200/12": {
+        "unsupported": 10
+      },
+      "200/13": {
+        "unsupported": 9
+      },
+      "200/14": {
+        "unsupported": 3
+      },
+      "200/15": {
+        "unsupported": 8
+      },
+      "200/16": {
+        "unsupported": 7
+      },
+      "200/17": {
+        "unsupported": 5
+      },
+      "200/18": {
+        "unsupported": 12
+      },
+      "200/19": {
+        "unsupported": 6
+      },
+      "200/20": {
+        "unsupported": 7
+      },
+      "200/21": {
+        "unsupported": 4
+      },
+      "200/22": {
+        "unsupported": 15
+      },
+      "200/23": {
+        "unsupported": 11
+      },
+      "200/24": {
+        "unsupported": 8
+      },
+      "200/25": {
+        "unsupported": 10
+      },
+      "200/26": {
+        "unsupported": 6
+      },
+      "200/27": {
+        "unsupported": 9
+      },
+      "200/28": {
+        "unsupported": 7
+      },
+      "200/29": {
+        "unsupported": 2
+      },
+      "200/30": {
+        "unsupported": 10
+      },
+      "200/31": {
+        "unsupported": 10
+      },
+      "200/32": {
+        "unsupported": 12
+      },
+      "200/33": {
+        "unsupported": 10
+      },
+      "200/34": {
+        "unsupported": 10
+      },
+      "200/35": {
+        "unsupported": 12
+      },
+      "200/36": {
+        "unsupported": 7
+      },
+      "200/37": {
+        "unsupported": 3
+      },
+      "200/38": {
+        "unsupported": 4
+      },
+      "200/39": {
+        "unsupported": 5
+      },
+      "200/40": {
+        "unsupported": 7
+      },
+      "366/0": {
+        "unsupported": 10
+      },
+      "366/1": {
+        "unsupported": 7
+      },
+      "366/2": {
+        "unsupported": 12
+      },
+      "366/3": {
+        "unsupported": 5
+      },
+      "366/4": {
+        "unsupported": 12
+      },
+      "366/5": {
+        "unsupported": 8
+      },
+      "366/6": {
+        "unsupported": 9
+      },
+      "366/7": {
+        "unsupported": 6
+      },
+      "366/8": {
+        "unsupported": 8
+      },
+      "366/9": {
+        "unsupported": 3
+      },
+      "366/10": {
+        "unsupported": 4
+      },
+      "366/11": {
+        "unsupported": 13
+      },
+      "366/12": {
+        "unsupported": 8
+      },
+      "366/13": {
+        "unsupported": 12
+      },
+      "366/14": {
+        "unsupported": 9
+      },
+      "366/15": {
+        "unsupported": 10
+      },
+      "366/16": {
+        "unsupported": 8
+      },
+      "366/17": {
+        "unsupported": 5
+      },
+      "366/18": {
+        "unsupported": 11
+      },
+      "366/19": {
+        "unsupported": 7
+      },
+      "366/20": {
+        "unsupported": 9
+      },
+      "366/21": {
+        "unsupported": 12
+      },
+      "366/22": {
+        "unsupported": 11
+      },
+      "366/23": {
+        "unsupported": 15
+      },
+      "366/24": {
+        "unsupported": 11
+      },
+      "366/25": {
+        "unsupported": 9
+      },
+      "366/26": {
+        "unsupported": 8
+      },
+      "366/27": {
+        "unsupported": 8
+      },
+      "366/28": {
+        "unsupported": 7
+      },
+      "366/29": {
+        "unsupported": 10
+      },
+      "366/30": {
+        "unsupported": 10
+      },
+      "366/31": {
+        "unsupported": 9
+      },
+      "366/32": {
+        "unsupported": 10
+      },
+      "366/33": {
+        "unsupported": 7
+      },
+      "366/34": {
+        "unsupported": 9
+      },
+      "366/35": {
+        "unsupported": 9
+      },
+      "366/36": {
+        "unsupported": 8
+      },
+      "366/37": {
+        "unsupported": 8
+      },
+      "366/38": {
+        "unsupported": 10
+      },
+      "366/39": {
+        "unsupported": 6
+      },
+      "366/40": {
+        "unsupported": 10
+      },
+      "367/0": {
+        "unsupported": 11
+      },
+      "367/1": {
+        "unsupported": 7
+      },
+      "367/2": {
+        "unsupported": 11
+      },
+      "367/3": {
+        "unsupported": 8
+      },
+      "367/4": {
+        "unsupported": 7
+      },
+      "367/5": {
+        "unsupported": 9
+      },
+      "367/6": {
+        "unsupported": 14
+      },
+      "367/7": {
+        "unsupported": 4
+      },
+      "367/8": {
+        "unsupported": 3
+      },
+      "367/9": {
+        "unsupported": 8
+      },
+      "367/10": {
+        "unsupported": 8
+      },
+      "367/11": {
+        "unsupported": 4
+      },
+      "367/12": {
+        "unsupported": 3
+      },
+      "367/13": {
+        "unsupported": 3
+      },
+      "367/14": {
+        "unsupported": 7
+      },
+      "367/15": {
+        "unsupported": 10
+      },
+      "367/16": {
+        "unsupported": 10
+      },
+      "367/17": {
+        "unsupported": 13
+      },
+      "367/18": {
+        "unsupported": 10
+      },
+      "367/19": {
+        "unsupported": 2
+      },
+      "367/20": {
+        "unsupported": 11
+      },
+      "367/21": {
+        "unsupported": 8
+      },
+      "367/22": {
+        "unsupported": 16
+      },
+      "367/23": {
+        "unsupported": 12
+      },
+      "367/24": {
+        "unsupported": 6
+      },
+      "367/25": {
+        "unsupported": 11
+      },
+      "367/26": {
+        "unsupported": 5
+      },
+      "367/27": {
+        "unsupported": 6
+      },
+      "367/28": {
+        "unsupported": 7
+      },
+      "367/29": {
+        "unsupported": 2
+      },
+      "367/30": {
+        "unsupported": 6
+      },
+      "367/31": {
+        "unsupported": 11
+      },
+      "367/32": {
+        "unsupported": 10
+      },
+      "367/33": {
+        "unsupported": 6
+      },
+      "367/34": {
+        "unsupported": 7
+      },
+      "367/35": {
+        "unsupported": 7
+      },
+      "367/36": {
+        "unsupported": 5
+      },
+      "367/37": {
+        "unsupported": 12
+      },
+      "367/38": {
+        "unsupported": 11
+      },
+      "367/39": {
+        "unsupported": 12
+      },
+      "367/40": {
+        "unsupported": 8
+      }
+    },
+    "8": {
+      "1/0": {
+        "unsupported": 27
+      },
+      "1/1": {
+        "unsupported": 14
+      },
+      "1/2": {
+        "unsupported": 11
+      },
+      "1/3": {
+        "unsupported": 19
+      },
+      "1/4": {
+        "unsupported": 18
+      },
+      "1/5": {
+        "unsupported": 19
+      },
+      "1/6": {
+        "unsupported": 18
+      },
+      "1/7": {
+        "unsupported": 16
+      },
+      "1/8": {
+        "unsupported": 18
+      },
+      "1/9": {
+        "unsupported": 17
+      },
+      "1/10": {
+        "unsupported": 17
+      },
+      "1/11": {
+        "unsupported": 18
+      },
+      "1/12": {
+        "unsupported": 17
+      },
+      "1/13": {
+        "unsupported": 18
+      },
+      "1/14": {
+        "unsupported": 16
+      },
+      "1/15": {
+        "unsupported": 20
+      },
+      "1/16": {
+        "unsupported": 24
+      },
+      "1/17": {
+        "unsupported": 12
+      },
+      "1/18": {
+        "unsupported": 8
+      },
+      "1/19": {
+        "unsupported": 15
+      },
+      "1/20": {
+        "unsupported": 18
+      },
+      "1/21": {
+        "unsupported": 26
+      },
+      "1/22": {
+        "unsupported": 18
+      },
+      "1/23": {
+        "unsupported": 19
+      },
+      "1/24": {
+        "unsupported": 25
+      },
+      "1/25": {
+        "unsupported": 17
+      },
+      "1/26": {
+        "unsupported": 19
+      },
+      "1/27": {
+        "unsupported": 12
+      },
+      "1/28": {
+        "unsupported": 12
+      },
+      "1/29": {
+        "unsupported": 14
+      },
+      "1/30": {
+        "unsupported": 27
+      },
+      "1/31": {
+        "unsupported": 11
+      },
+      "1/32": {
+        "unsupported": 21
+      },
+      "1/33": {
+        "unsupported": 12
+      },
+      "1/34": {
+        "unsupported": 12
+      },
+      "1/35": {
+        "unsupported": 16
+      },
+      "1/36": {
+        "unsupported": 10
+      },
+      "1/37": {
+        "unsupported": 20
+      },
+      "1/38": {
+        "unsupported": 16
+      },
+      "1/39": {
+        "unsupported": 20
+      },
+      "1/40": {
+        "unsupported": 15
+      },
+      "200/0": {
+        "unsupported": 14
+      },
+      "200/1": {
+        "unsupported": 23
+      },
+      "200/2": {
+        "unsupported": 8
+      },
+      "200/3": {
+        "unsupported": 10
+      },
+      "200/4": {
+        "unsupported": 17
+      },
+      "200/5": {
+        "unsupported": 26
+      },
+      "200/6": {
+        "unsupported": 14
+      },
+      "200/7": {
+        "unsupported": 14
+      },
+      "200/8": {
+        "unsupported": 18
+      },
+      "200/9": {
+        "unsupported": 15
+      },
+      "200/10": {
+        "unsupported": 19
+      },
+      "200/11": {
+        "unsupported": 18
+      },
+      "200/12": {
+        "unsupported": 23
+      },
+      "200/13": {
+        "unsupported": 18
+      },
+      "200/14": {
+        "unsupported": 11
+      },
+      "200/15": {
+        "unsupported": 13
+      },
+      "200/16": {
+        "unsupported": 14
+      },
+      "200/17": {
+        "unsupported": 9
+      },
+      "200/18": {
+        "unsupported": 12
+      },
+      "200/19": {
+        "unsupported": 17
+      },
+      "200/20": {
+        "unsupported": 20
+      },
+      "200/21": {
+        "unsupported": 18
+      },
+      "200/22": {
+        "unsupported": 24
+      },
+      "200/23": {
+        "unsupported": 24
+      },
+      "200/24": {
+        "unsupported": 18
+      },
+      "200/25": {
+        "unsupported": 16
+      },
+      "200/26": {
+        "unsupported": 22
+      },
+      "200/27": {
+        "unsupported": 20
+      },
+      "200/28": {
+        "unsupported": 20
+      },
+      "200/29": {
+        "unsupported": 16
+      },
+      "200/30": {
+        "unsupported": 14
+      },
+      "200/31": {
+        "unsupported": 18
+      },
+      "200/32": {
+        "unsupported": 17
+      },
+      "200/33": {
+        "unsupported": 10
+      },
+      "200/34": {
+        "unsupported": 18
+      },
+      "200/35": {
+        "unsupported": 17
+      },
+      "200/36": {
+        "unsupported": 16
+      },
+      "200/37": {
+        "unsupported": 17
+      },
+      "200/38": {
+        "unsupported": 27
+      },
+      "200/39": {
+        "unsupported": 20
+      },
+      "200/40": {
+        "unsupported": 13
+      },
+      "366/0": {
+        "unsupported": 17
+      },
+      "366/1": {
+        "unsupported": 15
+      },
+      "366/2": {
+        "unsupported": 15
+      },
+      "366/3": {
+        "unsupported": 13
+      },
+      "366/4": {
+        "unsupported": 19
+      },
+      "366/5": {
+        "unsupported": 13
+      },
+      "366/6": {
+        "unsupported": 18
+      },
+      "366/7": {
+        "unsupported": 16
+      },
+      "366/8": {
+        "unsupported": 11
+      },
+      "366/9": {
+        "unsupported": 13
+      },
+      "366/10": {
+        "unsupported": 10
+      },
+      "366/11": {
+        "unsupported": 9
+      },
+      "366/12": {
+        "unsupported": 20
+      },
+      "366/13": {
+        "unsupported": 17
+      },
+      "366/14": {
+        "unsupported": 11
+      },
+      "366/15": {
+        "unsupported": 20
+      },
+      "366/16": {
+        "unsupported": 20
+      },
+      "366/17": {
+        "unsupported": 23
+      },
+      "366/18": {
+        "unsupported": 13
+      },
+      "366/19": {
+        "unsupported": 17
+      },
+      "366/20": {
+        "unsupported": 19
+      },
+      "366/21": {
+        "unsupported": 17
+      },
+      "366/22": {
+        "unsupported": 21
+      },
+      "366/23": {
+        "unsupported": 13
+      },
+      "366/24": {
+        "unsupported": 22
+      },
+      "366/25": {
+        "unsupported": 19
+      },
+      "366/26": {
+        "unsupported": 24
+      },
+      "366/27": {
+        "unsupported": 8
+      },
+      "366/28": {
+        "unsupported": 20
+      },
+      "366/29": {
+        "unsupported": 21
+      },
+      "366/30": {
+        "unsupported": 18
+      },
+      "366/31": {
+        "unsupported": 17
+      },
+      "366/32": {
+        "unsupported": 17
+      },
+      "366/33": {
+        "unsupported": 14
+      },
+      "366/34": {
+        "unsupported": 20
+      },
+      "366/35": {
+        "unsupported": 16
+      },
+      "366/36": {
+        "unsupported": 17
+      },
+      "366/37": {
+        "unsupported": 21
+      },
+      "366/38": {
+        "unsupported": 21
+      },
+      "366/39": {
+        "unsupported": 14
+      },
+      "366/40": {
+        "unsupported": 13
+      },
+      "367/0": {
+        "unsupported": 12
+      },
+      "367/1": {
+        "unsupported": 16
+      },
+      "367/2": {
+        "unsupported": 26
+      },
+      "367/3": {
+        "unsupported": 17
+      },
+      "367/4": {
+        "unsupported": 16
+      },
+      "367/5": {
+        "unsupported": 20
+      },
+      "367/6": {
+        "unsupported": 21
+      },
+      "367/7": {
+        "unsupported": 17
+      },
+      "367/8": {
+        "unsupported": 24
+      },
+      "367/9": {
+        "unsupported": 17
+      },
+      "367/10": {
+        "unsupported": 13
+      },
+      "367/11": {
+        "unsupported": 17
+      },
+      "367/12": {
+        "unsupported": 22
+      },
+      "367/13": {
+        "unsupported": 13
+      },
+      "367/14": {
+        "unsupported": 16
+      },
+      "367/15": {
+        "unsupported": 12
+      },
+      "367/16": {
+        "unsupported": 17
+      },
+      "367/17": {
+        "unsupported": 20
+      },
+      "367/18": {
+        "unsupported": 12
+      },
+      "367/19": {
+        "unsupported": 12
+      },
+      "367/20": {
+        "unsupported": 13
+      },
+      "367/21": {
+        "unsupported": 11
+      },
+      "367/22": {
+        "unsupported": 11
+      },
+      "367/23": {
+        "unsupported": 11
+      },
+      "367/24": {
+        "unsupported": 16
+      },
+      "367/25": {
+        "unsupported": 17
+      },
+      "367/26": {
+        "unsupported": 15
+      },
+      "367/27": {
+        "unsupported": 16
+      },
+      "367/28": {
+        "unsupported": 14
+      },
+      "367/29": {
+        "unsupported": 16
+      },
+      "367/30": {
+        "unsupported": 22
+      },
+      "367/31": {
+        "unsupported": 20
+      },
+      "367/32": {
+        "unsupported": 22
+      },
+      "367/33": {
+        "unsupported": 17
+      },
+      "367/34": {
+        "unsupported": 13
+      },
+      "367/35": {
+        "unsupported": 17
+      },
+      "367/36": {
+        "unsupported": 13
+      },
+      "367/37": {
+        "unsupported": 20
+      },
+      "367/38": {
+        "unsupported": 15
+      },
+      "367/39": {
+        "unsupported": 15
+      },
+      "367/40": {
+        "unsupported": 12
+      }
+    }
+  },
+  "name_extension": {
+    "with_extension": 895,
+    "separate": 895,
+    "joined": 0,
+    "absent": 0,
+    "wrong": 0
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "adapter": "marlin-native",
+  "dataset": "private-a",
+  "schema": 1,
+  "reference_total": 31182819,
+  "out_of_scope_types": [
+    4,
+    6,
+    7,
+    8,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    20,
+    22,
+    23,
+    25,
+    26,
+    27
+  ],
+  "out_of_scope_count": 1518975,
+  "reference_count": 29663844,
+  "correct_decoded": 29657252,
+  "completeness": 0.999778,
+  "missed": 6592,
+  "overdecode": {
+    "total": 0,
+    "bad_checksum": 0,
+    "other": 0
+  },
+  "decoded_out_of_scope": 0,
+  "records": 31183917,
+  "decoded_records": 29657252,
+  "error_records": 1044,
+  "unsupported_records": 1525621
+}

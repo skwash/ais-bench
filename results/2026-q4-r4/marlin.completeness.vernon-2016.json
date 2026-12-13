@@ -1,0 +1,41 @@
+{
+  "adapter": "marlin",
+  "dataset": "vernon-2016",
+  "schema": 1,
+  "reference_total": 390453,
+  "out_of_scope_types": [
+    4,
+    6,
+    7,
+    8,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    20,
+    22,
+    23,
+    25,
+    26,
+    27
+  ],
+  "out_of_scope_count": 74797,
+  "reference_count": 315656,
+  "correct_decoded": 315656,
+  "completeness": 1.0,
+  "missed": 0,
+  "overdecode": {
+    "total": 0,
+    "bad_checksum": 0,
+    "other": 0
+  },
+  "decoded_out_of_scope": 0,
+  "records": 391816,
+  "decoded_records": 315656,
+  "error_records": 1363,
+  "unsupported_records": 74797
+}

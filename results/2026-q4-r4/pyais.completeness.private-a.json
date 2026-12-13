@@ -1,0 +1,22 @@
+{
+  "adapter": "pyais",
+  "dataset": "private-a",
+  "schema": 1,
+  "reference_total": 31182819,
+  "out_of_scope_types": [],
+  "out_of_scope_count": 0,
+  "reference_count": 31182819,
+  "correct_decoded": 31176233,
+  "completeness": 0.999789,
+  "missed": 6586,
+  "overdecode": {
+    "total": 1096,
+    "bad_checksum": 0,
+    "other": 1096
+  },
+  "decoded_out_of_scope": 0,
+  "records": 31183917,
+  "decoded_records": 31177329,
+  "error_records": 6588,
+  "unsupported_records": 0
+}

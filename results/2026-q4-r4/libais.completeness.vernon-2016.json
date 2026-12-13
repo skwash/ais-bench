@@ -1,0 +1,22 @@
+{
+  "adapter": "libais",
+  "dataset": "vernon-2016",
+  "schema": 1,
+  "reference_total": 390453,
+  "out_of_scope_types": [],
+  "out_of_scope_count": 0,
+  "reference_count": 390453,
+  "correct_decoded": 390453,
+  "completeness": 1.0,
+  "missed": 0,
+  "overdecode": {
+    "total": 0,
+    "bad_checksum": 0,
+    "other": 0
+  },
+  "decoded_out_of_scope": 0,
+  "records": 390453,
+  "decoded_records": 390453,
+  "error_records": 0,
+  "unsupported_records": 0
+}

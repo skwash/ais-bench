@@ -1,0 +1,140 @@
+{
+  "schema": 1,
+  "kind": "performance",
+  "mode": "node",
+  "tool": {
+    "version": "0.2.0",
+    "git_sha": "e432a4d506f95e073a293c465c532667e5a27064",
+    "git_dirty": false
+  },
+  "machine": {
+    "cpu_model": "Intel(R) Xeon(R) CPU @ 2.80GHz",
+    "logical_cpus": 8,
+    "allowed_cpus": 8,
+    "thread_siblings_of_cpu0": "0,4",
+    "threads_per_core": 2,
+    "cpu_governor": null,
+    "memory_gb": 62.8,
+    "kernel": "6.12.121+deb13-cloud-amd64",
+    "machine": "x86_64"
+  },
+  "adapter": "aisparser-checksum-notags",
+  "library_version": "0.1.2",
+  "build": {
+    "runtime": "node v22.23.2",
+    "v8": "12.4.254.21-node.56",
+    "flags": "--expose-gc",
+    "package": "aisparser@0.1.2",
+    "package_integrity": "sha512-zC3YyiM8XVI3zNqCm46xJ9gihif0XYk7DBL/vRNY3xEh3/L8/5jcQkAe0Qsuo2H/va37Yo+IJIYwga4uJqPv1A==",
+    "lockfile_sha256": "f9b5bf44af142b058d27cb37460468b099cec4567e8f7846955e3d614f4c632a"
+  },
+  "dataset": {
+    "id": "private-a",
+    "visibility": "private",
+    "lines": 33048069,
+    "bytes": 2914081131,
+    "sha256": "8a66c9b4d11bcb8c262002c7b7f0f13b79756956d73c749c47596677de387059"
+  },
+  "config": {
+    "repeats": 3,
+    "warmup": 2,
+    "pinned_cpu": 1,
+    "timed": "decode only, one fresh process per repeat"
+  },
+  "memory": {
+    "rss_before_mb": 4572.5,
+    "peak_rss_after_parse_mb": 4836.5
+  },
+  "parse": {
+    "messages": 30529108,
+    "messages_consistent": true,
+    "messages_per_second": {
+      "median": 761713.4125551844,
+      "mean": 771034.114760676,
+      "min": 755182.5660168816,
+      "max": 796206.365709962,
+      "q1": 755182.5660168816,
+      "q3": 796206.365709962
+    },
+    "lines_per_second": {
+      "median": 824562.4934848802,
+      "mean": 834652.2481418304,
+      "min": 817492.7858790685,
+      "max": 861901.4650615426,
+      "q1": 817492.7858790685,
+      "q3": 861901.4650615426
+    },
+    "cpu_us_per_message": {
+      "median": 1.3125347127731344,
+      "mean": 1.2973338755917796,
+      "min": 1.2555918764478804,
+      "max": 1.3238750375543238,
+      "q1": 1.2555918764478804,
+      "q3": 1.3238750375543238
+    },
+    "wall_seconds": {
+      "median": 40.079520062,
+      "mean": 39.616286476666666,
+      "min": 38.343210146,
+      "max": 40.426129222,
+      "q1": 38.343210146,
+      "q3": 40.426129222
+    }
+  },
+  "extract": {
+    "messages": 30529108,
+    "messages_consistent": true,
+    "messages_per_second": {
+      "median": 318582.6822004851,
+      "mean": 321263.11496124836,
+      "min": 313351.4090801025,
+      "max": 331855.2536031575,
+      "q1": 313351.4090801025,
+      "q3": 331855.2536031575
+    },
+    "lines_per_second": {
+      "median": 344868.98416968825,
+      "mean": 347770.57981498406,
+      "min": 339206.0779675074,
+      "max": 359236.67730775644,
+      "q1": 339206.0779675074,
+      "q3": 359236.67730775644
+    },
+    "cpu_us_per_message": {
+      "median": 3.137975436426115,
+      "mean": 3.113664746881348,
+      "min": 3.012618482007401,
+      "max": 3.1904003222105275,
+      "q1": 3.012618482007401,
+      "q3": 3.1904003222105275
+    },
+    "wall_seconds": {
+      "median": 95.827895569,
+      "mean": 95.08361715533334,
+      "min": 91.995252956,
+      "max": 97.427702941,
+      "q1": 91.995252956,
+      "q3": 97.427702941
+    }
+  },
+  "load_seconds": 47.248660547,
+  "latency": {
+    "samples": 30529108,
+    "p50_us": 1.25,
+    "p90_us": 1.85,
+    "p99_us": 3.36,
+    "p999_us": 7.45,
+    "max_us": 1388253.24
+  },
+  "import": {
+    "runs": 3,
+    "seconds": {
+      "median": 0.021125388,
+      "mean": 0.021091679000000002,
+      "min": 0.019920196,
+      "max": 0.022229453,
+      "q1": 0.019920196,
+      "q3": 0.022229453
+    }
+  }
+}

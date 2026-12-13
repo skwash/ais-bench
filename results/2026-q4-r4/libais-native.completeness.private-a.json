@@ -1,0 +1,22 @@
+{
+  "adapter": "libais-native",
+  "dataset": "private-a",
+  "schema": 1,
+  "reference_total": 31182819,
+  "out_of_scope_types": [],
+  "out_of_scope_count": 0,
+  "reference_count": 31182819,
+  "correct_decoded": 29884962,
+  "completeness": 0.958379,
+  "missed": 1297857,
+  "overdecode": {
+    "total": 18,
+    "bad_checksum": 0,
+    "other": 18
+  },
+  "decoded_out_of_scope": 0,
+  "records": 31183917,
+  "decoded_records": 29884980,
+  "error_records": 1298937,
+  "unsupported_records": 0
+}
