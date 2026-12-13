@@ -273,7 +273,9 @@ def index_body(samples: dict | None) -> str:
     head = "".join(f'<th scope="col">{name}</th>' for name in ("Type", "Name", "Layouts", "Length in bits", "Samples"))
     return (
         _h2("All message types", "all-types")
-        + "<p>AIS has 27 message types. Each type has its own page with the fields, sample messages, and the output "
+        + "<p>AIS has 27 message types. The message type field has 6 bits, so it can hold the values 0 to 63. "
+        "ITU-R M.1371-5 defines the types 1 to 27 and reserves the types 28 to 63 for future use. "
+        "Each type has its own page with the fields, sample messages, and the output "
         "of each library for the samples. The pages describe the types in our own words. The field layouts follow "
         "ITU-R M.1371-5.</p>"
         + f'<div class="table-responsive"><table class="table table-sm table-hover align-middle table-num">'
