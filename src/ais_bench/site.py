@@ -373,7 +373,7 @@ def _score_cards(scores: dict, libraries: dict, results: dict, adapters: list[st
         "and what would raise it. The Method page gives the formula of each category. "
         f"Score version {library_score.SCORE_VERSION}. A category with no input in this run shows n/a. "
         "Harness variants and compiled runs have their own cards. The as-is library runs are the headline results.</p>"
-        + '<div data-view-panel="cards">'
+        + '<div data-view-panel="cards" hidden>'
         + "".join(cards)
         + "</div>"
         + site_ui.matrix_table(matrix)

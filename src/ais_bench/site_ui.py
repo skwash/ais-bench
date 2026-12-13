@@ -145,7 +145,7 @@ def matrix_table(
         )
         bodies.append(f"<tbody data-lib-section>{heading}{''.join(rows)}</tbody>")
     return (
-        '<div class="table-responsive" data-view-panel="matrix" hidden>'
+        '<div class="table-responsive" data-view-panel="matrix">'
         '<table class="table table-sm align-middle matrix table-sticky-first">'
         f'<thead><tr><th scope="col">Library</th>{head}</tr></thead>{"".join(bodies)}</table></div>'
     )

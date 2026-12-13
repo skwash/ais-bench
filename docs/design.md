@@ -251,7 +251,7 @@ The text of a popover is always in the page, as visually hidden text inside its 
 
 ### Filters
 
-`filter_bar` in `site_ui.py` writes the filter bar. `site.js` keeps its state in the URL hash, for example `#libs=pyais,marlin-py&cats=accuracy,completeness&view=matrix`. The page restores the state on load. A missing key means all. The controls are toggle buttons with `aria-pressed`.
+`filter_bar` in `site_ui.py` writes the filter bar. `site.js` keeps its state in the URL hash, for example `#libs=pyais,marlin-py&cats=accuracy,completeness`; add `&view=cards` for the cards view. The page restores the state on load. A missing key means all. The controls are toggle buttons with `aria-pressed`.
 
 - The library filter has All, one quick choice for each group, and one button for each library. When all libraries are on, a click on a library selects only that library. After that, a click adds or removes a library, and the last removal returns to All.
 - The category filter (Overview only) works the same way. It hides category rows in the cards and columns in the matrix. The Libraries and Headline numbers tables ignore it.

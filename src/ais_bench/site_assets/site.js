@@ -224,7 +224,7 @@
       (groupLibs[button.dataset.group] ||= []).push(button.dataset.filterLib);
     });
     const status = bar.querySelector("[data-filter-status]");
-    const state = { libs: new Set(allLibs), cats: new Set(allCats), view: "cards" };
+    const state = { libs: new Set(allLibs), cats: new Set(allCats), view: "matrix" };
 
     function readHash() {
       const values = Object.fromEntries(
@@ -240,14 +240,14 @@
       };
       state.libs = pick(values.libs, allLibs);
       state.cats = pick(values.cats, allCats);
-      state.view = values.view === "matrix" ? "matrix" : "cards";
+      state.view = values.view === "cards" ? "cards" : "matrix";
     }
 
     function writeHash() {
       const parts = [];
       if (state.libs.size < allLibs.length) parts.push(`libs=${allLibs.filter((n) => state.libs.has(n)).join(",")}`);
       if (state.cats.size < allCats.length) parts.push(`cats=${allCats.filter((n) => state.cats.has(n)).join(",")}`);
-      if (state.view === "matrix") parts.push("view=matrix");
+      if (state.view === "cards") parts.push("view=cards");
       history.replaceState(null, "", parts.length ? `#${parts.join("&")}` : location.pathname + location.search);
     }
 

@@ -47,7 +47,7 @@ def test_pages_render_without_errors_or_overflow(site, scheme, width):
         page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.on("request", lambda request: requests.append(request.url))
-        states = [(name, "") for name in PAGES] + [("index", "#view=matrix"), ("index", "#libs=pyais&cats=accuracy")]
+        states = [(name, "") for name in PAGES] + [("index", "#view=cards"), ("index", "#libs=pyais&cats=accuracy")]
         for name, state in states:
             page.goto((site / f"{name}.html").as_uri() + state)
             assert page.evaluate("document.documentElement.dataset.bsTheme") == scheme
@@ -143,14 +143,14 @@ def test_a_stored_dark_choice_applies_before_the_first_paint(site):
 def test_popover_shows_on_hover_and_on_focus(site):
     with sync_api.sync_playwright() as playwright, open_page(playwright) as page:
         page.goto((site / "index.html").as_uri())
-        row = page.locator("[data-lib='pyais'] .cat-row").first
+        row = page.locator("table.matrix [data-lib='pyais'] .cat-row").first
         row.hover()
         popover = page.locator(".popover.show")
         popover.wait_for()
         assert "Why:" in popover.inner_text() and "Accuracy" in popover.inner_text()
         page.mouse.move(0, 0)
         page.locator(".popover.show").wait_for(state="detached")
-        page.locator("[data-lib='pyais'] .cat-row").nth(1).focus()
+        page.locator("table.matrix [data-lib='pyais'] .cat-row").nth(1).focus()
         page.locator(".popover.show").wait_for()
         assert "Completeness" in page.inner_text(".popover.show")
         page.keyboard.press("Escape")
@@ -204,13 +204,13 @@ def test_filters_hide_cards_update_the_hash_and_survive_a_reload(site):
 
 def test_matrix_view_and_shared_links(site):
     with sync_api.sync_playwright() as playwright, open_page(playwright) as page:
-        page.goto((site / "index.html").as_uri() + "#libs=pyais,marlin-py&view=matrix")
+        page.goto((site / "index.html").as_uri() + "#libs=pyais,marlin-py")
         assert page.is_visible("table.matrix")
         assert not page.is_visible("[data-view-panel='cards']")
         assert page.evaluate("document.querySelectorAll('table.matrix tr[data-lib]:not([hidden])').length") == 2
         page.click('[data-view-choice="cards"]')
         assert page.is_visible("[data-view-panel='cards']") and not page.is_visible("table.matrix")
-        assert page.evaluate("location.hash") == "#libs=pyais,marlin-py"
+        assert page.evaluate("location.hash") == "#libs=pyais,marlin-py&view=cards"
 
 
 def test_capability_filter_hides_columns_and_keeps_the_first_column(site):
@@ -236,7 +236,7 @@ def test_capability_filter_hides_columns_and_keeps_the_first_column(site):
 @pytest.mark.parametrize("width", [1400, 400])
 def test_overview_states_do_not_overflow(site, scheme, width):
     with sync_api.sync_playwright() as playwright, open_page(playwright, scheme, width) as page:
-        for hash_ in ("", "#libs=libais-py", "#cats=accuracy,completeness", "#view=matrix"):
+        for hash_ in ("", "#libs=libais-py", "#cats=accuracy,completeness", "#view=cards"):
             page.goto((site / "index.html").as_uri() + hash_)
             page.locator("[data-popover]:visible").first.hover()
             assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), hash_

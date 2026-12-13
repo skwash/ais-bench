@@ -108,7 +108,7 @@ def test_overview_has_filters_popovers_and_a_matrix(tmp_path):
     for category in ("accuracy", "completeness", "robustness", "capability", "performance", "maintenance"):
         assert f'data-filter-cat="{category}"' in index
     assert 'data-filter-all="libs"' in index and 'data-filter-all="cats"' in index
-    assert 'data-view-choice="matrix"' in index and 'data-view-panel="matrix" hidden' in index
+    assert 'data-view-choice="matrix"' in index and 'data-view-panel="cards" hidden' in index
     assert re.search(r'<div class="col" data-lib="pyais">', index)
     assert '<tr data-lib="pyais">' in index
     assert index.count("data-popover-source") >= 12
