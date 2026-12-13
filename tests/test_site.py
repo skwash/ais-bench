@@ -1,24 +1,46 @@
+import hashlib
 import json
 import re
+import tomllib
 from pathlib import Path
 
-from ais_bench.site import build_site, type_support, validate_results
+from ais_bench.site import VENDOR_DIR, build_site, type_support, validate_results
 
 LIBRARIES = Path(__file__).parent.parent / "libraries"
-ALLOWED_LINK_HOSTS = {"navcen.uscg.gov", "pypi.org", "crates.io", "www.npmjs.com", "www.ff.bio", "github.com"}
+ALLOWED_LINK_HOSTS = {"navcen.uscg.gov", "pypi.org", "crates.io", "www.npmjs.com", "github.com"}
+VENDOR_FILES = ("bootstrap.min.css", "bootstrap.bundle.min.js", "d3.min.js", "plot.umd.min.js")
 
 
-def assert_no_external_assets(page: str) -> None:
-    """The site has no scripts, no external assets, and no remote fonts. External anchors go to known hosts only."""
-    assert not re.search(r"<(script|iframe|img|object|embed)\b", page)
-    assert not re.search(r"<link[^>]*(href|src)=[\"']?(https?:)?//", page)
-    assert "url(http" not in page and "url(//" not in page
-    assert "@import" not in page
-    for url in re.findall(r'<a [^>]*href="(https?://[^"]+)"', page):
-        host = url.split("/")[2]
-        assert host in ALLOWED_LINK_HOSTS, url
-    for tag in re.findall(r'<a [^>]*href="https://navcen[^>]*>', page):
-        assert 'rel="noopener"' in tag
+def assert_no_external_requests(page: str) -> None:
+    """A page loads only files of its own site. External anchors go to the allowed hosts and carry rel=noopener."""
+    assert not re.search(r"<(iframe|img|object|embed|video|audio|source)\b", page)
+    for tag in re.findall(r"<(?:script|link)\b[^>]*>", page):
+        for url in re.findall(r"""(?:href|src)=["']?([^"'\s>]+)""", tag):
+            assert not re.match(r"(https?:)?//", url), tag
+    assert not re.search(r"(fetch|XMLHttpRequest|sendBeacon)\(", page)
+    assert "url(http" not in page and "url(//" not in page and "@import" not in page
+    for tag in re.findall(r"<a [^>]*href=\"https?://[^>]*>", page):
+        url = re.search(r'href="([^"]+)"', tag).group(1)
+        assert url.split("/")[2] in ALLOWED_LINK_HOSTS, url
+        assert 'rel="noopener"' in tag, tag
+
+
+def _page_data(page: str) -> dict:
+    match = re.search(r'<script type="application/json" id="page-data">(.*?)</script>', page, re.S)
+    assert match, "the page has no inline data"
+    return json.loads(match.group(1))
+
+
+def assert_every_chart_has_an_alternative(page: str) -> None:
+    """Each chart is an image role with a label. It has a table view, or a link to a results table on the page."""
+    specs = _page_data(page)["charts"]
+    drawn = re.findall(r'<div class="chart" data-chart="([^"]+)" role="img" aria-label="([^"]+)"', page)
+    assert {chart_id for chart_id, _ in drawn} == set(specs)
+    for chart_id, label in drawn:
+        assert label.strip()
+        figure = page.split(f'id="{chart_id}"', 1)[1].split("</figure>", 1)[0]
+        linked = re.search(r'href="#([^"]+)"', figure)
+        assert "<summary>Table view</summary>" in figure or (linked and f'id="{linked.group(1)}"' in page), chart_id
 
 
 def _stats(golden, decoded, wrong=0, absent=0):
@@ -65,16 +87,47 @@ def test_build_site(tmp_path):
     results.mkdir()
     _write_results(results)
     written = build_site(results, LIBRARIES, out)
-    assert {p.name for p in written} == {p.name for p in out.iterdir() if p.is_file()}
+    assert {p.name for p in written} == {p.name for p in out.iterdir() if p.suffix == ".html"}
+    assert len(written) == 8
     capability = (out / "capability.html").read_text()
     assert "accepts some" in capability
-    assert 'data-variant="emergency">none' in capability
-    assert "&lt;10" in (out / "datasets.html").read_text() or "&lt;10" in (out / "datasets.html").read_text()
-    assert "<script" not in capability
-    assert (out / "fonts" / "geist.woff2").stat().st_size > 0
-    assert (out / "fonts" / "OFL-geist.txt").exists()
+    assert "badge text-bg-danger" in capability
+    assert "&lt;10" in (out / "datasets.html").read_text()
+    for name in (*VENDOR_FILES, "NOTICE.txt", "LICENSE-bootstrap.txt"):
+        assert (out / "vendor" / name).stat().st_size > 0
+    assert (out / "site.css").exists() and (out / "site.js").exists()
     for page_path in out.glob("*.html"):
-        assert_no_external_assets(page_path.read_text())
+        assert_no_external_requests(page_path.read_text())
+    assert 'data-bs-title="Days from the latest release' in (out / "index.html").read_text()
+
+
+def test_site_scripts_make_no_requests():
+    script = (VENDOR_DIR.parent / "site.js").read_text() + (VENDOR_DIR.parent / "site.css").read_text()
+    assert not re.search(r"(fetch|XMLHttpRequest|sendBeacon|WebSocket)\b|https?://|@import", script)
+
+
+def test_vendored_files_match_the_manifest():
+    manifest = json.loads((VENDOR_DIR / "MANIFEST.json").read_text())
+    assert set(manifest) == set(VENDOR_FILES)
+    for name, entry in manifest.items():
+        assert hashlib.sha256((VENDOR_DIR / name).read_bytes()).hexdigest() == entry["sha256"], name
+        assert entry["version"] and entry["license"]
+    for name in ("NOTICE.txt", "LICENSE-bootstrap.txt", "LICENSE-popper.txt", "LICENSE-d3.txt", "LICENSE-plot.txt"):
+        assert (VENDOR_DIR / name).exists()
+
+
+def test_library_colors_are_stable_and_readable():
+    def luminance(color: str) -> float:
+        channels = [int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+        r, g, b = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+    libraries = {p.stem: tomllib.loads(p.read_text()) for p in LIBRARIES.glob("*.toml")}
+    for name, meta in libraries.items():
+        base = libraries.get(meta.get("variant_of", name), meta)
+        assert meta["color"] == base["color"], name
+        assert 1.05 / (luminance(meta["color"]) + 0.05) >= 3, f"{name} has less than 3:1 on white"
+        assert (luminance(meta["color"]) + 0.05) / (luminance("#191919") + 0.05) >= 3, f"{name} on the dark surface"
 
 
 def test_validate_results(tmp_path):
@@ -103,16 +156,6 @@ def test_crashes_are_reported(tmp_path):
     for page in ("index.html", "accuracy.html"):
         assert "ended the whole process 1 time" in (out / page).read_text()
     assert "crashes: 1" in (out / "capability.html").read_text()
-
-
-def test_original_theme_uses_its_own_fonts(tmp_path):
-    results, out = tmp_path / "results", tmp_path / "site"
-    results.mkdir()
-    _write_results(results)
-    build_site(results, LIBRARIES, out, theme="original")
-    assert 'data-theme="amber"' in (out / "index.html").read_text()
-    assert (out / "fonts" / "league-gothic.woff2").exists()
-    assert not (out / "fonts" / "geist.woff2").exists()
 
 
 def test_variants_are_marked_on_the_overview(tmp_path):
@@ -239,7 +282,7 @@ def test_private_dataset_is_shown_with_aggregates_only(tmp_path):
     assert "vernon-2016 (private dataset)" not in performance
     assert "3 repeats" in performance
     assert 'href="#perf-private-a">private-a (private dataset)</a>' in performance
-    assert 'id="perf-private-a-table"' in performance and 'class="toc"' in performance
+    assert 'id="perf-private-a-table"' in performance and 'class="card card-body mb-4 toc"' in performance
     assert "<h2 id=" in performance and "no-tag-reader" in performance
     datasets = (out / "datasets.html").read_text()
     assert "private-a" in datasets and "stays on the run machine" in datasets
@@ -278,8 +321,9 @@ def test_runs_that_decode_nothing_show_none_decoded(tmp_path):
     assert performance.count("none decoded") == 3
     assert "None decoded: aisparser." in performance
     assert "do not read tag blocks" in performance and "(aisparser-notags)" in performance
-    assert 'aria-label="aisparser"' not in performance
-    assert 'aria-label="aisparser-notags"' in performance
+    rows = _page_data(performance)["charts"]["perf-private-a-parse"]["rows"]
+    labels = [row["label"] for row in rows]
+    assert "aisparser" not in labels and "aisparser-notags" in labels
     for anchor in (
         "perf-private-a",
         "perf-private-a-parse",
@@ -289,9 +333,9 @@ def test_runs_that_decode_nothing_show_none_decoded(tmp_path):
     ):
         assert f'id="{anchor}"' in performance
         assert f'href="#{anchor}"' in performance
-    assert '<div class="chart-grid"><figure class="chart" id="perf-private-a-parse">' in performance
+    assert 'class="row row-cols-1 row-cols-lg-2' in performance
     assert "http://" not in performance.split("<main", 1)[1].replace("https://github.com", "")
-    assert "<script" not in performance
+    assert_every_chart_has_an_alternative(performance)
 
 
 def _accuracy_with_binary():
@@ -381,8 +425,9 @@ def test_overview_has_score_cards_and_no_overall_score(tmp_path):
     _write_results(results)
     build_site(results, LIBRARIES, out)
     index = (out / "index.html").read_text()
-    assert index.count('class="card"') >= 1
-    assert 'aria-label="Accuracy"' in index and 'aria-label="Maintenance"' in index
+    assert index.count('class="card h-100"') >= 1
+    assert 'role="progressbar" aria-label="Accuracy"' in index and 'aria-label="Maintenance"' in index
+    assert index.count('role="progressbar"') % 6 == 0
     assert "n/a" in index
     assert "To raise it:" in index
     for page in out.glob("*.html"):
@@ -403,3 +448,32 @@ def test_libraries_are_ordered_by_score(tmp_path):
     build_site(results, LIBRARIES, out)
     accuracy = (out / "accuracy.html").read_text()
     assert accuracy.index("pyais") < accuracy.index("marlin")
+
+
+def test_charts_have_inline_data_and_alternatives(tmp_path):
+    results, out = tmp_path / "results", tmp_path / "site"
+    results.mkdir()
+    _write_results(results)
+    build_site(results, LIBRARIES, out)
+    robustness = (out / "robustness.html").read_text()
+    spec = _page_data(robustness)["charts"]["robustness-outcomes"]
+    assert spec["kind"] == "stack" and spec["rows"][0]["parts"] == [{"name": "false_accept", "count": 2}]
+    assert set(spec["colors"]) == {"light", "dark"}
+    assert_every_chart_has_an_alternative(robustness)
+    assert 'src="vendor/plot.umd.min.js"' in robustness
+    index = (out / "index.html").read_text()
+    assert "page-data" not in index and "plot.umd" not in index
+    assert 'id="sections"' in index and ">AIS Bench</a>" in index
+
+
+def test_private_aggregates_do_not_reach_the_chart_data(tmp_path):
+    results, out = tmp_path / "results", tmp_path / "site"
+    results.mkdir()
+    _write_results(results)
+    (results / "marlin-native.accuracy.json").write_text((results / "pyais.accuracy.json").read_text())
+    (results / "marlin-native.perf.private-a.json").write_text(
+        json.dumps(_perf_report({"id": "private-a", "visibility": "private", "source": "SECRET-SOURCE"}, 3))
+    )
+    build_site(results, LIBRARIES, out)
+    for page in out.glob("*.html"):
+        assert "SECRET-SOURCE" not in page.read_text()
