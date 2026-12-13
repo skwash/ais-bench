@@ -78,6 +78,36 @@ def _completeness(args: argparse.Namespace) -> None:
     )
 
 
+def _consensus(args: argparse.Namespace) -> None:
+    from ais_bench.score import consensus
+
+    paths = dict(_pair(text) for text in args.records)
+    overrides = dict(_pair(text) for text in args.family or [])
+    rules = consensus.Rules(args.min_families, args.max_dissent)
+    golden_out = Path(f"{args.out}.consensus.jsonl.zst") if args.out else None
+    result, run_results = consensus.build_reports(
+        Path(args.dataset),
+        {run: Path(path) for run, path in paths.items()},
+        overrides,
+        golden_out,
+        Path(args.cache) if args.cache else None,
+        Path(args.truth) if args.truth else None,
+        rules,
+    )
+    if args.results:
+        for path in consensus.write_reports(result, run_results, Path(args.results)):
+            print(path)
+    messages, values = result["messages"], result["field_values"]
+    print(f"{result['dataset']}: {messages['in_consensus']} of {messages['reference']} reference messages, {values}")
+
+
+def _pair(text: str) -> tuple[str, str]:
+    name, separator, value = text.partition("=")
+    if not separator or not name or not value:
+        raise SystemExit(f"{text}: expected NAME=VALUE")
+    return name, value
+
+
 def _decode_child(args: argparse.Namespace) -> None:
     decode_child(args.adapter, Path(args.dataset), args.skip, Path(args.records), Path(args.progress))
 
@@ -254,6 +284,21 @@ def main(argv: list[str] | None = None) -> None:
     com.add_argument("--cache", help="Directory that keeps the reference between runs. It holds no line content.")
     com.add_argument("--out", required=True)
     com.set_defaults(handler=_completeness)
+    con = commands.add_parser(
+        "consensus", help="Build a consensus golden file from the records of several runs, and score each run."
+    )
+    con.add_argument("--dataset", required=True, help="Dataset path without the extension.")
+    con.add_argument("--records", action="append", required=True, metavar="RUN=FILE", help="Records of one run.")
+    con.add_argument("--family", action="append", metavar="RUN=FAMILY", help="Set the decoder family of a run.")
+    con.add_argument(
+        "--out", help="Path prefix of the consensus golden file: <out>.consensus.jsonl.zst. Keep it local."
+    )
+    con.add_argument("--results", help="Directory for the aggregate result files (counts only).")
+    con.add_argument("--truth", help="True golden file of a synthetic dataset. Adds a validation section.")
+    con.add_argument("--cache", help="Directory that keeps the reference between runs.")
+    con.add_argument("--min-families", type=int, default=3)
+    con.add_argument("--max-dissent", type=int, default=1)
+    con.set_defaults(handler=_consensus)
     sco = commands.add_parser("score", help="Score adapter records against the golden file.")
     sco.add_argument("--dataset", required=True)
     sco.add_argument("--records", required=True)

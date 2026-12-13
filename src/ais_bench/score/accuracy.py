@@ -27,6 +27,7 @@ TOLERANCE_STEPS = 0.25  # Allowed error, as a fraction of the wire resolution.
 EXAMPLES_PER_FIELD = 3
 BINARY_TYPES = (6, 8)  # Types that carry a DAC and FI pair. The scorer reports each pair apart.
 ATON_TYPE = 21
+ANY_LAYOUT = "any"  # The layout name of a golden message that does not know its layout.
 CRASH_MODULE = "ais_bench"  # `ais_bench.decode` writes this for a line where the library ended the process.
 
 
@@ -55,30 +56,41 @@ def _numeric_match(actual, expected, field: Field) -> bool:
     return abs(actual - expected) <= tolerance + 1e-9
 
 
-def score(golden: Iterable[dict], records: Iterable[dict]) -> dict:
-    by_line: dict[int, list[dict]] = defaultdict(list)
-    for record in records:
-        by_line[record["line"]].append(record)
-    golden_lines = set()
-    crash_lines: list[dict] = []
-    types: dict[int, dict] = {}
-    binary_pairs: dict[str, dict[str, Counter]] = {str(t): {} for t in BINARY_TYPES}
-    extension = Counter()
-    for expected in golden:
+class Tally:
+    """Counts of one run against a golden file. Feed it one golden message at a time, in any order.
+
+    `on_field(expected, name, outcome)` runs for each scored field, so a caller can keep its own counts.
+    `examples` keeps up to EXAMPLES_PER_FIELD wrong values for each field. Leave it off when values must not leave
+    the machine. `track_lines` keeps the golden line numbers that `score` needs to count extra records.
+    """
+
+    def __init__(self, on_field=None, examples: bool = True, track_lines: bool = True) -> None:
+        self.on_field = on_field
+        self.examples = examples
+        self.track_lines = track_lines
+        self.golden_lines: set[int] = set()
+        self.crash_lines: list[dict] = []
+        self.types: dict[int, dict] = {}
+        self.binary_pairs: dict[str, dict[str, Counter]] = {str(t): {} for t in BINARY_TYPES}
+        self.extension = Counter()
+
+    def add(self, expected: dict, record: dict | None) -> None:
+        """Score the first record at the line of `expected`. `record` is None when the run has no record there."""
         type_id = expected["message_type"]
-        golden_lines.add(expected["line"])
-        stats = types.setdefault(type_id, _empty_type())
+        if self.track_lines:
+            self.golden_lines.add(expected["line"])
+        stats = self.types.setdefault(type_id, _empty_type())
         stats["golden"] += 1
-        candidates = by_line.get(expected["line"], [])
-        if not candidates:
+        if record is None:
             stats["missing"] += 1
-            _count_pair(binary_pairs, expected, "dropped")
-            continue
-        record = candidates[0]
-        _count_pair(binary_pairs, expected, _line_outcome(record, type_id))
+            _count_pair(self.binary_pairs, expected, "dropped")
+            return
+        _count_pair(self.binary_pairs, expected, _line_outcome(record, type_id))
         if record.get("error_module") == CRASH_MODULE:
             stats["crashes"] += 1
-            crash_lines.append({"line": expected["line"], "message_type": type_id, "layout": expected.get("layout")})
+            self.crash_lines.append(
+                {"line": expected["line"], "message_type": type_id, "layout": expected.get("layout")}
+            )
         elif "error" in record:
             stats["errors"] += 1
             stats["error_examples"].setdefault(record["error"].split(":")[0], record["error"])
@@ -88,21 +100,44 @@ def score(golden: Iterable[dict], records: Iterable[dict]) -> dict:
             stats["unsupported"] += 1
         else:
             stats["decoded"] += 1
-            _score_fields(expected, record, stats)
+            self._score_fields(expected, record, stats)
             if type_id == ATON_TYPE and expected.get("name_extension"):
-                extension[_extension_outcome(expected, record)] += 1
-    extras = sum(len(group) for line, group in by_line.items() if line not in golden_lines)
-    return {
-        "types": {str(t): types[t] for t in sorted(types)},
-        "extra_records": extras,
-        "crash_lines": crash_lines,
-        "totals": _totals(types),
-        "binary_pairs": {
-            t: {pair: dict(c) for pair, c in sorted(pairs.items(), key=_pair_order)}
-            for t, pairs in binary_pairs.items()
-        },
-        "name_extension": _extension_report(extension),
-    }
+                self.extension[_extension_outcome(expected, record)] += 1
+
+    def _score_fields(self, expected: dict, record: dict, stats: dict) -> None:
+        for name, outcome in compare_fields(expected, record).items():
+            stats["fields"].setdefault(name, Counter())[outcome] += 1
+            if self.on_field is not None:
+                self.on_field(expected, name, outcome)
+            if outcome == "wrong" and self.examples:
+                examples = stats["examples"].setdefault(name, [])
+                if len(examples) < EXAMPLES_PER_FIELD:
+                    examples.append({"line": expected["line"], "expected": expected[name], "actual": record[name]})
+
+    def report(self, extra_records: int) -> dict:
+        return {
+            "types": {str(t): self.types[t] for t in sorted(self.types)},
+            "extra_records": extra_records,
+            "crash_lines": self.crash_lines,
+            "totals": _totals(self.types),
+            "binary_pairs": {
+                t: {pair: dict(c) for pair, c in sorted(pairs.items(), key=_pair_order)}
+                for t, pairs in self.binary_pairs.items()
+            },
+            "name_extension": _extension_report(self.extension),
+        }
+
+
+def score(golden: Iterable[dict], records: Iterable[dict]) -> dict:
+    by_line: dict[int, list[dict]] = defaultdict(list)
+    for record in records:
+        by_line[record["line"]].append(record)
+    tally = Tally()
+    for expected in golden:
+        candidates = by_line.get(expected["line"], [])
+        tally.add(expected, candidates[0] if candidates else None)
+    extras = sum(len(group) for line, group in by_line.items() if line not in tally.golden_lines)
+    return tally.report(extras)
 
 
 def _line_outcome(record: dict, type_id: int) -> str:
@@ -161,9 +196,24 @@ def _empty_type() -> dict:
     }
 
 
+def field_table(type_id: int, layout_name: str) -> dict[str, Field]:
+    """Return the fields of one layout by name. The layout `ANY_LAYOUT` merges all layouts of the type.
+
+    A field name has the same unit and scale in every layout of a type, so a golden file with no layout (a
+    consensus golden file) can name the fields it holds without a layout.
+    """
+    schema = MESSAGE_SCHEMAS[type_id]
+    layouts = schema.layouts if layout_name == ANY_LAYOUT else (schema.layout(layout_name),)
+    table: dict[str, Field] = {}
+    for layout in layouts:
+        for field in layout.fields:
+            table.setdefault(field.name, field)
+    return table
+
+
 def compare_fields(expected: dict, record: dict) -> dict[str, str]:
     """Return the outcome of each scored golden field: correct, sentinel, wrong, or absent."""
-    layout = {f.name: f for f in MESSAGE_SCHEMAS[expected["message_type"]].layout(expected["layout"]).fields}
+    layout = field_table(expected["message_type"], expected["layout"])
     outcomes = {}
     for name, value in expected.items():
         field = layout.get(name)
@@ -171,15 +221,6 @@ def compare_fields(expected: dict, record: dict) -> dict[str, str]:
             continue
         outcomes[name] = "absent" if name not in record else _compare(value, record[name], field)
     return outcomes
-
-
-def _score_fields(expected: dict, record: dict, stats: dict) -> None:
-    for name, outcome in compare_fields(expected, record).items():
-        stats["fields"].setdefault(name, Counter())[outcome] += 1
-        if outcome == "wrong":
-            examples = stats["examples"].setdefault(name, [])
-            if len(examples) < EXAMPLES_PER_FIELD:
-                examples.append({"line": expected["line"], "expected": expected[name], "actual": record[name]})
 
 
 def _totals(types: dict[int, dict]) -> dict:
