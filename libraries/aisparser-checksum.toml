@@ -4,7 +4,7 @@ license = "Apache-2.0"
 language = "JavaScript"
 implementation = "JavaScript (Flow types, compiled with Babel), for Node.js. Fields decode on demand."
 api_style = "The same parser as aisparser, with the checksum option on (new AisParser({ checksum: true }))"
-color = "#9887ef"
+color = "#7358d8"
 
 registry = "npm"
 package = "aisparser"
