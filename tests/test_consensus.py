@@ -243,7 +243,7 @@ def test_a_member_run_of_a_family_is_left_out_with_its_family():
     families = {name: family_of(name) for name in names}
     aggregate, scores = run_five(per_run, reference, families=families)
     assert aggregate["field_values"][UNANIMOUS] == 1  # Four families vote, not five runs.
-    assert aggregate["family_decoded"]["libais"] == {"1": 2}
+    assert aggregate["family_decoded"]["libais"] == {"1": 1}  # One message, decoded by two runs of one family.
     for name in names:
         assert scores[name]["types"]["1"]["fields"]["mmsi"] == {"correct": 1}
     two_families = {name: per_run[name] for name in ("libais", "libais-native", "marlin", "pyais")}
@@ -403,3 +403,11 @@ def test_every_scored_field_name_exists_in_a_layout_of_its_type():
     for type_id in MESSAGE_SCHEMAS:
         for name in scored_fields(type_id):
             assert any(name in {f.name for f in layout.fields} for layout in MESSAGE_SCHEMAS[type_id].layouts)
+
+
+def test_the_true_accuracy_of_a_run_is_attached_when_its_result_exists(tmp_path):
+    (tmp_path / "a.accuracy.json").write_text(json.dumps({"totals": {"field_correct": 9, "field_wrong": 1}}))
+    reports = {"a": {}, "b": {}}
+    consensus.attach_true_accuracy(reports, tmp_path)
+    assert reports["a"]["true_accuracy"] == {"correct": 9, "sentinel": 0, "wrong": 1, "absent": 0}
+    assert "true_accuracy" not in reports["b"]

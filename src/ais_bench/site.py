@@ -1274,9 +1274,10 @@ def _describe_leaks(name: str, report: dict) -> list[str]:
 
 def _consensus_leaks(name: str, report: dict) -> list[str]:
     """A consensus result of a private dataset may hold counts only. Check it as the describe report is checked."""
-    if report.get("visibility") == "public":
+    from ais_bench.score.consensus import OPEN_VISIBILITIES, allowed_words, check_no_values
+
+    if report.get("visibility") in OPEN_VISIBILITIES:
         return []
-    from ais_bench.score.consensus import allowed_words, check_no_values
 
     words = allowed_words(report)
     return [f"{name}: {problem}" for problem in check_no_values(report, words)]

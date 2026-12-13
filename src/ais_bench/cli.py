@@ -95,6 +95,8 @@ def _consensus(args: argparse.Namespace) -> None:
         rules,
     )
     if args.results:
+        if args.truth:
+            consensus.attach_true_accuracy(run_results, Path(args.results))
         for path in consensus.write_reports(result, run_results, Path(args.results)):
             print(path)
     messages, values = result["messages"], result["field_values"]
@@ -112,8 +114,17 @@ def _decode_child(args: argparse.Namespace) -> None:
     decode_child(args.adapter, Path(args.dataset), args.skip, Path(args.records), Path(args.progress))
 
 
+def _iter_golden(path: Path):
+    from ais_bench.score.consensus import iter_golden
+
+    return iter_golden(path)
+
+
 def _score(args: argparse.Namespace) -> None:
-    report = score(read_golden(Path(args.dataset)), read_records(Path(args.records)))
+    if bool(args.dataset) == bool(args.golden):
+        raise SystemExit("score needs exactly one of --dataset and --golden")
+    golden = _iter_golden(Path(args.golden)) if args.golden else read_golden(Path(args.dataset))
+    report = score(golden, read_records(Path(args.records)))
     if args.out:
         Path(args.out).write_text(json.dumps(report, indent=2) + "\n")
     _print_summary(report)
@@ -300,7 +311,10 @@ def main(argv: list[str] | None = None) -> None:
     con.add_argument("--max-dissent", type=int, default=1)
     con.set_defaults(handler=_consensus)
     sco = commands.add_parser("score", help="Score adapter records against the golden file.")
-    sco.add_argument("--dataset", required=True)
+    sco.add_argument(
+        "--dataset", help="Dataset path without the extension. The golden file is <dataset>.golden.jsonl.zst."
+    )
+    sco.add_argument("--golden", help="Another golden file, such as a consensus golden file, instead of --dataset.")
     sco.add_argument("--records", required=True)
     sco.add_argument("--out")
     sco.set_defaults(handler=_score)

@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from html import escape
 
+from ais_bench.score.consensus import OPEN_VISIBILITIES
+
 SECTION_TITLE = "Accuracy on datasets without a golden file"
 VALIDATION_ROWS = 6
 
@@ -115,7 +117,7 @@ def consensus_section(results: dict, adapters: list[str], label) -> str:
         out.append(_validation_table(validated))
     for dataset in datasets:
         aggregate = aggregates[dataset]
-        if aggregate["visibility"] == "private":
+        if aggregate["visibility"] not in OPEN_VISIBILITIES:
             out.append(_h3(f"{dataset} (private)", f"consensus-{_slug(dataset)}"))
         else:
             out.append(_h3(dataset, f"consensus-{_slug(dataset)}"))

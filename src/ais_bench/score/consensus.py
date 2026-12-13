@@ -58,6 +58,7 @@ DECODER_FAMILIES = (
 UNANIMOUS, MAJORITY, SPLIT, INSUFFICIENT = "unanimous", "majority", "split", "insufficient"
 TIERS = (UNANIMOUS, MAJORITY, SPLIT, INSUFFICIENT)
 GOLDEN_TIERS = (UNANIMOUS, MAJORITY)
+OPEN_VISIBILITIES = ("public", "synthetic")  # Any other dataset keeps its values local and publishes counts only.
 OUTCOMES = ("correct", "sentinel", "wrong", "absent")
 ABSTAIN = object()  # A family whose runs disagree with each other casts no vote on the field.
 
@@ -343,8 +344,9 @@ def run_consensus(
                 outcome = _line_outcome(record, type_id)
                 family = families[run]
                 if outcome == "decoded":
+                    if family not in decoded:
+                        aggregate.decoded[family][type_id] += 1
                     decoded[family].append(record)
-                    aggregate.decoded[family][type_id] += 1
                 elif outcome == "wrong_type":
                     aggregate.wrong_type[family][type_id] += 1
             values, inner = collect_values(type_id, decoded)
@@ -587,7 +589,7 @@ def build_reports(
         }
         for run, report in per_run.items()
     }
-    if visibility != "public":
+    if visibility not in OPEN_VISIBILITIES:
         result = suppress_small(result)
         run_results = {run: suppress_small(report) for run, report in run_results.items()}
     return result, run_results
@@ -595,7 +597,7 @@ def build_reports(
 
 def allowed_words(report: dict) -> set[str]:
     """The names that a result may hold as text: the dataset, the run, the families, and the fixed labels."""
-    words = {report["dataset"], report["visibility"], *TIERS, *OUTCOMES, "public", "private"}
+    words = {report["dataset"], report["visibility"], *TIERS, *OUTCOMES, *OPEN_VISIBILITIES, "private"}
     words.update(report[key] for key in ("run", "family") if key in report)
     for family, runs in report.get("method", {}).get("families", {}).items():
         words.add(family)
@@ -603,9 +605,18 @@ def allowed_words(report: dict) -> set[str]:
     return words
 
 
+def attach_true_accuracy(run_results: dict[str, dict], results_dir: Path) -> None:
+    """Add the field totals of the true accuracy result of each run, so a reader can compare the two scores."""
+    for run, report in run_results.items():
+        path = results_dir / f"{run}.accuracy.json"
+        if path.exists():
+            totals = json.loads(path.read_text())["totals"]
+            report["true_accuracy"] = {k: totals.get(f"field_{k}", 0) for k in OUTCOMES}
+
+
 def write_reports(result: dict, run_results: dict[str, dict], results_dir: Path) -> list[Path]:
     """Write `<dataset>.consensus.json` and `<run>.consensus-accuracy.<dataset>.json`. Refuse a private leak."""
-    if result["visibility"] != "public":
+    if result["visibility"] not in OPEN_VISIBILITIES:
         problems = check_no_values(result, allowed_words(result))
         for report in run_results.values():
             problems += check_no_values(report, allowed_words(report))
