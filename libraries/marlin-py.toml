@@ -1,0 +1,11 @@
+name = "marlin"
+homepage = "https://github.com/jkr78/marlin"
+license = "MIT OR Apache-2.0"
+implementation = "Rust with Python bindings (marlin-py)"
+api_style = "Streaming parser: push bytes, iterate lazy messages (AisParser.streaming)"
+color = "#00a888"
+language = "Python"
+
+registry = "pypi"
+package = "marlin-py"
+# The native harness uses the crates.io crate marlin-ais. The Python adapter uses marlin-py, so it is the package that this file records.

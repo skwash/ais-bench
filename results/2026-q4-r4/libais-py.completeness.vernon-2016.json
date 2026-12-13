@@ -1,5 +1,5 @@
 {
-  "adapter": "libais-native",
+  "adapter": "libais-py",
   "dataset": "vernon-2016",
   "schema": 1,
   "reference_total": 390453,
@@ -15,8 +15,8 @@
     "other": 0
   },
   "decoded_out_of_scope": 0,
-  "records": 390454,
+  "records": 390453,
   "decoded_records": 390453,
-  "error_records": 1,
+  "error_records": 0,
   "unsupported_records": 0
 }

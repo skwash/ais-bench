@@ -38,18 +38,6 @@
       "days_since_benchmarked_release": 325,
       "retrieved_at": "2026-12-13T08:10:25+00:00"
     },
-    "libais-native": {
-      "package": "libais",
-      "registry": "pypi",
-      "benchmarked_version": "0.17",
-      "benchmarked_release_date": "2018-01-17",
-      "latest_version": "0.17",
-      "latest_release_date": "2018-01-17",
-      "releases_behind": 0,
-      "days_since_latest_release": 3252,
-      "days_since_benchmarked_release": 3252,
-      "retrieved_at": "2026-12-13T08:10:25+00:00"
-    },
     "libais": {
       "package": "libais",
       "registry": "pypi",
@@ -62,7 +50,19 @@
       "days_since_benchmarked_release": 3252,
       "retrieved_at": "2026-12-13T08:10:25+00:00"
     },
-    "marlin-native": {
+    "libais-py": {
+      "package": "libais",
+      "registry": "pypi",
+      "benchmarked_version": "0.17",
+      "benchmarked_release_date": "2018-01-17",
+      "latest_version": "0.17",
+      "latest_release_date": "2018-01-17",
+      "releases_behind": 0,
+      "days_since_latest_release": 3252,
+      "days_since_benchmarked_release": 3252,
+      "retrieved_at": "2026-12-13T08:10:25+00:00"
+    },
+    "marlin": {
       "package": "marlin-ais",
       "registry": "crates",
       "benchmarked_version": "0.3.0",
@@ -74,7 +74,7 @@
       "days_since_benchmarked_release": 65,
       "retrieved_at": "2026-12-13T08:10:25+00:00"
     },
-    "marlin": {
+    "marlin-py": {
       "package": "marlin-py",
       "registry": "pypi",
       "benchmarked_version": "0.3.0",

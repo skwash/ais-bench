@@ -34,8 +34,8 @@
     "other": 0
   },
   "decoded_out_of_scope": 0,
-  "records": 391816,
+  "records": 390454,
   "decoded_records": 315656,
-  "error_records": 1363,
+  "error_records": 1,
   "unsupported_records": 74797
 }

@@ -1,5 +1,5 @@
 {
-  "adapter": "marlin-native",
+  "adapter": "marlin-py",
   "dataset": "vernon-2016",
   "schema": 1,
   "reference_total": 390453,
@@ -34,8 +34,8 @@
     "other": 0
   },
   "decoded_out_of_scope": 0,
-  "records": 390454,
+  "records": 391816,
   "decoded_records": 315656,
-  "error_records": 1,
+  "error_records": 1363,
   "unsupported_records": 74797
 }

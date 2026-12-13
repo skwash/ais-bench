@@ -236,69 +236,69 @@
     },
     "5": {
       "golden": 13382,
-      "decoded": 13381,
+      "decoded": 13382,
       "unsupported": 0,
       "errors": 0,
       "crashes": 0,
-      "missing": 1,
+      "missing": 0,
       "wrong_type": 0,
       "fields": {
         "repeat": {
-          "correct": 13381
+          "correct": 13382
         },
         "mmsi": {
-          "correct": 13381
+          "correct": 13382
         },
         "ais_version": {
-          "correct": 13381
+          "correct": 13382
         },
         "imo": {
-          "correct": 13381
+          "correct": 13382
         },
         "callsign": {
-          "correct": 13381
+          "correct": 13382
         },
         "name": {
-          "correct": 13381
+          "correct": 13382
         },
         "ship_type": {
-          "correct": 13381
+          "correct": 13382
         },
         "dim_bow": {
-          "correct": 13381
+          "correct": 13382
         },
         "dim_stern": {
-          "correct": 13381
+          "correct": 13382
         },
         "dim_port": {
-          "correct": 13381
+          "correct": 13382
         },
         "dim_starboard": {
-          "correct": 13381
+          "correct": 13382
         },
         "epfd": {
-          "correct": 13381
+          "correct": 13382
         },
         "eta_month": {
-          "correct": 13381
+          "correct": 13382
         },
         "eta_day": {
-          "correct": 13381
+          "correct": 13382
         },
         "eta_hour": {
-          "correct": 13381
+          "correct": 13382
         },
         "eta_minute": {
-          "correct": 13381
+          "correct": 13382
         },
         "draught": {
-          "correct": 13381
+          "correct": 13382
         },
         "destination": {
-          "correct": 13381
+          "correct": 13382
         },
         "dte": {
-          "correct": 13381
+          "correct": 13382
         }
       },
       "examples": {},
@@ -308,9 +308,9 @@
       "golden": 1326,
       "decoded": 10,
       "unsupported": 0,
-      "errors": 0,
+      "errors": 1316,
       "crashes": 0,
-      "missing": 1316,
+      "missing": 0,
       "wrong_type": 0,
       "fields": {
         "repeat": {
@@ -354,7 +354,10 @@
           }
         ]
       },
-      "error_examples": {}
+      "error_examples": {
+        "NoMessage": "NoMessage: CreateAisMsg returned no message",
+        "DecodeError": "DecodeError: AIS_ERR_BAD_BIT_COUNT"
+      }
     },
     "7": {
       "golden": 1378,
@@ -401,28 +404,31 @@
     },
     "8": {
       "golden": 2748,
-      "decoded": 45,
+      "decoded": 48,
       "unsupported": 0,
-      "errors": 0,
-      "crashes": 2,
-      "missing": 2701,
+      "errors": 2700,
+      "crashes": 0,
+      "missing": 0,
       "wrong_type": 0,
       "fields": {
         "repeat": {
-          "correct": 45
+          "correct": 48
         },
         "mmsi": {
-          "correct": 45
+          "correct": 48
         },
         "dac": {
-          "correct": 45
+          "correct": 48
         },
         "fid": {
-          "absent": 45
+          "absent": 48
         }
       },
       "examples": {},
-      "error_examples": {}
+      "error_examples": {
+        "NoMessage": "NoMessage: CreateAisMsg returned no message",
+        "DecodeError": "DecodeError: AIS_ERR_BAD_BIT_COUNT"
+      }
     },
     "9": {
       "golden": 681,
@@ -662,9 +668,9 @@
       "golden": 652,
       "decoded": 518,
       "unsupported": 0,
-      "errors": 0,
+      "errors": 134,
       "crashes": 0,
-      "missing": 134,
+      "missing": 0,
       "wrong_type": 0,
       "fields": {
         "repeat": {
@@ -699,7 +705,9 @@
         }
       },
       "examples": {},
-      "error_examples": {}
+      "error_examples": {
+        "DecodeError": "DecodeError: AIS_ERR_BAD_BIT_COUNT"
+      }
     },
     "16": {
       "golden": 75,
@@ -742,9 +750,9 @@
       "golden": 307,
       "decoded": 297,
       "unsupported": 0,
-      "errors": 0,
+      "errors": 10,
       "crashes": 0,
-      "missing": 10,
+      "missing": 0,
       "wrong_type": 0,
       "fields": {
         "repeat": {
@@ -763,7 +771,9 @@
         }
       },
       "examples": {},
-      "error_examples": {}
+      "error_examples": {
+        "DecodeError": "DecodeError: AIS_ERR_BAD_BIT_COUNT"
+      }
     },
     "18": {
       "golden": 39993,
@@ -1346,1026 +1356,1015 @@
     }
   },
   "extra_records": 0,
-  "crash_lines": [
-    {
-      "line": 80935,
-      "message_type": 8,
-      "layout": "broadcast_binary"
-    },
-    {
-      "line": 203367,
-      "message_type": 8,
-      "layout": "broadcast_binary"
-    }
-  ],
+  "crash_lines": [],
   "totals": {
     "golden": 209914,
-    "decoded": 205750,
+    "decoded": 205754,
     "unsupported": 0,
-    "errors": 0,
-    "crashes": 2,
-    "missing": 4162,
+    "errors": 4160,
+    "crashes": 0,
+    "missing": 0,
     "wrong_type": 0,
-    "field_correct": 2527879,
+    "field_correct": 2527907,
     "field_sentinel": 124691,
-    "field_absent": 220278,
+    "field_absent": 220281,
     "field_wrong": 10097
   },
   "binary_pairs": {
     "6": {
       "1/0": {
         "decoded": 9,
-        "dropped": 1
+        "error": 1
       },
       "1/1": {
-        "dropped": 8
+        "error": 8
       },
       "1/2": {
-        "dropped": 11
+        "error": 11
       },
       "1/3": {
-        "dropped": 8
+        "error": 8
       },
       "1/4": {
-        "dropped": 7
+        "error": 7
       },
       "1/5": {
-        "dropped": 3
+        "error": 3
       },
       "1/6": {
-        "dropped": 5
+        "error": 5
       },
       "1/7": {
-        "dropped": 5
+        "error": 5
       },
       "1/8": {
-        "dropped": 7
+        "error": 7
       },
       "1/9": {
-        "dropped": 6
+        "error": 6
       },
       "1/10": {
-        "dropped": 4
+        "error": 4
       },
       "1/11": {
-        "dropped": 7
+        "error": 7
       },
       "1/12": {
-        "dropped": 5
+        "error": 5
       },
       "1/13": {
-        "dropped": 6
+        "error": 6
       },
       "1/14": {
-        "dropped": 3
+        "error": 3
       },
       "1/15": {
-        "dropped": 4
+        "error": 4
       },
       "1/16": {
-        "dropped": 7
+        "error": 7
       },
       "1/17": {
-        "dropped": 6
+        "error": 6
       },
       "1/18": {
-        "dropped": 10
+        "error": 10
       },
       "1/19": {
-        "dropped": 10
+        "error": 10
       },
       "1/20": {
-        "dropped": 11
+        "error": 11
       },
       "1/21": {
-        "dropped": 7
+        "error": 7
       },
       "1/22": {
-        "dropped": 14
+        "error": 14
       },
       "1/23": {
-        "dropped": 8
+        "error": 8
       },
       "1/24": {
-        "dropped": 8
+        "error": 8
       },
       "1/25": {
         "decoded": 1
       },
       "1/26": {
-        "dropped": 8
+        "error": 8
       },
       "1/27": {
-        "dropped": 7
+        "error": 7
       },
       "1/28": {
-        "dropped": 9
+        "error": 9
       },
       "1/29": {
-        "dropped": 2
+        "error": 2
       },
       "1/30": {
-        "dropped": 6
+        "error": 6
       },
       "1/31": {
-        "dropped": 10
+        "error": 10
       },
       "1/32": {
-        "dropped": 10
+        "error": 10
       },
       "1/33": {
-        "dropped": 4
+        "error": 4
       },
       "1/34": {
-        "dropped": 12
+        "error": 12
       },
       "1/35": {
-        "dropped": 9
+        "error": 9
       },
       "1/36": {
-        "dropped": 9
+        "error": 9
       },
       "1/37": {
-        "dropped": 7
+        "error": 7
       },
       "1/38": {
-        "dropped": 8
+        "error": 8
       },
       "1/39": {
-        "dropped": 13
+        "error": 13
       },
       "1/40": {
-        "dropped": 9
+        "error": 9
       },
       "200/0": {
-        "dropped": 11
+        "error": 11
       },
       "200/1": {
-        "dropped": 11
+        "error": 11
       },
       "200/2": {
-        "dropped": 8
+        "error": 8
       },
       "200/3": {
-        "dropped": 6
+        "error": 6
       },
       "200/4": {
-        "dropped": 7
+        "error": 7
       },
       "200/5": {
-        "dropped": 5
+        "error": 5
       },
       "200/6": {
-        "dropped": 11
+        "error": 11
       },
       "200/7": {
-        "dropped": 9
+        "error": 9
       },
       "200/8": {
-        "dropped": 8
+        "error": 8
       },
       "200/9": {
-        "dropped": 8
+        "error": 8
       },
       "200/10": {
-        "dropped": 7
+        "error": 7
       },
       "200/11": {
-        "dropped": 8
+        "error": 8
       },
       "200/12": {
-        "dropped": 10
+        "error": 10
       },
       "200/13": {
-        "dropped": 9
+        "error": 9
       },
       "200/14": {
-        "dropped": 3
+        "error": 3
       },
       "200/15": {
-        "dropped": 8
+        "error": 8
       },
       "200/16": {
-        "dropped": 7
+        "error": 7
       },
       "200/17": {
-        "dropped": 5
+        "error": 5
       },
       "200/18": {
-        "dropped": 12
+        "error": 12
       },
       "200/19": {
-        "dropped": 6
+        "error": 6
       },
       "200/20": {
-        "dropped": 7
+        "error": 7
       },
       "200/21": {
-        "dropped": 4
+        "error": 4
       },
       "200/22": {
-        "dropped": 15
+        "error": 15
       },
       "200/23": {
-        "dropped": 11
+        "error": 11
       },
       "200/24": {
-        "dropped": 8
+        "error": 8
       },
       "200/25": {
-        "dropped": 10
+        "error": 10
       },
       "200/26": {
-        "dropped": 6
+        "error": 6
       },
       "200/27": {
-        "dropped": 9
+        "error": 9
       },
       "200/28": {
-        "dropped": 7
+        "error": 7
       },
       "200/29": {
-        "dropped": 2
+        "error": 2
       },
       "200/30": {
-        "dropped": 10
+        "error": 10
       },
       "200/31": {
-        "dropped": 10
+        "error": 10
       },
       "200/32": {
-        "dropped": 12
+        "error": 12
       },
       "200/33": {
-        "dropped": 10
+        "error": 10
       },
       "200/34": {
-        "dropped": 10
+        "error": 10
       },
       "200/35": {
-        "dropped": 12
+        "error": 12
       },
       "200/36": {
-        "dropped": 7
+        "error": 7
       },
       "200/37": {
-        "dropped": 3
+        "error": 3
       },
       "200/38": {
-        "dropped": 4
+        "error": 4
       },
       "200/39": {
-        "dropped": 5
+        "error": 5
       },
       "200/40": {
-        "dropped": 7
+        "error": 7
       },
       "366/0": {
-        "dropped": 10
+        "error": 10
       },
       "366/1": {
-        "dropped": 7
+        "error": 7
       },
       "366/2": {
-        "dropped": 12
+        "error": 12
       },
       "366/3": {
-        "dropped": 5
+        "error": 5
       },
       "366/4": {
-        "dropped": 12
+        "error": 12
       },
       "366/5": {
-        "dropped": 8
+        "error": 8
       },
       "366/6": {
-        "dropped": 9
+        "error": 9
       },
       "366/7": {
-        "dropped": 6
+        "error": 6
       },
       "366/8": {
-        "dropped": 8
+        "error": 8
       },
       "366/9": {
-        "dropped": 3
+        "error": 3
       },
       "366/10": {
-        "dropped": 4
+        "error": 4
       },
       "366/11": {
-        "dropped": 13
+        "error": 13
       },
       "366/12": {
-        "dropped": 8
+        "error": 8
       },
       "366/13": {
-        "dropped": 12
+        "error": 12
       },
       "366/14": {
-        "dropped": 9
+        "error": 9
       },
       "366/15": {
-        "dropped": 10
+        "error": 10
       },
       "366/16": {
-        "dropped": 8
+        "error": 8
       },
       "366/17": {
-        "dropped": 5
+        "error": 5
       },
       "366/18": {
-        "dropped": 11
+        "error": 11
       },
       "366/19": {
-        "dropped": 7
+        "error": 7
       },
       "366/20": {
-        "dropped": 9
+        "error": 9
       },
       "366/21": {
-        "dropped": 12
+        "error": 12
       },
       "366/22": {
-        "dropped": 11
+        "error": 11
       },
       "366/23": {
-        "dropped": 15
+        "error": 15
       },
       "366/24": {
-        "dropped": 11
+        "error": 11
       },
       "366/25": {
-        "dropped": 9
+        "error": 9
       },
       "366/26": {
-        "dropped": 8
+        "error": 8
       },
       "366/27": {
-        "dropped": 8
+        "error": 8
       },
       "366/28": {
-        "dropped": 7
+        "error": 7
       },
       "366/29": {
-        "dropped": 10
+        "error": 10
       },
       "366/30": {
-        "dropped": 10
+        "error": 10
       },
       "366/31": {
-        "dropped": 9
+        "error": 9
       },
       "366/32": {
-        "dropped": 10
+        "error": 10
       },
       "366/33": {
-        "dropped": 7
+        "error": 7
       },
       "366/34": {
-        "dropped": 9
+        "error": 9
       },
       "366/35": {
-        "dropped": 9
+        "error": 9
       },
       "366/36": {
-        "dropped": 8
+        "error": 8
       },
       "366/37": {
-        "dropped": 8
+        "error": 8
       },
       "366/38": {
-        "dropped": 10
+        "error": 10
       },
       "366/39": {
-        "dropped": 6
+        "error": 6
       },
       "366/40": {
-        "dropped": 10
+        "error": 10
       },
       "367/0": {
-        "dropped": 11
+        "error": 11
       },
       "367/1": {
-        "dropped": 7
+        "error": 7
       },
       "367/2": {
-        "dropped": 11
+        "error": 11
       },
       "367/3": {
-        "dropped": 8
+        "error": 8
       },
       "367/4": {
-        "dropped": 7
+        "error": 7
       },
       "367/5": {
-        "dropped": 9
+        "error": 9
       },
       "367/6": {
-        "dropped": 14
+        "error": 14
       },
       "367/7": {
-        "dropped": 4
+        "error": 4
       },
       "367/8": {
-        "dropped": 3
+        "error": 3
       },
       "367/9": {
-        "dropped": 8
+        "error": 8
       },
       "367/10": {
-        "dropped": 8
+        "error": 8
       },
       "367/11": {
-        "dropped": 4
+        "error": 4
       },
       "367/12": {
-        "dropped": 3
+        "error": 3
       },
       "367/13": {
-        "dropped": 3
+        "error": 3
       },
       "367/14": {
-        "dropped": 7
+        "error": 7
       },
       "367/15": {
-        "dropped": 10
+        "error": 10
       },
       "367/16": {
-        "dropped": 10
+        "error": 10
       },
       "367/17": {
-        "dropped": 13
+        "error": 13
       },
       "367/18": {
-        "dropped": 10
+        "error": 10
       },
       "367/19": {
-        "dropped": 2
+        "error": 2
       },
       "367/20": {
-        "dropped": 11
+        "error": 11
       },
       "367/21": {
-        "dropped": 8
+        "error": 8
       },
       "367/22": {
-        "dropped": 16
+        "error": 16
       },
       "367/23": {
-        "dropped": 12
+        "error": 12
       },
       "367/24": {
-        "dropped": 6
+        "error": 6
       },
       "367/25": {
-        "dropped": 11
+        "error": 11
       },
       "367/26": {
-        "dropped": 5
+        "error": 5
       },
       "367/27": {
-        "dropped": 6
+        "error": 6
       },
       "367/28": {
-        "dropped": 7
+        "error": 7
       },
       "367/29": {
-        "dropped": 2
+        "error": 2
       },
       "367/30": {
-        "dropped": 6
+        "error": 6
       },
       "367/31": {
-        "dropped": 11
+        "error": 11
       },
       "367/32": {
-        "dropped": 10
+        "error": 10
       },
       "367/33": {
-        "dropped": 6
+        "error": 6
       },
       "367/34": {
-        "dropped": 7
+        "error": 7
       },
       "367/35": {
-        "dropped": 7
+        "error": 7
       },
       "367/36": {
-        "dropped": 5
+        "error": 5
       },
       "367/37": {
-        "dropped": 12
+        "error": 12
       },
       "367/38": {
-        "dropped": 11
+        "error": 11
       },
       "367/39": {
-        "dropped": 12
+        "error": 12
       },
       "367/40": {
-        "dropped": 8
+        "error": 8
       }
     },
     "8": {
       "1/0": {
         "decoded": 23,
-        "dropped": 4
+        "error": 4
       },
       "1/1": {
-        "dropped": 14
+        "error": 14
       },
       "1/2": {
-        "dropped": 11
+        "error": 11
       },
       "1/3": {
-        "dropped": 19
+        "error": 19
       },
       "1/4": {
-        "dropped": 18
+        "error": 18
       },
       "1/5": {
-        "dropped": 19
+        "error": 19
       },
       "1/6": {
-        "dropped": 18
+        "error": 18
       },
       "1/7": {
-        "dropped": 16
+        "error": 16
       },
       "1/8": {
-        "dropped": 18
+        "error": 18
       },
       "1/9": {
-        "dropped": 17
+        "error": 17
       },
       "1/10": {
-        "dropped": 17
+        "error": 17
       },
       "1/11": {
-        "dropped": 18
+        "error": 18
       },
       "1/12": {
-        "dropped": 17
+        "error": 17
       },
       "1/13": {
-        "dropped": 18
+        "error": 18
       },
       "1/14": {
-        "dropped": 16
+        "error": 16
       },
       "1/15": {
-        "dropped": 20
+        "error": 20
       },
       "1/16": {
-        "dropped": 24
+        "error": 24
       },
       "1/17": {
-        "dropped": 11,
+        "error": 11,
         "decoded": 1
       },
       "1/18": {
-        "dropped": 8
+        "error": 8
       },
       "1/19": {
-        "dropped": 15
+        "error": 15
       },
       "1/20": {
-        "dropped": 18
+        "error": 18
       },
       "1/21": {
-        "dropped": 26
+        "error": 26
       },
       "1/22": {
-        "dropped": 13,
+        "error": 13,
         "decoded": 5
       },
       "1/23": {
-        "dropped": 19
+        "error": 19
       },
       "1/24": {
-        "dropped": 25
+        "error": 25
       },
       "1/25": {
-        "dropped": 17
+        "error": 17
       },
       "1/26": {
-        "dropped": 14,
-        "decoded": 3,
-        "crash": 2
+        "error": 14,
+        "decoded": 5
       },
       "1/27": {
-        "dropped": 12
+        "error": 12
       },
       "1/28": {
-        "dropped": 12
+        "error": 12
       },
       "1/29": {
         "decoded": 12,
-        "dropped": 2
+        "error": 2
       },
       "1/30": {
-        "dropped": 27
+        "error": 27
       },
       "1/31": {
-        "dropped": 11
+        "error": 11
       },
       "1/32": {
-        "dropped": 21
+        "error": 21
       },
       "1/33": {
-        "dropped": 12
+        "error": 12
       },
       "1/34": {
-        "dropped": 12
+        "error": 12
       },
       "1/35": {
-        "dropped": 16
+        "error": 16
       },
       "1/36": {
-        "dropped": 10
+        "error": 10
       },
       "1/37": {
-        "dropped": 20
+        "error": 20
       },
       "1/38": {
-        "dropped": 16
+        "error": 16
       },
       "1/39": {
-        "dropped": 20
+        "error": 20
       },
       "1/40": {
-        "dropped": 15
+        "error": 15
       },
       "200/0": {
-        "dropped": 14
+        "error": 14
       },
       "200/1": {
-        "dropped": 23
+        "error": 23
       },
       "200/2": {
-        "dropped": 8
+        "error": 8
       },
       "200/3": {
-        "dropped": 10
+        "error": 10
       },
       "200/4": {
-        "dropped": 17
+        "error": 17
       },
       "200/5": {
-        "dropped": 26
+        "error": 26
       },
       "200/6": {
-        "dropped": 14
+        "error": 14
       },
       "200/7": {
-        "dropped": 14
+        "error": 14
       },
       "200/8": {
-        "dropped": 18
+        "error": 18
       },
       "200/9": {
-        "dropped": 15
+        "error": 15
       },
       "200/10": {
-        "dropped": 19
+        "error": 19
       },
       "200/11": {
-        "dropped": 18
+        "error": 18
       },
       "200/12": {
-        "dropped": 23
+        "error": 23
       },
       "200/13": {
-        "dropped": 18
+        "error": 18
       },
       "200/14": {
-        "dropped": 11
+        "error": 11
       },
       "200/15": {
-        "dropped": 13
+        "error": 13
       },
       "200/16": {
-        "dropped": 14
+        "error": 14
       },
       "200/17": {
-        "dropped": 9
+        "error": 9
       },
       "200/18": {
-        "dropped": 12
+        "error": 12
       },
       "200/19": {
-        "dropped": 17
+        "error": 17
       },
       "200/20": {
-        "dropped": 20
+        "error": 20
       },
       "200/21": {
-        "dropped": 18
+        "error": 18
       },
       "200/22": {
-        "dropped": 24
+        "error": 24
       },
       "200/23": {
-        "dropped": 24
+        "error": 24
       },
       "200/24": {
-        "dropped": 18
+        "error": 18
       },
       "200/25": {
-        "dropped": 16
+        "error": 16
       },
       "200/26": {
-        "dropped": 22
+        "error": 22
       },
       "200/27": {
-        "dropped": 20
+        "error": 20
       },
       "200/28": {
-        "dropped": 20
+        "error": 20
       },
       "200/29": {
-        "dropped": 16
+        "error": 16
       },
       "200/30": {
-        "dropped": 14
+        "error": 14
       },
       "200/31": {
-        "dropped": 18
+        "error": 18
       },
       "200/32": {
-        "dropped": 17
+        "error": 17
       },
       "200/33": {
-        "dropped": 10
+        "error": 10
       },
       "200/34": {
-        "dropped": 18
+        "error": 18
       },
       "200/35": {
-        "dropped": 17
+        "error": 17
       },
       "200/36": {
-        "dropped": 16
+        "error": 16
       },
       "200/37": {
-        "dropped": 17
+        "error": 17
       },
       "200/38": {
-        "dropped": 27
+        "error": 27
       },
       "200/39": {
-        "dropped": 20
+        "error": 20
       },
       "200/40": {
-        "dropped": 12,
+        "error": 12,
         "decoded": 1
       },
       "366/0": {
-        "dropped": 17
+        "error": 17
       },
       "366/1": {
-        "dropped": 15
+        "error": 15
       },
       "366/2": {
-        "dropped": 15
+        "error": 15
       },
       "366/3": {
-        "dropped": 13
+        "error": 13
       },
       "366/4": {
-        "dropped": 19
+        "error": 19
       },
       "366/5": {
-        "dropped": 13
+        "error": 13
       },
       "366/6": {
-        "dropped": 18
+        "error": 18
       },
       "366/7": {
-        "dropped": 16
+        "error": 16
       },
       "366/8": {
-        "dropped": 11
+        "error": 11
       },
       "366/9": {
-        "dropped": 13
+        "error": 13
       },
       "366/10": {
-        "dropped": 10
+        "error": 10
       },
       "366/11": {
-        "dropped": 9
+        "error": 9
       },
       "366/12": {
-        "dropped": 20
+        "error": 20
       },
       "366/13": {
-        "dropped": 17
+        "error": 17
       },
       "366/14": {
-        "dropped": 11
+        "error": 11
       },
       "366/15": {
-        "dropped": 20
+        "error": 20
       },
       "366/16": {
-        "dropped": 20
+        "error": 20
       },
       "366/17": {
-        "dropped": 23
+        "error": 23
       },
       "366/18": {
-        "dropped": 13
+        "error": 13
       },
       "366/19": {
-        "dropped": 17
+        "error": 17
       },
       "366/20": {
-        "dropped": 19
+        "error": 19
       },
       "366/21": {
-        "dropped": 17
+        "error": 17
       },
       "366/22": {
-        "dropped": 21
+        "error": 21
       },
       "366/23": {
-        "dropped": 13
+        "error": 13
       },
       "366/24": {
-        "dropped": 22
+        "error": 22
       },
       "366/25": {
-        "dropped": 19
+        "error": 19
       },
       "366/26": {
-        "dropped": 24
+        "error": 24
       },
       "366/27": {
-        "dropped": 8
+        "error": 8
       },
       "366/28": {
-        "dropped": 20
+        "error": 20
       },
       "366/29": {
-        "dropped": 21
+        "error": 21
       },
       "366/30": {
-        "dropped": 18
+        "error": 18
       },
       "366/31": {
-        "dropped": 17
+        "error": 17
       },
       "366/32": {
-        "dropped": 17
+        "error": 17
       },
       "366/33": {
-        "dropped": 14
+        "error": 14
       },
       "366/34": {
-        "dropped": 20
+        "error": 20
       },
       "366/35": {
-        "dropped": 16
+        "error": 16
       },
       "366/36": {
-        "dropped": 17
+        "error": 17
       },
       "366/37": {
-        "dropped": 21
+        "error": 21
       },
       "366/38": {
-        "dropped": 21
+        "error": 21
       },
       "366/39": {
-        "dropped": 14
+        "error": 14
       },
       "366/40": {
-        "dropped": 13
+        "error": 13
       },
       "367/0": {
-        "dropped": 12
+        "error": 12
       },
       "367/1": {
-        "dropped": 16
+        "error": 16
       },
       "367/2": {
-        "dropped": 26
+        "error": 26
       },
       "367/3": {
-        "dropped": 17
+        "error": 17
       },
       "367/4": {
-        "dropped": 16
+        "error": 16
       },
       "367/5": {
-        "dropped": 20
+        "error": 20
       },
       "367/6": {
-        "dropped": 21
+        "error": 21
       },
       "367/7": {
-        "dropped": 17
+        "error": 17
       },
       "367/8": {
-        "dropped": 24
+        "error": 24
       },
       "367/9": {
-        "dropped": 17
+        "error": 17
       },
       "367/10": {
-        "dropped": 13
+        "error": 13
       },
       "367/11": {
-        "dropped": 17
+        "error": 17
       },
       "367/12": {
-        "dropped": 22
+        "error": 22
       },
       "367/13": {
-        "dropped": 13
+        "error": 13
       },
       "367/14": {
-        "dropped": 16
+        "error": 16
       },
       "367/15": {
-        "dropped": 12
+        "error": 12
       },
       "367/16": {
-        "dropped": 17
+        "error": 17
       },
       "367/17": {
-        "dropped": 20
+        "error": 20
       },
       "367/18": {
-        "dropped": 12
+        "error": 12
       },
       "367/19": {
-        "dropped": 12
+        "error": 12
       },
       "367/20": {
-        "dropped": 13
+        "error": 13
       },
       "367/21": {
-        "dropped": 11
+        "error": 11
       },
       "367/22": {
-        "dropped": 11
+        "error": 10,
+        "decoded": 1
       },
       "367/23": {
-        "dropped": 11
+        "error": 11
       },
       "367/24": {
-        "dropped": 16
+        "error": 16
       },
       "367/25": {
-        "dropped": 17
+        "error": 17
       },
       "367/26": {
-        "dropped": 15
+        "error": 15
       },
       "367/27": {
-        "dropped": 16
+        "error": 16
       },
       "367/28": {
-        "dropped": 14
+        "error": 14
       },
       "367/29": {
-        "dropped": 16
+        "error": 16
       },
       "367/30": {
-        "dropped": 22
+        "error": 22
       },
       "367/31": {
-        "dropped": 20
+        "error": 20
       },
       "367/32": {
-        "dropped": 22
+        "error": 22
       },
       "367/33": {
-        "dropped": 17
+        "error": 17
       },
       "367/34": {
-        "dropped": 13
+        "error": 13
       },
       "367/35": {
-        "dropped": 17
+        "error": 17
       },
       "367/36": {
-        "dropped": 13
+        "error": 13
       },
       "367/37": {
-        "dropped": 20
+        "error": 20
       },
       "367/38": {
-        "dropped": 15
+        "error": 15
       },
       "367/39": {
-        "dropped": 15
+        "error": 15
       },
       "367/40": {
-        "dropped": 12
+        "error": 12
       }
     }
   },

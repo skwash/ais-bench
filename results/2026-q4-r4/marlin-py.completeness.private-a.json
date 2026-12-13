@@ -1,5 +1,5 @@
 {
-  "adapter": "marlin-native",
+  "adapter": "marlin-py",
   "dataset": "private-a",
   "schema": 1,
   "reference_total": 31182819,
