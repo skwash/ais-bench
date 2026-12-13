@@ -46,6 +46,7 @@ PAGES = [
     ("capability.html", "Capability"),
     ("accuracy.html", "Accuracy"),
     ("binary.html", "Binary messages"),
+    ("types.html", "Message types"),
     ("robustness.html", "Robustness"),
     ("performance.html", "Performance"),
     ("datasets.html", "Datasets"),
@@ -69,6 +70,7 @@ def load_results(results_dir: Path) -> dict:
         "describe": {},
         "maintenance": {},
         "completeness": {},
+        "type_samples": None,
     }
     for path in sorted(results_dir.glob("*.json")):
         stem = path.name[: -len(".json")]
@@ -77,6 +79,8 @@ def load_results(results_dir: Path) -> dict:
             results[parts[1]][parts[0]] = json.loads(path.read_text())
         elif len(parts) == 3 and parts[1] in ("perf", "completeness"):
             results[parts[1]].setdefault(parts[2], {})[parts[0]] = json.loads(path.read_text())
+        elif stem == "type-samples":
+            results["type_samples"] = json.loads(path.read_text())
         elif stem == "maintenance":
             results["maintenance"] = json.loads(path.read_text())
         elif len(parts) == 2 and parts[1] == "describe":
@@ -449,7 +453,8 @@ def _capability(results: dict, libraries: dict, adapters: list[str]) -> str:
     out += [
         _h2("Message types"),
         '<p class="note">From the synthetic dataset. "full" means every message decoded '
-        "with every field present and correct. Other cells show what is missing.</p>",
+        "with every field present and correct. Other cells show what is missing. Each type number links to the "
+        '<a href="types.html">page of that type</a>.</p>',
         _table(["Type"] + [_label(a, results) for a in adapters], rows, classes),
     ]
     return "".join(out)
@@ -1099,9 +1104,9 @@ def _method() -> str:
         "scores, "
         "with equal weights. The site never shows it. It only sets the order of the libraries on every page, highest "
         "first, with ties in alphabetical order. The color of a library does not depend on that order.</p>"
-        "<p>Message type numbers link to the USCG Navigation Center (navcen.uscg.gov). The Navigation Center has one "
-        "page for each of a few message groups, so several types share a link. The other types link to its list of "
-        "all AIS messages.</p>" + _h2("Software on this site") + _METHOD_SOFTWARE
+        "<p>Message type numbers link to the page of that type on this site. Each type page links to the matching "
+        "section of the gpsd AIVDM page, to the ITU-R M.1371 page, and, for a few types, to the USCG Navigation "
+        "Center.</p>" + _h2("Software on this site") + _METHOD_SOFTWARE
     )
 
 
@@ -1157,6 +1162,11 @@ def build_site(results_dir: Path, libraries_dir: Path, out_dir: Path) -> list[Pa
         "datasets.html": _datasets(results),
         "method.html": _method(),
     }
+    from ais_bench.type_pages import INDEX_PAGE, type_pages
+
+    labels = {adapter: _label(adapter, results) for adapter in adapters}
+    type_bodies = type_pages(results["type_samples"], adapters, labels)
+    bodies[INDEX_PAGE] = type_bodies[INDEX_PAGE][1]
     out_dir.mkdir(parents=True, exist_ok=True)
     _copy_assets(out_dir)
     written = []
@@ -1164,6 +1174,11 @@ def build_site(results_dir: Path, libraries_dir: Path, out_dir: Path) -> list[Pa
         path = out_dir / href
         path.write_text(_page(title, bodies[href], href, f"Built from {results_dir.name}", charts[href]))
         written.append(path)
+    for href, (title, body) in type_bodies.items():
+        if href != INDEX_PAGE:
+            path = out_dir / href
+            path.write_text(_page(title, body, INDEX_PAGE, f"Built from {results_dir.name}", ChartSet()))
+            written.append(path)
     return written
 
 
@@ -1279,6 +1294,18 @@ def _validate_binary_pairs(name: str, report: dict) -> list[str]:
     return problems
 
 
+def _validate_type_samples(path: Path) -> list[str]:
+    try:
+        document = json.loads(path.read_text())
+    except json.JSONDecodeError as error:
+        return [f"{path.name}: {error}"]
+    if not isinstance(document, dict) or {"schema", "dataset", "types"} - set(document):
+        return [f"{path.name}: missing keys"]
+    if document["dataset"] != "synthetic-v1":
+        return [f"{path.name}: samples must come from the synthetic dataset"]
+    return []
+
+
 def validate_results(results_dir: Path) -> list[str]:
     """Return the problems in a results directory. An empty list means the site can build from it."""
     from ais_bench.perf import SCHEMA_VERSION
@@ -1290,6 +1317,9 @@ def validate_results(results_dir: Path) -> list[str]:
     for path in paths:
         if path.name == "maintenance.json":
             problems += _validate_maintenance(path)
+            continue
+        if path.name == "type-samples.json":
+            problems += _validate_type_samples(path)
             continue
         parts = path.name[: -len(".json")].split(".")
         kind = parts[1] if len(parts) >= 2 else ""

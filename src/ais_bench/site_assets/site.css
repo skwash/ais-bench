@@ -64,3 +64,20 @@ summary {
 .card-body p {
   overflow-wrap: anywhere;
 }
+.sample-table td,
+.sample-table th {
+  overflow-wrap: anywhere;
+}
+.sample-libraries td,
+.sample-libraries th {
+  white-space: nowrap;
+}
+.sample-libraries .note {
+  white-space: normal;
+  min-width: 11rem;
+}
+.sample-libraries th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--bs-body-bg);
+}
