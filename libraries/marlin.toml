@@ -10,3 +10,21 @@ color = "#00a888"
 
 registry = "crates"
 package = "marlin-ais"
+
+[input_handling]
+tag_blocks = "ignored"
+tag_blocks_note = "The harness reassembler (native/marlin) skips a leading tag block. The crate envelope parser also accepts one and keeps the raw bytes in RawSentence.tag_block, but marlin-ais does not read them."
+checksum_default = "enforced"
+checksum_configurable = false
+checksum_option = ""
+checksum_note = "Harness: a bad or missing checksum is dropped with no record. Crate AisFragmentParser (--assembler crate): a mismatch gives EnvelopeError::ChecksumMismatch. Hex case is ignored. A tag block checksum is advisory."
+invalid_data = "The harness drops bad lines with no record. The crate returns a typed AisError for each bad item (checksum, fill bits, armor, short payload, fragment order) A truncated sentence can swallow the next good one."
+repair = "none"
+repair_note = "None in marlin-ais 0.3.0. The caller handles each Result. Unreleased proposal, fork PR 5: AisDecodeOptions with ShortPayload::Pad and LongPayload::Reject, and AisMessage::corrections."
+sources = [
+  "https://github.com/jkr78/marlin",
+  "marlin-ais 0.3.0 and marlin-nmea-envelope 0.3.0 crate source: src/error.rs, src/parser.rs, src/reassembly.rs",
+  "native/marlin/src/main.rs lines 63-165 (harness reassembler)",
+  "https://github.com/skwash/marlin/pull/5 (unmerged proposal)",
+  "docs/input-handling.md#marlin",
+]

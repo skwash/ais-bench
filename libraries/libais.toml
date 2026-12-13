@@ -10,3 +10,20 @@ color = "#e76624"
 
 registry = "pypi"
 package = "libais"
+
+[input_handling]
+tag_blocks = "ignored"
+tag_blocks_note = "The harness reassembler (native/libais) skips a leading tag block and reads no field. The library VdmStream does not accept tag blocks: a line must start with an exclamation mark."
+checksum_default = "enforced"
+checksum_configurable = false
+checksum_option = ""
+checksum_note = "The harness reassembler checks the checksum (hex case ignored) and drops a bad or missing one with no record. VdmStream does the same check and has no option. Text after the checksum is ignored by the harness only."
+invalid_data = "The harness drops bad lines with no record. CreateAisMsg returns an error status (for example AIS_ERR_BAD_BIT_COUNT or AIS_ERR_BAD_NMEA_CHR) or no message for a short or damaged payload."
+repair = "none"
+repair_note = "None. CreateAisMsg and VdmStream have no policy option. The pad count and the character set are checked, and each message class checks its own bit count."
+sources = [
+  "https://github.com/schwehr/libais",
+  "libais 0.17 C++ source: src/libais/vdm.cpp lines 44-100, 160-240, 310-345; src/libais/ais_bitset.cpp lines 7-47; src/libais/ais.cpp lines 70-92",
+  "native/libais/ais_bench_libais.cpp lines 92-180 (harness reassembler)",
+  "docs/input-handling.md#libais",
+]

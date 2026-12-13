@@ -9,3 +9,19 @@ color = "#a86f00"
 
 registry = "npm"
 package = "aisparser"
+
+[input_handling]
+tag_blocks = "error"
+tag_blocks_note = "No tag block support. A line that starts with a backslash gives an INVALID result (comma count) or an UNSUPPORTED result, with or without the checksum option."
+checksum_default = "ignored"
+checksum_configurable = true
+checksum_option = "checksum (constructor option or parse() option)"
+checksum_note = "Default false: a bad checksum still gives VALID. When true, a mismatch gives INVALID. The check needs uppercase hex and no trailing text, so a lowercase checksum or a missing one is also INVALID."
+invalid_data = "parse() returns a result whose valid is INVALID, UNSUPPORTED, or INCOMPLETE and does not throw. A getter can throw a string when it reads a bit that a bad armor character or a short payload damaged."
+repair = "option"
+repair_note = "Only the checksum switch (default false), the static checksumValid(), and parseArray(), which skips all checks. No padding or length policy. Wrong fill bits are accepted."
+sources = [
+  "https://github.com/dakk/AisParser",
+  "aisparser 0.1.2: src/AisParser.js lines 52-130, src/AisBitField.js lines 55-100; README API section",
+  "docs/input-handling.md#aisparser",
+]
