@@ -151,7 +151,7 @@ def test_validate_results(tmp_path):
     assert any("unknown file name" in p for p in problems)
 
 
-def test_crashes_are_reported(tmp_path):
+def test_crashes_are_reported_as_known_behavior(tmp_path):
     results, out = tmp_path / "results", tmp_path / "site"
     results.mkdir()
     _write_results(results)
@@ -161,8 +161,11 @@ def test_crashes_are_reported(tmp_path):
     accuracy["totals"]["crashes"] = 1
     (results / "pyais.accuracy.json").write_text(json.dumps(accuracy))
     build_site(results, LIBRARIES, out)
-    for page in ("index.html", "accuracy.html"):
-        assert "ended the whole process 1 time" in (out / page).read_text()
+    index = (out / "index.html").read_text()
+    assert "Known behavior:" in index and "1 process crash during decode on synthetic-v1: type 8." in index
+    for page in out.glob("*.html"):
+        assert "Process crashes" not in page.read_text()
+        assert "ended the whole process" not in page.read_text()
     assert "crashes: 1" in (out / "capability.html").read_text()
 
 
@@ -435,8 +438,8 @@ def test_overview_has_score_cards_and_no_overall_score(tmp_path):
     build_site(results, LIBRARIES, out)
     index = (out / "index.html").read_text()
     assert index.count('class="card h-100"') >= 1
-    assert 'role="progressbar" aria-label="Accuracy"' in index and 'aria-label="Maintenance"' in index
-    assert index.count('role="progressbar"') % 6 == 0
+    assert index.count('class="cat-row"') % 6 == 0
+    assert 'data-popover-title="Accuracy: ' in index and 'data-popover-title="Maintenance: ' in index
     assert "n/a" in index
     assert "To raise it:" in index
     for page in out.glob("*.html"):

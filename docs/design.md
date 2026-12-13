@@ -235,15 +235,35 @@ The samples and the library outputs come from `type-samples.json` in the results
 
 `src/ais_bench/site.py` turns the result files of one run into static pages: overview, capability, accuracy, binary messages, robustness, performance, datasets, and method. It adds no numbers of its own. It also writes the message type pages (see Message type pages).
 
-The overview has a score card for each library (see Library scores). Message type numbers on the site link to the page of that type (`type-<n>.html`) through the one table in `src/ais_bench/message_types.py`. Its only external links are the references on the type pages, the library homepages, and the package registries. Each external link has `rel="noopener"`.
+The overview has a score card for each library (see Library scores) and a matrix view of the same scores. The Overview and the Capability page have a filter bar (see Filters). Message type numbers on the site link to the page of that type (`type-<n>.html`) through the one table in `src/ais_bench/message_types.py`. Its only external links are the references on the type pages, the library homepages, and the package registries. Each external link has `rel="noopener"`.
 
 The overview table lists the language of each library (`language` in `libraries/<adapter>.toml`) and, when the run has `maintenance.json`, the latest release and the days since it. A variant shows the values of its base library. The site build makes no network request. The performance and robustness pages show Node libraries next to the Python libraries. They use the same result file names, so the run name is the adapter name (`aisparser`, `aisparser-checksum`, `ais-nmea-decoder`, and the `-notags` variants). A variant uses the color of its base library, so a library has one color in every chart. The chart labels name each variant. The overview table marks it with `variant of <base>`, and a note under the table explains the harness change.
 
 ### Page layout
 
-Each page has a sticky Bootstrap navbar with the title "AIS Bench" and a contents list. `_contents_nav` builds the list from the headings that have an anchor, so a heading made with `_h2` or `_h3` joins it. The Performance page lists each dataset with its two charts and its results table. A score card is a Bootstrap card. Each category score is a progress bar in the color of the library. A capability cell is a badge, and the text of the cell always names the state. The "Days since release" header has a tooltip. A long table is in a `table-responsive` wrapper, and a table with many rows can sit in a `details` element.
+Each page has a sticky Bootstrap navbar with the title "AIS Bench" and a contents list. `_contents_nav` builds the list from the headings that have an anchor, so a heading made with `_h2` or `_h3` joins it. The Performance page lists each dataset with its two charts and its results table. A score card is a Bootstrap card. Each category is one row with the label, a compact meter in the color of the library, and the number. The row is a button that opens a popover (see Popovers). A capability cell is a short badge (`full`, `partial`, `none`), and the detail moves to a popover. The "Days since release" header has a tooltip. A long table is in a `table-responsive` wrapper, and a table with many rows can sit in a `details` element.
 
-Bootstrap sets the light or dark theme through `data-bs-theme`. An inline script in the head sets it from `prefers-color-scheme` before the first paint, and `site.js` follows later changes. `site.css` sets the dark page background to `#191919`, the surface that the chart colors are checked against.
+Bootstrap sets the light or dark theme through `data-bs-theme`. The navbar has a theme dropdown with the choices Light, Dark, and System. `site.js` stores a Light or Dark choice in `localStorage` under `ais-bench-theme`. System is the default and removes the key. A blocked storage (some `file://` pages) leaves the choice in effect for the current page only. An inline script in the head (`THEME_HEAD_SCRIPT` in `src/ais_bench/site_ui.py`) applies the stored choice, or `prefers-color-scheme` for System, before the first paint. A change of the choice and, in System mode, a change of the system scheme draw the charts again. `site.css` sets the dark page background to `#191919`, the surface that the chart colors are checked against.
+
+### Popovers
+
+The text of a popover is always in the page, as visually hidden text inside its trigger (`popover_source` in `site_ui.py`). `site.js` builds the popover from that text, so a reader with no pointer and a reader with no script get the same words. A popover opens on hover, on keyboard focus, and on a tap, and `Escape` closes it. A category row has the parts "Why" and "To raise it". A capability tag has the detail of the cell. The meter is `aria-hidden`, because the row text holds the number.
+
+### Filters
+
+`filter_bar` in `site_ui.py` writes the filter bar. `site.js` keeps its state in the URL hash, for example `#libs=pyais,marlin-py&cats=accuracy,completeness&view=matrix`. The page restores the state on load. A missing key means all. The controls are toggle buttons with `aria-pressed`.
+
+- The library filter has All, one quick choice for each group, and one button for each library. When all libraries are on, a click on a library selects only that library. After that, a click adds or removes a library, and the last removal returns to All.
+- The category filter (Overview only) works the same way. It hides category rows in the cards and columns in the matrix. The Libraries and Headline numbers tables ignore it.
+- The library filter hides cards, matrix rows, rows of the Libraries and Headline numbers tables, and the library columns of the Capability tables. A group section with no visible library is hidden, and a group header cell in a table header spans only the visible columns.
+- The view buttons switch between the cards and the matrix. The matrix has one row for each library and one column for each category, with the number and a meter in each cell.
+- The filter bar is sticky on wide, tall screens. On a narrow screen the library row scrolls sideways.
+
+A library column table (`library_columns_table`) has a header row with the group names over their libraries. The first column of these tables stays in place when the table scrolls sideways (`table-sticky-first`).
+
+### Known behavior
+
+`known_behavior` in `site_ui.py` turns the crash data of an accuracy result (`crash_lines`, `binary_pairs`, and `crashes` of each type) into one sentence for the card of the library, for example "2 process crashes during decode on synthetic-v1: type 8, DAC 1, FI 26. A multipart message in progress at a crash is lost." A library with no crash has no sentence. The pages show no separate crash banner. The Accuracy and Headline numbers tables keep their crash counts.
 
 ### Charts
 
@@ -251,7 +271,7 @@ Bootstrap sets the light or dark theme through `data-bs-theme`. An inline script
 
 - A throughput chart has horizontal bars on a linear axis that starts at zero. Each bar has a value label, and a tip shows the exact value. The color is the library color from `libraries/<adapter>.toml`. The library order is the same in every chart. A chart of one series has no legend.
 - An outcome chart stacks the outcomes of each library to equal length and has a legend. `charts.py` holds the outcome colors, a light set and a dark set. They come from the validated categorical palette of the data visualization skill, in its order. An outcome with no slot (unsupported) is gray. The colors need more checks when a new outcome appears.
-- A chart that is narrower than 560 px puts the library name above its bar. A wide chart puts the name at the left. The charts draw again when the width changes and when the color scheme changes.
+- A chart that is narrower than 560 px puts the library name above its bar. A wide chart puts the name at the left. The charts draw again when the width changes and when the theme changes.
 - Each chart has `role="img"` and an `aria-label` that holds a text summary. An outcome chart has a "Table view" `details` element with the counts. A throughput chart links to the results table of its dataset.
 
 A library color must have a contrast ratio of at least 3 to 1 on both chart surfaces (`#ffffff` and `#191919`). `tests/test_site.py` checks this and checks that a variant has the color of its base library. Check a new palette with `scripts/validate_palette.js` of the data visualization skill, for both modes.
@@ -264,7 +284,7 @@ To update a file, take the file from the same path in the npm package (`npm pack
 
 ### Accessibility
 
-Every chart has a text alternative (see Charts). Color never carries meaning alone: each bar has a label, each outcome has a legend entry and a table column, and each badge has text. Tables use `th scope`. The page has one `h1`, and the headings go in order. A tooltip trigger can take focus. The test `tests/test_site_browser.py` opens every page in a browser at two widths and in both color schemes. It checks for console errors, horizontal overflow, and requests to other hosts. The test skips when Playwright is not installed.
+Every chart has a text alternative (see Charts). Color never carries meaning alone: each bar has a label, each outcome has a legend entry and a table column, and each badge has text. Tables use `th scope`. The page has one `h1`, and the headings go in order. A tooltip or popover trigger can take focus, and the theme dropdown works with the keyboard. The test `tests/test_site_browser.py` opens every page in a browser at two widths and in both color schemes. It checks for console errors, horizontal overflow, and requests to other hosts. It also tests the theme toggle (change, storage, and chart redraw), the popovers (hover, focus, tap), and the filters (hash, reload, matrix view). The test skips when Playwright is not installed.
 
 The capability matrix comes from measured results. A message type is `full` when the synthetic run decoded every message with every field present and correct. Otherwise the cell names the missing or wrong fields. The checksum row comes from the `bad_checksum` robustness cases. Interface, license, and implementation come from `libraries/<adapter>.toml`.
 
