@@ -143,7 +143,12 @@ def consensus_section(results: dict, adapters: list[str], label) -> str:
         )
     out.append(
         "<p>A wrong value here means that the library disagrees with the families that vote on the field. "
-        "It does not prove that the library is wrong. A library is not scored on fields where the other families "
-        "do not agree. The site shows counts only.</p>"
+        "It does not prove that the library is wrong. The score measures agreement with the other decoders. "
+        'A "raw not-available code" is a library that returns the code of the standard (for example 511 for '
+        "course) where the others return no value. The vote reads the code and no value as the same, and the score "
+        "counts the code apart from a wrong value. "
+        "The message counts differ between families, because each library is scored against the reference "
+        "without its own family. A library is not scored on fields where the other families do not agree. "
+        "The site shows counts only.</p>"
     )
     return "".join(out)
