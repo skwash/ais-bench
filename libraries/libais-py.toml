@@ -13,3 +13,19 @@ default_checksum = "enforce"
 
 registry = "pypi"
 package = "libais"
+
+[input_handling]
+tag_blocks = "parsed"
+tag_blocks_note = "NmeaQueue reads c, d, g, n, q, r, s, t, and T into the result matches. A multipart tag line needs a g group. Without g, each fragment is returned undecoded. A tag block with another field letter is not decoded."
+checksum_default = "enforced"
+checksum_configurable = true
+checksum_option = "validate_checksum, pass_invalid_checksums (deprecated ais.stream only)"
+checksum_note = "NmeaQueue has no option. A bad or missing checksum gives an undecoded text entry, with no error. It also rejects a lowercase checksum on a plain VDM line. The deprecated ais.stream API can pass bad checksums."
+invalid_data = "NmeaQueue never raises. A line that fails the checksum, the framing, or the decode is returned as an undecoded text entry or is dropped with a log message from the logger named ais."
+repair = "option"
+repair_note = "Only in the deprecated ais.stream API (removal planned for 1.0): validate_checksum, pass_invalid_checksums, allow_unknown, allow_missing_timestamps, errorcb. NmeaQueue has no option."
+sources = [
+  "https://github.com/schwehr/libais",
+  "libais 0.17 source: ais/nmea_queue.py, ais/nmea.py lines 17-30, ais/vdm.py lines 78-125 and 140-215, ais/tag_block.py lines 30-200, ais/stream/__init__.py lines 148-200",
+  "docs/input-handling.md#libais-py",
+]

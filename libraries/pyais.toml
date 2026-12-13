@@ -13,3 +13,19 @@ default_checksum = "ignore"
 
 registry = "pypi"
 package = "pyais"
+
+[input_handling]
+tag_blocks = "parsed"
+tag_blocks_note = "Reads a leading tag block lazily. Call tag_block.init() to get c, s, d, n, r, t, and g. Message assembly uses the AIVDM fragment fields. An optional TagBlockQueue joins fragments by the g group."
+checksum_default = "reported"
+checksum_configurable = true
+checksum_option = "error_if_checksum_invalid"
+checksum_note = "IterMessages never rejects a bad checksum. It sets message.is_valid to False. Only decode() has the option (default False): it raises InvalidNMEAChecksum. Lowercase hex is accepted."
+invalid_data = "IterMessages skips bad lines (non-AIS, empty, bad fill bits, orphan or out-of-order fragments) with no error. A truncated payload or a bad armor character still gives a message, with empty fields. decode() raises typed exceptions."
+repair = "option"
+repair_note = "Only error_if_checksum_invalid (decode) and ignore_encoding_errors (IterMessages.from_strings). No padding or length policy. Missing fields decode as None."
+sources = [
+  "https://github.com/M0r13n/pyais",
+  "pyais 3.3.1 source: pyais/decode.py lines 11-78, pyais/stream.py lines 62-205, pyais/messages.py lines 158-216, 371-395, 582-590, 684-692",
+  "docs/input-handling.md#pyais",
+]

@@ -13,3 +13,19 @@ default_checksum = "enforce"
 
 registry = "npm"
 package = "ais-nmea-decoder"
+
+[input_handling]
+tag_blocks = "error"
+tag_blocks_note = "No tag block support. A line that starts with a backslash gives status error with the text Sentence is invalid or fails checksum. This happens on every fragment of a multipart message too."
+checksum_default = "enforced"
+checksum_configurable = false
+checksum_option = ""
+checksum_note = "A mismatch or a missing checksum gives status error. Lowercase hex is accepted. Text after the two hex digits is ignored. The decoder checks up to the first asterisk only."
+invalid_data = "parse() never throws. It returns status error with a text for checksum, framing, fragment, talker, armor, and position faults. A truncated payload or a wrong fill count still gives status decoded, with zeros for missing bits."
+repair = "none"
+repair_note = "None. The only options are enableLogging, mapPropertyNames, and propertyMap. The decoder reads no fill bits. It joins two-part messages only, within 3 seconds."
+sources = [
+  "https://github.com/wayofthefuture/ais-nmea-decoder",
+  "ais-nmea-decoder 2.1.3: dist/index.js lines 296-395 and 579-593; README Options section",
+  "docs/input-handling.md#ais-nmea-decoder",
+]
