@@ -18,6 +18,7 @@ from __future__ import annotations
 import math
 from collections import Counter, defaultdict
 from collections.abc import Iterable
+from functools import cache
 
 from ais_bench.generator.schema import MESSAGE_SCHEMAS, Field, Kind
 
@@ -196,6 +197,7 @@ def _empty_type() -> dict:
     }
 
 
+@cache
 def field_table(type_id: int, layout_name: str) -> dict[str, Field]:
     """Return the fields of one layout by name. The layout `ANY_LAYOUT` merges all layouts of the type.
 

@@ -118,6 +118,11 @@ def agree(left, right, field: Field) -> bool:
     return left == right and type(left) is type(right) or _compare(left, right, field) == "correct"
 
 
+def _all_identical(values: Iterable, first) -> bool:
+    kind = type(first)
+    return first == first and all(v == first and type(v) is kind for v in values)  # noqa: PLR0124 (NaN never agrees)
+
+
 def _clusters(items: Iterable[tuple[str, object]], field: Field) -> list[tuple[object, list[str]]]:
     clusters: list[tuple[object, list[str]]] = []
     for name, value in sorted(items, key=lambda item: item[0]):
@@ -135,6 +140,9 @@ def vote(values: dict[str, object], field: Field, rules: Rules = Rules(), exclud
     voters = {family: value for family, value in values.items() if family != exclude}
     if len(voters) < rules.min_families:
         return Verdict(INSUFFICIENT, None, (), tuple(sorted(voters)))
+    first = next(iter(voters.values()))
+    if _all_identical(voters.values(), first):
+        return Verdict(UNANIMOUS, first, tuple(sorted(voters)), ())
     clusters = _clusters(voters.items(), field)
     representative, top = max(clusters, key=lambda cluster: len(cluster[1]))
     dissent = tuple(sorted(family for family in voters if family not in top))
@@ -145,7 +153,7 @@ def vote(values: dict[str, object], field: Field, rules: Rules = Rules(), exclud
 
 def family_value(values: list, field: Field):
     """Return the value that the runs of one family report, or ABSTAIN when no value has a strict plurality."""
-    if len(values) == 1:
+    if len(values) == 1 or _all_identical(values, values[0]):
         return values[0]
     clusters = _clusters(((str(i), v) for i, v in enumerate(values)), field)
     sizes = sorted((len(members) for _, members in clusters), reverse=True)
@@ -362,10 +370,17 @@ def _golden_without(line, type_id, values, full, family, rules, golden) -> dict 
     if not any(family in by_family for by_family in values.values()):
         return golden
     table = scored_fields(type_id)
-    changed = {
-        name: vote(by_family, table[name], rules, exclude=family) if family in by_family else full[name]
-        for name, by_family in values.items()
-    }
+    changed = {}
+    for name, by_family in values.items():
+        verdict = full[name]
+        if family not in by_family:
+            changed[name] = verdict
+        elif verdict.tier == UNANIMOUS:
+            # Every voter agrees, so the others still agree when at least `min_families` of them remain.
+            enough = len(by_family) - 1 >= rules.min_families
+            changed[name] = Verdict(UNANIMOUS, verdict.value, (), ()) if enough else Verdict(INSUFFICIENT, None, (), ())
+        else:
+            changed[name] = vote(by_family, table[name], rules, exclude=family)
     return golden_record(line, type_id, changed)
 
 

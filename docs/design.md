@@ -100,6 +100,60 @@ Record sources. The command reads plain JSONL or zstd records and scans them onc
 
 `scripts/run-benchmark.sh` runs the pass for `vernon-2016` and for `private-a`. It adds the time of one records pass for each run and dataset. For `private-a` the pass needs about 7 GB of temporary disk space.
 
+## Consensus reference
+
+`vernon-2016` and `private-a` have no golden file. The completeness method counts messages. It does not check values. The consensus reference gives an accuracy measure for these datasets. It is not the truth. It is a reference that independent decoders build together. `src/ais_bench/score/consensus.py` builds it. `ais-bench consensus` runs it.
+
+The site says this in plain words. The ground truth of a real dataset is not known. We have high confidence in the reference, and we cannot prove it. The reference is wrong where all agreeing decoders make the same mistake.
+
+### Method
+
+- Message: the neutral reader of the completeness method names the messages and their types. A message is identified by the line number of its last fragment. The reader is not a library under test. A line that the reader does not name is never in the reference.
+- Decoded: a family decodes a message when one of its runs returns a record at the line, with no `error`, with no `unsupported`, and with the message type of the reader. A record with another type is counted as a type dissent of the family and does not vote.
+- Field: the scored fields of a message type are the fields of the schema, without `rot`, spare fields, and raw data. A family votes on a field only when its record holds the field. A library that decodes a message but does not report a field does not vote on that field.
+- Agreement: two values agree when the accuracy scorer calls one correct against the other (`_compare` in `accuracy.py`). Text loses its `@` and space padding. Numbers agree within a quarter of the wire resolution. A raw not-available code does not agree with `None`.
+- Families: all runs that share one decoder form one family and cast one vote. `DECODER_FAMILIES` in `consensus.py` lists them: `libais` (the Python binding and the compiled harness), `marlin` (the Python binding and the compiled harness), `pyais`, `aisparser` (all variants), and `ais-nmea-decoder` (all variants). A run belongs to the family whose name is a prefix of the run name. A run with no family is its own family. `--family RUN=FAMILY` sets a family by hand. When the runs of one family disagree on a field, the value of most runs is the value of the family. When there is no strict most, the family does not vote on the field, and the aggregate counts it as `family_self_disagreement`.
+- Vote: a value needs at least `MIN_FAMILIES` families (3). At most `MAX_DISSENT` families (1) may return another value. The agreeing families must be more than the dissenting families. Both constants are at the top of `consensus.py`.
+
+### Tiers
+
+| Tier           | Rule                                                                | In the reference |
+|----------------|---------------------------------------------------------------------|------------------|
+| `unanimous`    | At least 3 voting families, and all return the same value.          | Yes              |
+| `majority`     | At least 3 families agree, and at most 1 family returns another.    | Yes              |
+| `split`        | At least 3 voting families, and no value meets the majority rule.   | No               |
+| `insufficient` | Fewer than 3 families vote on the field.                            | No               |
+
+A library behavior that the benchmark found, such as `vendor_id` of type 24, is not a special case. It appears as dissent of that family on that field. A family that decodes a message but disagrees with the others on a field never stops the others from agreeing.
+
+### Leave one family out
+
+A run is never scored against a vote that it helped to make. For each run, the scorer rebuilds the vote without the family of the run. Then it scores the records of the run with the existing accuracy scorer (`Tally` in `accuracy.py`). All runs of one family use the same reduced reference. The reduced reference holds a field only when at least 3 other families agree. So a family is scored on fewer messages than the full reference holds. The families do not share one message set. Compare the share of correct values, not the counts.
+
+### Outputs
+
+- `data/<id>.consensus.jsonl.zst`: the consensus golden file. It has the format of the synthetic golden file (`line`, `message_type`, and the field values), with `layout` set to `any` (the scorer reads the field table of all layouts of the type), `confidence` (`unanimous` or `majority`, the weakest tier of the record), and `majority` (the names of the fields at the majority tier). It holds decoded values. Git ignores `data/`. Never commit it and never publish it. For a private dataset it stays on the run machine.
+- `<dataset>.consensus.json`: counts of the reference: messages, field values by tier, counts by message type and field, the dissent of each family by field, and the validation section (only when a true golden file exists). It holds no value and no line.
+- `<run>.consensus-accuracy.<dataset>.json`: the outcome counts (`correct`, `sentinel`, `wrong`, `absent`) of one run by message type and field, and by tier. It has the same shape as an accuracy result, without the examples.
+
+For a private dataset, a count below 10 is replaced with `null`, as in the describe report. `validate-results` checks that such a file holds only counts and known names. `write_reports` refuses to write a private file that holds more.
+
+### Streaming
+
+The command reads the records files in line order, one line at a time, with a heap merge. It holds one message and the reference (one byte for each line). A records file must be sorted by line. The decode harnesses write records in this order. Memory use does not depend on the dataset size. The consensus golden file is written while the pass runs. A scorer for one run needs no records file in memory: the pass scores every run at the same time. For `private-a`, a records file for each run is needed. The files must fit in the temporary disk budget.
+
+### Validation on `synthetic-v1`
+
+The same procedure runs on `synthetic-v1` with `--truth`. The command compares the consensus golden file with the true golden file. The result has a `validation` section: the agreement rate (consensus fields that equal the true value), the coverage (true fields that the consensus holds), the agreement by tier, and a list of the fields where the consensus is wrong, with examples. The Accuracy page shows this result next to the tables. It backs the confidence claim. It does not prove the claim for real data, because the synthetic dataset has no real-world quirks.
+
+### Limits
+
+- A mistake that all agreeing families share is not found.
+- A field that only one or two families report (for example `radio`) never gets a value.
+- Message types that fewer than 3 families decode are not in the reference.
+- Libraries that copied code from each other, or that follow one source, can still agree in a wrong way. The family list covers only the decoders that are known to share code.
+- The neutral reader limits the reference to messages with a valid checksum and all fragments.
+
 ## Binary message results
 
 `score/accuracy.py` writes two extra keys in `<run>.accuracy.json`. Older result files lack them, and the site and `validate-results` accept both.
