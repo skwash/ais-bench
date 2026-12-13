@@ -2,6 +2,7 @@
 
 Usage: uv run python scripts/run-node.py <run name> <out dir>
        --dataset PREFIX [--adversarial PREFIX] [--cpu N] [--repeats N] [--warmup N] [--no-records]
+       [--completeness OUT.json --accuracy ACCURACY.json]
 
 Run it with the Node version that CI uses, for example
 `bash -lc 'source ~/.nvm/nvm.sh; nvm use 22 >/dev/null; uv run python scripts/run-node.py ...'`.
@@ -29,6 +30,7 @@ from pathlib import Path
 from ais_bench.dataset_io import read_cases, read_lines, read_sidecar
 from ais_bench.perf import harness_report, pinned_to, summarize
 from ais_bench.robustness import DEFAULT_TIMEOUT_SECONDS, score_cases, supervise
+from ais_bench.score.completeness import run_report
 
 ROOT = Path(__file__).resolve().parents[1]
 HARNESS_DIR = ROOT / "harnesses/node"
@@ -123,13 +125,37 @@ def main() -> None:
     parser.add_argument("--cpu", type=int, default=None, help="Pin the process to one CPU.")
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--warmup", type=int, default=2, help="Warm-up passes before each timed pass.")
-    parser.add_argument("--no-records", action="store_true", help="Time only. Skip the records file.")
+    parser.add_argument(
+        "--no-records",
+        action="store_true",
+        help="Do not keep the records file. With --completeness the run still writes the records, then deletes them.",
+    )
+    parser.add_argument(
+        "--completeness",
+        help="Write the completeness counts to this file. It needs a records pass, also with --no-records.",
+    )
+    parser.add_argument("--accuracy", help="Accuracy result of the same run. It sets the message types out of scope.")
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS)
     args = parser.parse_args()
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    written = [] if args.no_records else [write_records(args.library, args.dataset, out, args.cpu)]
+    written = []
+    if not args.no_records or args.completeness:
+        records = write_records(args.library, args.dataset, out, args.cpu)
+        if args.completeness:
+            report = run_report(
+                Path(args.dataset),
+                records,
+                args.library,
+                Path(args.accuracy) if args.accuracy else None,
+                Path(args.dataset).parent,
+            )
+            Path(args.completeness).write_text(json.dumps(report, indent=2) + "\n")
+        if args.no_records:
+            records.unlink()
+        else:
+            written.append(records)
     written.append(time_dataset(args.library, args.dataset, out, args.cpu, args.repeats, args.warmup))
     if args.adversarial:
         written.append(robustness(args.library, args.adversarial, out, args.timeout))

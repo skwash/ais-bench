@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -168,3 +169,19 @@ def test_harness_report_has_the_perf_shape(dataset):
 def test_pinned_to():
     assert pinned_to(None) is None
     assert callable(pinned_to(0))
+
+
+@needs_node
+def test_run_node_completeness_writes_counts_and_removes_records(dataset, tmp_path):
+    out, report_path = tmp_path / "out", tmp_path / "completeness.json"
+    command = [
+        sys.executable, str(ROOT / "scripts/run-node.py"), "aisparser", str(out),
+        "--dataset", str(dataset), "--repeats", "1", "--warmup", "0", "--no-records",
+        "--completeness", str(report_path),
+    ]  # fmt: skip
+    subprocess.run(command, check=True, capture_output=True, env={**os.environ, "PYTHONPATH": str(ROOT / "src")})
+    report = json.loads(report_path.read_text())
+    assert report["adapter"] == "aisparser"
+    assert report["dataset"] == "t"
+    assert not list(out.glob("*.records.*"))
+    assert (out / "aisparser.perf.t.json").exists()

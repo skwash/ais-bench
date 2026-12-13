@@ -16,7 +16,9 @@
 # `ais score` also writes `binary_pairs` (outcome of each DAC and FI pair of types 6 and 8) and `name_extension` (type 21)
 # into each accuracy result. The Binary messages page reads them. No extra step is needed.
 #
-# Usage: scripts/run-benchmark.sh <run-id> [adapter ...]
+# Usage: [ONLY=node] scripts/run-benchmark.sh <run-id> [adapter ...]
+#   ONLY=node runs the Node libraries, then maintenance and validate-results. Use the run id of an earlier run to add the
+#   Node results to its output directory. The default runs everything.
 #   An adapter list limits the Python adapters. The native and Node runs always happen.
 set -euo pipefail
 
@@ -29,6 +31,8 @@ NODE_LIBRARIES=(
   ais-nmea-decoder aisparser aisparser-checksum
   ais-nmea-decoder-notags aisparser-notags aisparser-checksum-notags
 )
+ONLY="${ONLY:-}"
+[ -z "$ONLY" ] || [ "$ONLY" = node ] || { echo "run-benchmark: ONLY must be empty or node" >&2; exit 1; }
 OUT="results/${RUN}"
 DATA=data
 mkdir -p "$OUT" "$DATA/records"
@@ -75,6 +79,8 @@ if [[ " ${PERF_DATASETS[*]} " == *" $PRIVATE "* ]]; then
   ais describe --dataset "$PRIVATE" --out "$OUT/private-a.describe.json" > /dev/null
 fi
 
+if [ "$ONLY" != node ]; then
+
 # Python adapters. Vernon has no golden file, so it gets performance results and decoded counts only.
 for adapter in "${ADAPTERS[@]}"; do
   python="envs/${adapter}/bin/python"
@@ -106,6 +112,8 @@ for harness in "${NATIVE_HARNESSES[@]}"; do
     fi
   done
 done
+
+fi
 
 # Node libraries, including the -notags variants.
 for library in "${NODE_LIBRARIES[@]}"; do
