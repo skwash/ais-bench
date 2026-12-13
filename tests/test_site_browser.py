@@ -10,7 +10,18 @@ sync_api = pytest.importorskip("playwright.sync_api")
 
 ROOT = Path(__file__).parent.parent
 RESULTS = sorted((ROOT / "results").glob("*/"))
-PAGES = ("index", "capability", "accuracy", "binary", "robustness", "performance", "datasets", "method")
+PAGES = (
+    "index",
+    "capability",
+    "accuracy",
+    "binary",
+    "robustness",
+    "performance",
+    "datasets",
+    "method",
+    "types",
+    "type-5",
+)
 
 
 @pytest.fixture(scope="module")

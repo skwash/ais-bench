@@ -134,6 +134,9 @@ done
 # Release dates come from the package registries and need the network.
 ais maintenance --libraries libraries --out "$OUT/maintenance.json"
 
+# Sample messages of each type with the output of each library, for the message type pages. It reads the records files.
+uv run python scripts/make-type-samples.py --out "$OUT/type-samples.json"
+
 ais validate-results --results "$OUT"
 
 # Decoded message counts. Vernon has no golden file, so these counts show the differences between libraries.
