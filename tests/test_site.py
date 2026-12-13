@@ -7,7 +7,15 @@ from pathlib import Path
 from ais_bench.site import VENDOR_DIR, build_site, type_support, validate_results
 
 LIBRARIES = Path(__file__).parent.parent / "libraries"
-ALLOWED_LINK_HOSTS = {"navcen.uscg.gov", "pypi.org", "crates.io", "www.npmjs.com", "github.com"}
+ALLOWED_LINK_HOSTS = {
+    "navcen.uscg.gov",
+    "gpsd.gitlab.io",
+    "www.itu.int",
+    "pypi.org",
+    "crates.io",
+    "www.npmjs.com",
+    "github.com",
+}
 VENDOR_FILES = ("bootstrap.min.css", "bootstrap.bundle.min.js", "d3.min.js", "plot.umd.min.js")
 
 
@@ -88,7 +96,7 @@ def test_build_site(tmp_path):
     _write_results(results)
     written = build_site(results, LIBRARIES, out)
     assert {p.name for p in written} == {p.name for p in out.iterdir() if p.suffix == ".html"}
-    assert len(written) == 8
+    assert len(written) == 9 + 27
     capability = (out / "capability.html").read_text()
     assert "accepts some" in capability
     assert "badge text-bg-danger" in capability
@@ -388,7 +396,7 @@ def test_binary_page_shows_pairs_and_name_extension(tmp_path):
     assert "200/55" in page and "AIS_ERR_BAD_BIT_COUNT" in page
     assert "joined into the name" in page
     assert "Not in this run: no completeness result" in page
-    assert 'href="https://navcen.uscg.gov/ais-binary-broadcast-message8"' in page
+    assert 'href="type-8.html"' in page
     assert "Binary messages" in (out / "index.html").read_text()
 
 
@@ -408,15 +416,16 @@ def test_validate_results_checks_binary_pairs(tmp_path):
     assert any("binary_pairs" in p for p in validate_results(tmp_path))
 
 
-def test_message_type_numbers_link_to_navcen(tmp_path):
+def test_message_type_numbers_link_to_type_pages(tmp_path):
     results, out = tmp_path / "results", tmp_path / "site"
     results.mkdir()
     _write_results(results)
     build_site(results, LIBRARIES, out)
     capability = (out / "capability.html").read_text()
-    assert '<a href="https://navcen.uscg.gov/ais-class-a-reports" rel="noopener">1</a>' in capability
-    assert '<a href="https://navcen.uscg.gov/ais-messages" rel="noopener">10</a>' in capability
-    assert "navcen.uscg.gov" in (out / "method.html").read_text()
+    assert '<a href="type-1.html">1</a>' in capability
+    assert '<a href="type-10.html">10</a>' in capability
+    assert "navcen.uscg.gov" not in capability
+    assert "gpsd" in (out / "method.html").read_text()
 
 
 def test_overview_has_score_cards_and_no_overall_score(tmp_path):

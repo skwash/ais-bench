@@ -213,11 +213,17 @@ Each category gives a why sentence that quotes the numbers. Accuracy, completene
 
 The module also computes an internal overall score: the mean of the available category scores, with equal weights (`CATEGORY_WEIGHTS`). The site never shows it. It orders the libraries on every page that lists them, highest first, with ties in alphabetical order. A library with no score comes last. The color of a library does not change with the order.
 
+## Message type pages
+
+The site has a page for each of the 27 message types (`type-<n>.html`) and an index (`types.html`, "Message types" in the navigation). `src/ais_bench/type_pages.py` builds them. A page holds a short purpose text in our own words (`type_info.py`), the field table from `generator/schema.py`, and sample messages with their golden values. Each page links to the matching section of the gpsd AIVDM page, to the ITU-R M.1371 page, and, for a few types, to the USCG Navigation Center. The ITU text and the third-party texts are not copied.
+
+The samples and the library outputs come from `type-samples.json` in the results directory. `scripts/make-type-samples.py` writes it at the end of a run. It reads only the committed synthetic dataset and the records files of the run, so the site build needs no library. `type_samples.py` picks up to three messages of each type: the first message, a multipart message, a message of another layout, and a message with a tag block. When the file is absent, the pages show no samples. `validate-results` rejects a samples file that is not from `synthetic-v1`.
+
 ## Site
 
-`src/ais_bench/site.py` turns the result files of one run into static pages: overview, capability, accuracy, binary messages, robustness, performance, datasets, and method. It adds no numbers of its own.
+`src/ais_bench/site.py` turns the result files of one run into static pages: overview, capability, accuracy, binary messages, robustness, performance, datasets, and method. It adds no numbers of its own. It also writes the message type pages (see Message type pages).
 
-The overview has a score card for each library (see Library scores). Message type numbers on the site link to the USCG Navigation Center through the one table in `src/ais_bench/message_types.py`. Its only external links are these message type links, the library homepages, and the package registries. Each external link has `rel="noopener"`.
+The overview has a score card for each library (see Library scores). Message type numbers on the site link to the page of that type (`type-<n>.html`) through the one table in `src/ais_bench/message_types.py`. Its only external links are the references on the type pages, the library homepages, and the package registries. Each external link has `rel="noopener"`.
 
 The overview table lists the language of each library (`language` in `libraries/<adapter>.toml`) and, when the run has `maintenance.json`, the latest release and the days since it. A variant shows the values of its base library. The site build makes no network request. The performance and robustness pages show Node libraries next to the Python libraries. They use the same result file names, so the run name is the adapter name (`aisparser`, `aisparser-checksum`, `ais-nmea-decoder`, and the `-notags` variants). A variant uses the color of its base library, so a library has one color in every chart. The chart labels name each variant. The overview table marks it with `variant of <base>`, and a note under the table explains the harness change.
 
