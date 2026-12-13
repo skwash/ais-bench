@@ -30,7 +30,10 @@
     "repeats": 3,
     "warmup": 1,
     "pinned_cpu": 1,
-    "python": "3.14.7"
+    "python": "3.14.7",
+    "tags": "as-is",
+    "checksum": "default",
+    "harness_strips_tags": false
   },
   "import": {
     "runs": 5,

@@ -54,7 +54,7 @@
         "unsupported": 4
       },
       "examples": [],
-      "max_seconds": 0.001
+      "max_seconds": 0.0
     },
     "lowercase_checksum": {
       "cases": 100,

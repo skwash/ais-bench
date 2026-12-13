@@ -66,7 +66,7 @@ def test_collect_is_offline_and_reads_run_versions(tmp_path):
     libraries = tmp_path / "libraries"
     libraries.mkdir()
     (libraries / "demo.toml").write_text('name = "demo"\nregistry = "pypi"\npackage = "demo-pkg"\n')
-    (libraries / "demo-variant.toml").write_text('name = "demo-variant"\nvariant_of = "demo"\n')
+    (libraries / "no-registry.toml").write_text('name = "no-registry"\n')
     (libraries / "broken.toml").write_text('name = "broken"\nregistry = "npm"\npackage = "gone"\n')
     results = tmp_path / "run"
     results.mkdir()
@@ -89,14 +89,13 @@ def test_collect_is_offline_and_reads_run_versions(tmp_path):
     assert "OSError" in report["libraries"]["broken"]["error"]
 
 
-def test_every_base_library_names_a_registry_package():
+def test_every_library_names_a_registry_package():
     import tomllib
 
     for path in Path(__file__).parent.parent.joinpath("libraries").glob("*.toml"):
         meta = tomllib.loads(path.read_text())
-        if not meta.get("variant_of"):
-            assert meta["registry"] in ("pypi", "crates", "npm"), path.name
-            assert meta["package"], path.name
+        assert meta["registry"] in ("pypi", "crates", "npm"), path.name
+        assert meta["package"], path.name
 
 
 def test_python_and_compiled_libais_share_one_pypi_fetch():

@@ -7,7 +7,7 @@
         "ok": 100
       },
       "examples": [],
-      "max_seconds": 0.001
+      "max_seconds": 0.0
     },
     "missing_checksum": {
       "cases": 100,

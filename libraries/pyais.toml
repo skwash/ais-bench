@@ -6,6 +6,10 @@ api_style = "Iterator over a stream of lines (IterMessages)"
 color = "#338ced"
 language = "Python"
 group = "Python"
+# Run matrix (see docs/design.md, "Run matrix"). pyais does not check the checksum by default. The harness sets the check through the `is_valid` flag of the assembled message.
+tags_supported = true
+checksum_options = ["default", "enforce"]
+default_checksum = "ignore"
 
 registry = "pypi"
 package = "pyais"

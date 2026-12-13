@@ -37,7 +37,10 @@
     "repeats": 3,
     "warmup": 1,
     "pinned_cpu": 1,
-    "timed": "decode only"
+    "timed": "decode only",
+    "tags": "as-is",
+    "checksum": "default",
+    "harness_strips_tags": false
   },
   "memory": {
     "peak_rss_after_parse_mb": 6192.41796875

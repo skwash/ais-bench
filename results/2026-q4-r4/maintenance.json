@@ -14,18 +14,6 @@
       "days_since_benchmarked_release": 69,
       "retrieved_at": "2026-12-13T08:10:25+00:00"
     },
-    "aisparser-checksum": {
-      "package": "aisparser",
-      "registry": "npm",
-      "benchmarked_version": "0.1.2",
-      "benchmarked_release_date": "2026-01-22",
-      "latest_version": "0.1.2",
-      "latest_release_date": "2026-01-22",
-      "releases_behind": 0,
-      "days_since_latest_release": 325,
-      "days_since_benchmarked_release": 325,
-      "retrieved_at": "2026-12-13T08:10:25+00:00"
-    },
     "aisparser": {
       "package": "aisparser",
       "registry": "npm",

@@ -2,231 +2,231 @@
   "types": {
     "1": {
       "golden": 100160,
-      "decoded": 68855,
+      "decoded": 98090,
       "unsupported": 0,
-      "errors": 31305,
+      "errors": 2070,
       "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
         "repeat": {
-          "correct": 68855
+          "correct": 98090
         },
         "mmsi": {
-          "correct": 68855
+          "correct": 98090
         },
         "nav_status": {
-          "sentinel": 6942,
-          "correct": 61913
+          "sentinel": 9765,
+          "correct": 88325
         },
         "sog": {
-          "correct": 67443,
-          "sentinel": 1412
+          "correct": 96108,
+          "sentinel": 1982
         },
         "position_accuracy": {
-          "absent": 68855
+          "absent": 98090
         },
         "lon": {
-          "correct": 68855
+          "correct": 98090
         },
         "lat": {
-          "correct": 68855
+          "correct": 98090
         },
         "cog": {
-          "correct": 67493,
-          "sentinel": 1362
+          "correct": 96149,
+          "sentinel": 1941
         },
         "true_heading": {
-          "correct": 67452,
-          "sentinel": 1403
+          "correct": 96124,
+          "sentinel": 1966
         },
         "timestamp": {
-          "correct": 68855
+          "correct": 98090
         },
         "maneuver": {
-          "correct": 6902,
-          "sentinel": 61953
+          "correct": 9892,
+          "sentinel": 88198
         },
         "raim": {
-          "absent": 68855
+          "absent": 98090
         },
         "radio": {
-          "absent": 68855
+          "absent": 98090
         }
       },
       "examples": {},
       "error_examples": {
-        "Error": "Error: Sentence is invalid or fails checksum."
+        "Error": "Error: Invalid longitude/latitude in Class A position report"
       }
     },
     "2": {
       "golden": 5085,
-      "decoded": 3528,
+      "decoded": 4993,
       "unsupported": 0,
-      "errors": 1557,
+      "errors": 92,
       "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
         "repeat": {
-          "correct": 3528
+          "correct": 4993
         },
         "mmsi": {
-          "correct": 3528
+          "correct": 4993
         },
         "nav_status": {
-          "correct": 3163,
-          "sentinel": 365
+          "correct": 4489,
+          "sentinel": 504
         },
         "sog": {
-          "correct": 3455,
-          "sentinel": 73
+          "correct": 4897,
+          "sentinel": 96
         },
         "position_accuracy": {
-          "absent": 3528
+          "absent": 4993
         },
         "lon": {
-          "correct": 3528
+          "correct": 4993
         },
         "lat": {
-          "correct": 3528
+          "correct": 4993
         },
         "cog": {
-          "correct": 3452,
-          "sentinel": 76
+          "correct": 4884,
+          "sentinel": 109
         },
         "true_heading": {
-          "correct": 3458,
-          "sentinel": 70
+          "correct": 4886,
+          "sentinel": 107
         },
         "timestamp": {
-          "correct": 3528
+          "correct": 4993
         },
         "maneuver": {
-          "sentinel": 3189,
-          "correct": 339
+          "sentinel": 4507,
+          "correct": 486
         },
         "raim": {
-          "absent": 3528
+          "absent": 4993
         },
         "radio": {
-          "absent": 3528
+          "absent": 4993
         }
       },
       "examples": {},
       "error_examples": {
-        "Error": "Error: Sentence is invalid or fails checksum."
+        "Error": "Error: Invalid longitude/latitude in Class A position report"
       }
     },
     "3": {
       "golden": 3282,
-      "decoded": 2201,
+      "decoded": 3211,
       "unsupported": 0,
-      "errors": 1081,
+      "errors": 71,
       "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
         "repeat": {
-          "correct": 2201
+          "correct": 3211
         },
         "mmsi": {
-          "correct": 2201
+          "correct": 3211
         },
         "nav_status": {
-          "sentinel": 229,
-          "correct": 1972
+          "sentinel": 323,
+          "correct": 2888
         },
         "sog": {
-          "correct": 2149,
-          "sentinel": 52
+          "correct": 3143,
+          "sentinel": 68
         },
         "position_accuracy": {
-          "absent": 2201
+          "absent": 3211
         },
         "lon": {
-          "correct": 2201
+          "correct": 3211
         },
         "lat": {
-          "correct": 2201
+          "correct": 3211
         },
         "cog": {
-          "correct": 2163,
-          "sentinel": 38
+          "correct": 3156,
+          "sentinel": 55
         },
         "true_heading": {
-          "correct": 2149,
-          "sentinel": 52
+          "correct": 3144,
+          "sentinel": 67
         },
         "timestamp": {
-          "correct": 2201
+          "correct": 3211
         },
         "maneuver": {
-          "sentinel": 1991,
-          "correct": 210
+          "sentinel": 2899,
+          "correct": 312
         },
         "raim": {
-          "absent": 2201
+          "absent": 3211
         },
         "radio": {
-          "absent": 2201
+          "absent": 3211
         }
       },
       "examples": {},
       "error_examples": {
-        "Error": "Error: Sentence is invalid or fails checksum."
+        "Error": "Error: Invalid longitude/latitude in Class A position report"
       }
     },
     "4": {
       "golden": 6763,
-      "decoded": 4663,
+      "decoded": 6617,
       "unsupported": 0,
-      "errors": 2100,
+      "errors": 146,
       "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
         "repeat": {
-          "correct": 4663
+          "correct": 6617
         },
         "mmsi": {
-          "correct": 4663
+          "correct": 6617
         },
         "year": {
-          "absent": 4663
+          "absent": 6617
         },
         "month": {
-          "absent": 4663
+          "absent": 6617
         },
         "day": {
-          "absent": 4663
+          "absent": 6617
         },
         "hour": {
-          "absent": 4663
+          "absent": 6617
         },
         "minute": {
-          "absent": 4663
+          "absent": 6617
         },
         "second": {
-          "absent": 4663
+          "absent": 6617
         },
         "position_accuracy": {
-          "absent": 4663
+          "absent": 6617
         },
         "lon": {
-          "correct": 4663
+          "correct": 6617
         },
         "lat": {
-          "correct": 4663
+          "correct": 6617
         },
         "epfd": {
-          "absent": 4663
+          "absent": 6617
         },
         "raim": {
-          "absent": 4663
+          "absent": 6617
         },
         "radio": {
-          "absent": 4663
+          "absent": 6617
         }
       },
       "examples": {},
@@ -236,69 +236,69 @@
     },
     "5": {
       "golden": 13382,
-      "decoded": 2271,
+      "decoded": 1753,
       "unsupported": 0,
-      "errors": 11111,
+      "errors": 11629,
       "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
         "repeat": {
-          "correct": 2271
+          "correct": 1753
         },
         "mmsi": {
-          "correct": 2271
+          "correct": 1753
         },
         "ais_version": {
-          "correct": 2271
+          "correct": 1753
         },
         "imo": {
-          "correct": 2271
+          "correct": 1753
         },
         "callsign": {
-          "correct": 2271
+          "correct": 1753
         },
         "name": {
-          "correct": 2271
+          "correct": 1753
         },
         "ship_type": {
-          "correct": 2271
+          "correct": 1753
         },
         "dim_bow": {
-          "correct": 2271
+          "correct": 1753
         },
         "dim_stern": {
-          "correct": 2271
+          "correct": 1753
         },
         "dim_port": {
-          "correct": 2271
+          "correct": 1753
         },
         "dim_starboard": {
-          "correct": 2271
+          "correct": 1753
         },
         "epfd": {
-          "absent": 2271
+          "absent": 1753
         },
         "eta_month": {
-          "correct": 2271
+          "correct": 1753
         },
         "eta_day": {
-          "correct": 2271
+          "correct": 1753
         },
         "eta_hour": {
-          "correct": 2271
+          "correct": 1753
         },
         "eta_minute": {
-          "correct": 2271
+          "correct": 1753
         },
         "draught": {
-          "correct": 2271
+          "correct": 1753
         },
         "destination": {
-          "correct": 2271
+          "correct": 1753
         },
         "dte": {
-          "absent": 2271
+          "absent": 1753
         }
       },
       "examples": {},
@@ -350,61 +350,61 @@
     },
     "9": {
       "golden": 681,
-      "decoded": 459,
+      "decoded": 668,
       "unsupported": 0,
-      "errors": 222,
+      "errors": 13,
       "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
         "repeat": {
-          "correct": 459
+          "correct": 668
         },
         "mmsi": {
-          "correct": 459
+          "correct": 668
         },
         "altitude": {
-          "correct": 459
+          "correct": 668
         },
         "sog": {
-          "correct": 449,
-          "sentinel": 10
+          "correct": 653,
+          "sentinel": 15
         },
         "position_accuracy": {
-          "absent": 459
+          "absent": 668
         },
         "lon": {
-          "correct": 459
+          "correct": 668
         },
         "lat": {
-          "correct": 459
+          "correct": 668
         },
         "cog": {
-          "correct": 449,
-          "sentinel": 10
+          "correct": 652,
+          "sentinel": 16
         },
         "timestamp": {
-          "absent": 459
+          "absent": 668
         },
         "altitude_sensor": {
-          "absent": 459
+          "absent": 668
         },
         "dte": {
-          "absent": 459
+          "absent": 668
         },
         "assigned": {
-          "absent": 459
+          "absent": 668
         },
         "raim": {
-          "absent": 459
+          "absent": 668
         },
         "radio": {
-          "absent": 459
+          "absent": 668
         }
       },
       "examples": {},
       "error_examples": {
-        "Error": "Error: Sentence is invalid or fails checksum."
+        "Error": "Error: Invalid longitude/latitude in SAR Aircraft report"
       }
     },
     "10": {
@@ -423,59 +423,59 @@
     },
     "11": {
       "golden": 159,
-      "decoded": 118,
+      "decoded": 158,
       "unsupported": 0,
-      "errors": 41,
+      "errors": 1,
       "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
         "repeat": {
-          "correct": 118
+          "correct": 158
         },
         "mmsi": {
-          "correct": 118
+          "correct": 158
         },
         "year": {
-          "absent": 118
+          "absent": 158
         },
         "month": {
-          "absent": 118
+          "absent": 158
         },
         "day": {
-          "absent": 118
+          "absent": 158
         },
         "hour": {
-          "absent": 118
+          "absent": 158
         },
         "minute": {
-          "absent": 118
+          "absent": 158
         },
         "second": {
-          "absent": 118
+          "absent": 158
         },
         "position_accuracy": {
-          "absent": 118
+          "absent": 158
         },
         "lon": {
-          "correct": 118
+          "correct": 158
         },
         "lat": {
-          "correct": 118
+          "correct": 158
         },
         "epfd": {
-          "absent": 118
+          "absent": 158
         },
         "raim": {
-          "absent": 118
+          "absent": 158
         },
         "radio": {
-          "absent": 118
+          "absent": 158
         }
       },
       "examples": {},
       "error_examples": {
-        "Error": "Error: Sentence is invalid or fails checksum."
+        "Error": "Error: Invalid longitude/latitude in Base Station report"
       }
     },
     "12": {
@@ -489,7 +489,7 @@
       "fields": {},
       "examples": {},
       "error_examples": {
-        "Error": "Error: Sentence is invalid or fails checksum."
+        "Error": "Error: Invalid message type: 12"
       }
     },
     "13": {
@@ -508,26 +508,26 @@
     },
     "14": {
       "golden": 354,
-      "decoded": 220,
+      "decoded": 319,
       "unsupported": 0,
-      "errors": 134,
+      "errors": 35,
       "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
         "repeat": {
-          "correct": 220
+          "correct": 319
         },
         "mmsi": {
-          "correct": 220
+          "correct": 319
         },
         "text": {
-          "correct": 220
+          "correct": 319
         }
       },
       "examples": {},
       "error_examples": {
-        "Error": "Error: Sentence is invalid or fails checksum."
+        "Error": "Error: Part 2 message sequence id does not match part 1 sequence id."
       }
     },
     "15": {
@@ -541,7 +541,7 @@
       "fields": {},
       "examples": {},
       "error_examples": {
-        "Error": "Error: Sentence is invalid or fails checksum."
+        "Error": "Error: Invalid message type: 15"
       }
     },
     "16": {
@@ -555,7 +555,7 @@
       "fields": {},
       "examples": {},
       "error_examples": {
-        "Error": "Error: Sentence is invalid or fails checksum."
+        "Error": "Error: Invalid message type: 16"
       }
     },
     "17": {
@@ -574,70 +574,70 @@
     },
     "18": {
       "golden": 39993,
-      "decoded": 27496,
+      "decoded": 39138,
       "unsupported": 0,
-      "errors": 12497,
+      "errors": 855,
       "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
         "repeat": {
-          "correct": 27496
+          "correct": 39138
         },
         "mmsi": {
-          "correct": 27496
+          "correct": 39138
         },
         "reserved_regional": {
-          "absent": 27496
+          "absent": 39138
         },
         "sog": {
-          "correct": 26948,
-          "sentinel": 548
+          "correct": 38349,
+          "sentinel": 789
         },
         "position_accuracy": {
-          "correct": 27496
+          "correct": 39138
         },
         "lon": {
-          "correct": 27496
+          "correct": 39138
         },
         "lat": {
-          "correct": 27496
+          "correct": 39138
         },
         "cog": {
-          "correct": 26936,
-          "sentinel": 560
+          "correct": 38344,
+          "sentinel": 794
         },
         "true_heading": {
-          "correct": 26940,
-          "sentinel": 556
+          "correct": 38335,
+          "sentinel": 803
         },
         "timestamp": {
-          "correct": 482,
-          "wrong": 27014
+          "correct": 693,
+          "wrong": 38445
         },
         "cs_unit": {
-          "absent": 27496
+          "absent": 39138
         },
         "display": {
-          "absent": 27496
+          "absent": 39138
         },
         "dsc": {
-          "correct": 27496
+          "correct": 39138
         },
         "band": {
-          "absent": 27496
+          "absent": 39138
         },
         "msg22": {
-          "absent": 27496
+          "absent": 39138
         },
         "assigned": {
-          "absent": 27496
+          "absent": 39138
         },
         "raim": {
-          "absent": 27496
+          "absent": 39138
         },
         "radio": {
-          "absent": 27496
+          "absent": 39138
         }
       },
       "examples": {
@@ -660,85 +660,85 @@
         ]
       },
       "error_examples": {
-        "Error": "Error: Sentence is invalid or fails checksum."
+        "Error": "Error: Invalid longitude/latitude in Class B position report"
       }
     },
     "19": {
       "golden": 2727,
-      "decoded": 1861,
+      "decoded": 2666,
       "unsupported": 0,
-      "errors": 866,
+      "errors": 61,
       "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
         "repeat": {
-          "correct": 1861
+          "correct": 2666
         },
         "mmsi": {
-          "correct": 1861
+          "correct": 2666
         },
         "reserved_regional": {
-          "absent": 1861
+          "absent": 2666
         },
         "sog": {
-          "correct": 1823,
-          "sentinel": 38
+          "correct": 2613,
+          "sentinel": 53
         },
         "position_accuracy": {
-          "absent": 1861
+          "absent": 2666
         },
         "lon": {
-          "correct": 1861
+          "correct": 2666
         },
         "lat": {
-          "correct": 1861
+          "correct": 2666
         },
         "cog": {
-          "correct": 1820,
-          "sentinel": 41
+          "correct": 2613,
+          "sentinel": 53
         },
         "true_heading": {
-          "correct": 1830,
-          "sentinel": 31
+          "correct": 2620,
+          "sentinel": 46
         },
         "timestamp": {
-          "correct": 1861
+          "correct": 2666
         },
         "name": {
-          "correct": 1861
+          "correct": 2666
         },
         "ship_type": {
-          "correct": 1861
+          "correct": 2666
         },
         "dim_bow": {
-          "correct": 1861
+          "correct": 2666
         },
         "dim_stern": {
-          "correct": 1861
+          "correct": 2666
         },
         "dim_port": {
-          "correct": 1861
+          "correct": 2666
         },
         "dim_starboard": {
-          "correct": 1861
+          "correct": 2666
         },
         "epfd": {
-          "absent": 1861
+          "absent": 2666
         },
         "raim": {
-          "absent": 1861
+          "absent": 2666
         },
         "dte": {
-          "absent": 1861
+          "absent": 2666
         },
         "assigned": {
-          "absent": 1861
+          "absent": 2666
         }
       },
       "examples": {},
       "error_examples": {
-        "Error": "Error: Sentence is invalid or fails checksum."
+        "Error": "Error: Invalid longitude/latitude in Extended Class B position report"
       }
     },
     "20": {
@@ -757,70 +757,70 @@
     },
     "21": {
       "golden": 6627,
-      "decoded": 4519,
+      "decoded": 6510,
       "unsupported": 0,
-      "errors": 2108,
+      "errors": 117,
       "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
         "repeat": {
-          "correct": 4519
+          "correct": 6510
         },
         "mmsi": {
-          "correct": 4519
+          "correct": 6510
         },
         "aton_type": {
-          "correct": 4519
+          "correct": 6510
         },
         "name": {
-          "correct": 3925,
-          "wrong": 594
+          "correct": 5634,
+          "wrong": 876
         },
         "position_accuracy": {
-          "absent": 4519
+          "absent": 6510
         },
         "lon": {
-          "correct": 4519
+          "correct": 6510
         },
         "lat": {
-          "correct": 4519
+          "correct": 6510
         },
         "dim_bow": {
-          "correct": 4519
+          "correct": 6510
         },
         "dim_stern": {
-          "correct": 4519
+          "correct": 6510
         },
         "dim_port": {
-          "correct": 4519
+          "correct": 6510
         },
         "dim_starboard": {
-          "correct": 4519
+          "correct": 6510
         },
         "epfd": {
-          "absent": 4519
+          "absent": 6510
         },
         "timestamp": {
-          "correct": 4519
+          "correct": 6510
         },
         "off_position": {
-          "absent": 4519
+          "absent": 6510
         },
         "regional": {
-          "absent": 4519
+          "absent": 6510
         },
         "raim": {
-          "absent": 4519
+          "absent": 6510
         },
         "virtual_aton": {
-          "absent": 4519
+          "absent": 6510
         },
         "assigned": {
-          "absent": 4519
+          "absent": 6510
         },
         "name_extension": {
-          "absent": 4519
+          "absent": 6510
         }
       },
       "examples": {
@@ -831,19 +831,19 @@
             "actual": "LADY CAPEHTE PLTGYBGE"
           },
           {
-            "line": 884,
-            "expected": "TRADER HARBOR",
-            "actual": "TRADER HARBORSRFS BPYG"
+            "line": 280,
+            "expected": "LADY PACIFIC",
+            "actual": "LADY PACIFICWPXEAGAC"
           },
           {
-            "line": 1141,
-            "expected": "ATLANTIC CAPE",
-            "actual": "ATLANTIC CAPEOBUFGAZ"
+            "line": 538,
+            "expected": "LADY SEA",
+            "actual": "LADY SEAI"
           }
         ]
       },
       "error_examples": {
-        "Error": "Error: Sentence is invalid or fails checksum."
+        "Error": "Error: Invalid longitude/latitude in Aid to Navigation report"
       }
     },
     "22": {
@@ -857,7 +857,7 @@
       "fields": {},
       "examples": {},
       "error_examples": {
-        "Error": "Error: Sentence is invalid or fails checksum."
+        "Error": "Error: Invalid message type: 22"
       }
     },
     "23": {
@@ -876,57 +876,55 @@
     },
     "24": {
       "golden": 20160,
-      "decoded": 14101,
+      "decoded": 20160,
       "unsupported": 0,
-      "errors": 6059,
+      "errors": 0,
       "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
         "repeat": {
-          "correct": 14101
+          "correct": 20160
         },
         "mmsi": {
-          "correct": 14101
+          "correct": 20160
         },
         "part_number": {
-          "correct": 14101
-        },
-        "name": {
-          "correct": 7022
+          "correct": 20160
         },
         "ship_type": {
-          "correct": 7079
+          "correct": 10087
         },
         "vendor_id": {
-          "absent": 7079
+          "absent": 10087
         },
         "unit_model": {
-          "absent": 7079
+          "absent": 10087
         },
         "serial_number": {
-          "absent": 7079
+          "absent": 10087
         },
         "callsign": {
-          "correct": 7079
+          "correct": 10087
         },
         "dim_bow": {
-          "correct": 7079
+          "correct": 10087
         },
         "dim_stern": {
-          "correct": 7079
+          "correct": 10087
         },
         "dim_port": {
-          "correct": 7079
+          "correct": 10087
         },
         "dim_starboard": {
-          "correct": 7079
+          "correct": 10087
+        },
+        "name": {
+          "correct": 10073
         }
       },
       "examples": {},
-      "error_examples": {
-        "Error": "Error: Sentence is invalid or fails checksum."
-      }
+      "error_examples": {}
     },
     "25": {
       "golden": 131,
@@ -958,45 +956,45 @@
     },
     "27": {
       "golden": 1635,
-      "decoded": 464,
+      "decoded": 657,
       "unsupported": 0,
-      "errors": 1171,
+      "errors": 978,
       "crashes": 0,
       "missing": 0,
       "wrong_type": 0,
       "fields": {
         "repeat": {
-          "correct": 464
+          "correct": 657
         },
         "mmsi": {
-          "correct": 464
+          "correct": 657
         },
         "position_accuracy": {
-          "absent": 464
+          "absent": 657
         },
         "raim": {
-          "absent": 464
+          "absent": 657
         },
         "nav_status": {
-          "sentinel": 47,
-          "correct": 417
+          "sentinel": 64,
+          "correct": 593
         },
         "lon": {
-          "correct": 464
+          "correct": 657
         },
         "lat": {
-          "correct": 464
+          "correct": 657
         },
         "sog": {
-          "correct": 459,
-          "sentinel": 5
+          "correct": 650,
+          "sentinel": 7
         },
         "cog": {
-          "correct": 454,
-          "sentinel": 10
+          "correct": 643,
+          "sentinel": 14
         },
         "gnss_status": {
-          "absent": 464
+          "absent": 657
         }
       },
       "examples": {},
@@ -1005,20 +1003,20 @@
       }
     }
   },
-  "extra_records": 4147,
+  "extra_records": 36,
   "crash_lines": [],
   "totals": {
     "golden": 209914,
-    "decoded": 130756,
+    "decoded": 184940,
     "unsupported": 0,
-    "errors": 79158,
+    "errors": 24974,
     "crashes": 0,
     "missing": 0,
     "wrong_type": 0,
-    "field_correct": 1144543,
-    "field_sentinel": 81063,
-    "field_absent": 569232,
-    "field_wrong": 27608
+    "field_correct": 1606900,
+    "field_sentinel": 115241,
+    "field_absent": 808226,
+    "field_wrong": 39321
   },
   "binary_pairs": {
     "6": {
@@ -2011,9 +2009,9 @@
     }
   },
   "name_extension": {
-    "with_extension": 594,
+    "with_extension": 876,
     "separate": 0,
-    "joined": 594,
+    "joined": 876,
     "absent": 0,
     "wrong": 0
   }

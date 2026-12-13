@@ -33,5 +33,12 @@
   "records": 391816,
   "decoded_records": 346554,
   "error_records": 45262,
-  "unsupported_records": 0
+  "unsupported_records": 0,
+  "config": {
+    "tags": "stripped",
+    "checksum": "default",
+    "harness_strips_tags": true,
+    "migrated_from": "ais-nmea-decoder-notags",
+    "tag_stripping": "inside the timed passes"
+  }
 }

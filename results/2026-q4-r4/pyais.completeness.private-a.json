@@ -18,5 +18,10 @@
   "records": 31183917,
   "decoded_records": 31177329,
   "error_records": 6588,
-  "unsupported_records": 0
+  "unsupported_records": 0,
+  "config": {
+    "tags": "as-is",
+    "checksum": "default",
+    "harness_strips_tags": false
+  }
 }

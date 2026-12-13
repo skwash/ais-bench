@@ -21,17 +21,24 @@
   ],
   "out_of_scope_count": 1163774,
   "reference_count": 30019045,
-  "correct_decoded": 0,
-  "completeness": 0.0,
-  "missed": 30019045,
+  "correct_decoded": 29939933,
+  "completeness": 0.997365,
+  "missed": 79112,
   "overdecode": {
-    "total": 0,
+    "total": 1051,
     "bad_checksum": 0,
-    "other": 0
+    "other": 1051
   },
   "decoded_out_of_scope": 0,
-  "records": 33048069,
-  "decoded_records": 0,
-  "error_records": 33048069,
-  "unsupported_records": 0
+  "records": 31201057,
+  "decoded_records": 29940984,
+  "error_records": 1260073,
+  "unsupported_records": 0,
+  "config": {
+    "tags": "stripped",
+    "checksum": "default",
+    "harness_strips_tags": true,
+    "migrated_from": "ais-nmea-decoder-notags",
+    "tag_stripping": "inside the timed passes"
+  }
 }

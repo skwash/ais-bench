@@ -3,7 +3,8 @@
 Result files in the results directory:
 
 - `<adapter>.accuracy.json`, `<adapter>.robustness.json`
-- `<adapter>.perf.<dataset>.json`
+- `<adapter>.perf.<dataset>.json` (headline run) and `<adapter>.perf.<dataset>.<tags>-<checksum>.json` (extra
+  configuration, see `ais_bench/runs.py`)
 - `<adapter>.completeness.<dataset>.json` (optional, for datasets with no golden file)
 - `<dataset>.describe.json`
 - `maintenance.json` (optional)
@@ -22,7 +23,7 @@ import tomllib
 from html import escape
 from pathlib import Path
 
-from ais_bench import site_ui
+from ais_bench import runs, site_ui
 from ais_bench.charts import FALLBACK_COLOR, ChartSet
 from ais_bench.describe import MIN_PUBLIC_COUNT
 from ais_bench.generator.schema import MESSAGE_SCHEMAS
@@ -69,6 +70,7 @@ def load_results(results_dir: Path) -> dict:
         "accuracy": {},
         "robustness": {},
         "perf": {},
+        "perf_extra": {},
         "describe": {},
         "maintenance": {},
         "completeness": {},
@@ -76,17 +78,20 @@ def load_results(results_dir: Path) -> dict:
     }
     for path in sorted(results_dir.glob("*.json")):
         stem = path.name[: -len(".json")]
-        parts = stem.split(".")
-        if len(parts) == 2 and parts[1] in ("accuracy", "robustness"):
-            results[parts[1]][parts[0]] = json.loads(path.read_text())
-        elif len(parts) == 3 and parts[1] in ("perf", "completeness"):
-            results[parts[1]].setdefault(parts[2], {})[parts[0]] = json.loads(path.read_text())
+        name = runs.parse_name(path.name)
+        if name and name.kind in ("accuracy", "robustness"):
+            results[name.kind][name.library] = json.loads(path.read_text())
+        elif name and name.kind == "perf" and name.configuration:
+            by_library = results["perf_extra"].setdefault(name.dataset, {}).setdefault(name.library, {})
+            by_library[name.configuration] = json.loads(path.read_text())
+        elif name:
+            results[name.kind].setdefault(name.dataset, {})[name.library] = json.loads(path.read_text())
         elif stem == "type-samples":
             results["type_samples"] = json.loads(path.read_text())
         elif stem == "maintenance":
             results["maintenance"] = json.loads(path.read_text())
-        elif len(parts) == 2 and parts[1] == "describe":
-            results["describe"][parts[0]] = json.loads(path.read_text())
+        elif len(stem.split(".")) == 2 and stem.split(".")[1] == "describe":
+            results["describe"][stem.split(".")[0]] = json.loads(path.read_text())
     return results
 
 
@@ -1330,6 +1335,16 @@ def _validate_binary_pairs(name: str, report: dict) -> list[str]:
     return problems
 
 
+def _validate_extra_perf(filename: str, configuration: runs.Configuration, report: dict) -> list[str]:
+    """An extra performance file must record the configuration that its name gives."""
+    config = report.get("config", {})
+    problems = []
+    for key, value in (("tags", configuration.tags), ("checksum", configuration.checksum)):
+        if config.get(key) != value:
+            problems.append(f"{filename}: config.{key} is {config.get(key)!r}, and the name says {value!r}")
+    return problems
+
+
 def _validate_type_samples(path: Path) -> list[str]:
     try:
         document = json.loads(path.read_text())
@@ -1357,12 +1372,12 @@ def validate_results(results_dir: Path) -> list[str]:
         if path.name == "type-samples.json":
             problems += _validate_type_samples(path)
             continue
+        name = runs.parse_name(path.name)
         parts = path.name[: -len(".json")].split(".")
-        kind = parts[1] if len(parts) >= 2 else ""
-        if kind in ("perf", "completeness") and len(parts) == 3:
-            key = kind
-        elif kind in ("accuracy", "robustness", "describe") and len(parts) == 2:
-            key = kind
+        if name:
+            key = name.kind
+        elif len(parts) == 2 and parts[1] == "describe":
+            key = "describe"
         else:
             problems.append(f"{path.name}: unknown file name")
             continue
@@ -1380,4 +1395,6 @@ def validate_results(results_dir: Path) -> list[str]:
             problems.append(f"{path.name}: missing keys {sorted(missing)}")
         elif key == "perf" and (report["schema"] != SCHEMA_VERSION or report["kind"] != "performance"):
             problems.append(f"{path.name}: schema {report['schema']} or kind {report['kind']} is not supported")
+        elif key == "perf" and name.configuration:
+            problems += _validate_extra_perf(path.name, name.configuration, report)
     return problems

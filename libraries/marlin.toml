@@ -7,6 +7,10 @@ implementation = "Rust harness that uses the marlin-ais crate, with no Python bi
 api_style = "Harness with its own reassembler, or the crate fragment parser with --assembler crate."
 note = "Harness build, not a library feature. It calls the Rust crate directly, with no language binding. It has no robustness run."
 color = "#00a888"
+# Run matrix (see docs/design.md, "Run matrix"). The harness reassembler always checks the checksum.
+tags_supported = true
+checksum_options = ["default"]
+default_checksum = "enforce"
 
 registry = "crates"
 package = "marlin-ais"

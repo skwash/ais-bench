@@ -7,6 +7,10 @@ implementation = "C++ harness that links the libais sources, with no Python bind
 api_style = "Harness with its own reassembler: it checks checksums, skips tag blocks, and calls the libais decoder (CreateAisMsg)."
 note = "Harness build, not a library feature. It calls the C++ library directly, with no language binding. It has no robustness run."
 color = "#e76624"
+# Run matrix (see docs/design.md, "Run matrix"). The harness reassembler always checks the checksum.
+tags_supported = true
+checksum_options = ["default"]
+default_checksum = "enforce"
 
 registry = "pypi"
 package = "libais"
