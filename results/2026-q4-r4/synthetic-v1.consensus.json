@@ -1,0 +1,2208 @@
+{
+  "schema": 1,
+  "dataset": "synthetic-v1",
+  "visibility": "synthetic",
+  "method": {
+    "min_families": 3,
+    "max_dissent": 1,
+    "families": {
+      "ais-nmea-decoder": [
+        "ais-nmea-decoder",
+        "ais-nmea-decoder-notags"
+      ],
+      "aisparser": [
+        "aisparser",
+        "aisparser-checksum",
+        "aisparser-checksum-notags",
+        "aisparser-notags"
+      ],
+      "libais": [
+        "libais",
+        "libais-native"
+      ],
+      "marlin": [
+        "marlin",
+        "marlin-native"
+      ],
+      "pyais": [
+        "pyais"
+      ]
+    }
+  },
+  "messages": {
+    "reference": 209914,
+    "in_consensus": 201055,
+    "no_consensus": 8859
+  },
+  "field_values": {
+    "unanimous": 2566189,
+    "majority": 45337,
+    "split": 2132,
+    "insufficient": 255754
+  },
+  "types": {
+    "1": {
+      "reference": 100160,
+      "in_consensus": 100160,
+      "no_consensus": 0,
+      "fields": {
+        "cog": {
+          "unanimous": 100160,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "lat": {
+          "unanimous": 100160,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "lon": {
+          "unanimous": 100160,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "maneuver": {
+          "unanimous": 100160,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "mmsi": {
+          "unanimous": 100160,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "nav_status": {
+          "unanimous": 100160,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "position_accuracy": {
+          "unanimous": 100160,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "radio": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 100160
+        },
+        "raim": {
+          "unanimous": 100160,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "repeat": {
+          "unanimous": 100160,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "sog": {
+          "unanimous": 100160,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "timestamp": {
+          "unanimous": 100160,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "true_heading": {
+          "unanimous": 100160,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        }
+      }
+    },
+    "2": {
+      "reference": 5085,
+      "in_consensus": 5085,
+      "no_consensus": 0,
+      "fields": {
+        "cog": {
+          "unanimous": 5085,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "lat": {
+          "unanimous": 5085,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "lon": {
+          "unanimous": 5085,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "maneuver": {
+          "unanimous": 5085,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "mmsi": {
+          "unanimous": 5085,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "nav_status": {
+          "unanimous": 5085,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "position_accuracy": {
+          "unanimous": 5085,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "radio": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 5085
+        },
+        "raim": {
+          "unanimous": 5085,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "repeat": {
+          "unanimous": 5085,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "sog": {
+          "unanimous": 5085,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "timestamp": {
+          "unanimous": 5085,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "true_heading": {
+          "unanimous": 5085,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        }
+      }
+    },
+    "3": {
+      "reference": 3282,
+      "in_consensus": 3282,
+      "no_consensus": 0,
+      "fields": {
+        "cog": {
+          "unanimous": 3282,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "lat": {
+          "unanimous": 3282,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "lon": {
+          "unanimous": 3282,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "maneuver": {
+          "unanimous": 3282,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "mmsi": {
+          "unanimous": 3282,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "nav_status": {
+          "unanimous": 3282,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "position_accuracy": {
+          "unanimous": 3282,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "radio": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 3282
+        },
+        "raim": {
+          "unanimous": 3282,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "repeat": {
+          "unanimous": 3282,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "sog": {
+          "unanimous": 3282,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "timestamp": {
+          "unanimous": 3282,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "true_heading": {
+          "unanimous": 3282,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        }
+      }
+    },
+    "4": {
+      "reference": 6763,
+      "in_consensus": 6763,
+      "no_consensus": 0,
+      "fields": {
+        "day": {
+          "unanimous": 6763,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "epfd": {
+          "unanimous": 6763,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "hour": {
+          "unanimous": 6763,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "lat": {
+          "unanimous": 6763,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "lon": {
+          "unanimous": 6763,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "minute": {
+          "unanimous": 6763,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "mmsi": {
+          "unanimous": 6763,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "month": {
+          "unanimous": 6763,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "position_accuracy": {
+          "unanimous": 6763,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "radio": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 6763
+        },
+        "raim": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 6763
+        },
+        "repeat": {
+          "unanimous": 6763,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "second": {
+          "unanimous": 6763,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "year": {
+          "unanimous": 6763,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        }
+      }
+    },
+    "5": {
+      "reference": 13382,
+      "in_consensus": 13382,
+      "no_consensus": 0,
+      "fields": {
+        "ais_version": {
+          "unanimous": 13382,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "callsign": {
+          "unanimous": 13382,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "destination": {
+          "unanimous": 13382,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "dim_bow": {
+          "unanimous": 13382,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "dim_port": {
+          "unanimous": 13382,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "dim_starboard": {
+          "unanimous": 13382,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "dim_stern": {
+          "unanimous": 13382,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "draught": {
+          "unanimous": 13382,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "dte": {
+          "unanimous": 13382,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "epfd": {
+          "unanimous": 13382,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "eta_day": {
+          "unanimous": 13382,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "eta_hour": {
+          "unanimous": 12832,
+          "majority": 550,
+          "split": 0,
+          "insufficient": 0
+        },
+        "eta_minute": {
+          "unanimous": 13172,
+          "majority": 210,
+          "split": 0,
+          "insufficient": 0
+        },
+        "eta_month": {
+          "unanimous": 13382,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "imo": {
+          "unanimous": 13382,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "mmsi": {
+          "unanimous": 13382,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "name": {
+          "unanimous": 13382,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "repeat": {
+          "unanimous": 13382,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "ship_type": {
+          "unanimous": 13382,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        }
+      }
+    },
+    "6": {
+      "reference": 1326,
+      "in_consensus": 0,
+      "no_consensus": 1326,
+      "fields": {
+        "dac": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 1326
+        },
+        "dest_mmsi": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 1326
+        },
+        "fid": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 1326
+        },
+        "mmsi": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 1326
+        },
+        "repeat": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 1326
+        },
+        "retransmit": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 1326
+        },
+        "sequence": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 1326
+        }
+      }
+    },
+    "7": {
+      "reference": 1378,
+      "in_consensus": 0,
+      "no_consensus": 1378,
+      "fields": {
+        "mmsi": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 1378
+        },
+        "mmsi1": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 1378
+        },
+        "mmsi2": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 1378
+        },
+        "mmsi3": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 1378
+        },
+        "mmsi4": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 1378
+        },
+        "repeat": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 1378
+        },
+        "sequence1": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 1378
+        },
+        "sequence2": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 1378
+        },
+        "sequence3": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 1378
+        },
+        "sequence4": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 1378
+        }
+      }
+    },
+    "8": {
+      "reference": 2748,
+      "in_consensus": 48,
+      "no_consensus": 2700,
+      "fields": {
+        "dac": {
+          "unanimous": 48,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 2700
+        },
+        "fid": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 2748
+        },
+        "mmsi": {
+          "unanimous": 48,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 2700
+        },
+        "repeat": {
+          "unanimous": 48,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 2700
+        }
+      }
+    },
+    "9": {
+      "reference": 681,
+      "in_consensus": 681,
+      "no_consensus": 0,
+      "fields": {
+        "altitude": {
+          "unanimous": 681,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "altitude_sensor": {
+          "unanimous": 681,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "assigned": {
+          "unanimous": 681,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "cog": {
+          "unanimous": 681,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "dte": {
+          "unanimous": 0,
+          "majority": 681,
+          "split": 0,
+          "insufficient": 0
+        },
+        "lat": {
+          "unanimous": 681,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "lon": {
+          "unanimous": 681,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "mmsi": {
+          "unanimous": 681,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "position_accuracy": {
+          "unanimous": 681,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "radio": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 681
+        },
+        "raim": {
+          "unanimous": 681,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "repeat": {
+          "unanimous": 681,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "sog": {
+          "unanimous": 681,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "timestamp": {
+          "unanimous": 681,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        }
+      }
+    },
+    "10": {
+      "reference": 161,
+      "in_consensus": 0,
+      "no_consensus": 161,
+      "fields": {
+        "dest_mmsi": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 161
+        },
+        "mmsi": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 161
+        },
+        "repeat": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 161
+        }
+      }
+    },
+    "11": {
+      "reference": 159,
+      "in_consensus": 158,
+      "no_consensus": 1,
+      "fields": {
+        "day": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 159
+        },
+        "epfd": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 159
+        },
+        "hour": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 159
+        },
+        "lat": {
+          "unanimous": 158,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 1
+        },
+        "lon": {
+          "unanimous": 158,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 1
+        },
+        "minute": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 159
+        },
+        "mmsi": {
+          "unanimous": 158,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 1
+        },
+        "month": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 159
+        },
+        "position_accuracy": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 159
+        },
+        "radio": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 159
+        },
+        "raim": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 159
+        },
+        "repeat": {
+          "unanimous": 158,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 1
+        },
+        "second": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 159
+        },
+        "year": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 159
+        }
+      }
+    },
+    "12": {
+      "reference": 317,
+      "in_consensus": 0,
+      "no_consensus": 317,
+      "fields": {
+        "dest_mmsi": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 317
+        },
+        "mmsi": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 317
+        },
+        "repeat": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 317
+        },
+        "retransmit": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 317
+        },
+        "sequence": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 317
+        },
+        "text": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 317
+        }
+      }
+    },
+    "13": {
+      "reference": 180,
+      "in_consensus": 0,
+      "no_consensus": 180,
+      "fields": {
+        "mmsi": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 180
+        },
+        "mmsi1": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 180
+        },
+        "mmsi2": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 180
+        },
+        "mmsi3": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 180
+        },
+        "mmsi4": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 180
+        },
+        "repeat": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 180
+        },
+        "sequence1": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 180
+        },
+        "sequence2": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 180
+        },
+        "sequence3": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 180
+        },
+        "sequence4": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 180
+        }
+      }
+    },
+    "14": {
+      "reference": 354,
+      "in_consensus": 354,
+      "no_consensus": 0,
+      "fields": {
+        "mmsi": {
+          "unanimous": 354,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "repeat": {
+          "unanimous": 354,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "text": {
+          "unanimous": 354,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        }
+      }
+    },
+    "15": {
+      "reference": 652,
+      "in_consensus": 0,
+      "no_consensus": 652,
+      "fields": {
+        "mmsi": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 652
+        },
+        "mmsi1": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 652
+        },
+        "mmsi2": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 652
+        },
+        "offset1_1": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 652
+        },
+        "offset1_2": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 652
+        },
+        "offset2_1": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 652
+        },
+        "repeat": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 652
+        },
+        "type1_1": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 652
+        },
+        "type1_2": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 652
+        },
+        "type2_1": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 652
+        }
+      }
+    },
+    "16": {
+      "reference": 75,
+      "in_consensus": 0,
+      "no_consensus": 75,
+      "fields": {
+        "increment_a": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 75
+        },
+        "increment_b": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 19
+        },
+        "mmsi": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 75
+        },
+        "mmsi_a": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 75
+        },
+        "mmsi_b": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 19
+        },
+        "offset_a": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 75
+        },
+        "offset_b": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 19
+        },
+        "repeat": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 75
+        }
+      }
+    },
+    "17": {
+      "reference": 307,
+      "in_consensus": 0,
+      "no_consensus": 307,
+      "fields": {
+        "lat": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 307
+        },
+        "lon": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 307
+        },
+        "mmsi": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 307
+        },
+        "repeat": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 307
+        }
+      }
+    },
+    "18": {
+      "reference": 39993,
+      "in_consensus": 39993,
+      "no_consensus": 0,
+      "fields": {
+        "assigned": {
+          "unanimous": 39993,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "band": {
+          "unanimous": 39993,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "cog": {
+          "unanimous": 39993,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "cs_unit": {
+          "unanimous": 39993,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "display": {
+          "unanimous": 39993,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "dsc": {
+          "unanimous": 39993,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "lat": {
+          "unanimous": 39993,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "lon": {
+          "unanimous": 39993,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "mmsi": {
+          "unanimous": 39993,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "msg22": {
+          "unanimous": 39993,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "position_accuracy": {
+          "unanimous": 39993,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "radio": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 39993
+        },
+        "raim": {
+          "unanimous": 39993,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "repeat": {
+          "unanimous": 39993,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "sog": {
+          "unanimous": 39993,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "timestamp": {
+          "unanimous": 1548,
+          "majority": 38445,
+          "split": 0,
+          "insufficient": 0
+        },
+        "true_heading": {
+          "unanimous": 39993,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        }
+      }
+    },
+    "19": {
+      "reference": 2727,
+      "in_consensus": 2727,
+      "no_consensus": 0,
+      "fields": {
+        "assigned": {
+          "unanimous": 2727,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "cog": {
+          "unanimous": 2727,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "dim_bow": {
+          "unanimous": 2727,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "dim_port": {
+          "unanimous": 2727,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "dim_starboard": {
+          "unanimous": 2727,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "dim_stern": {
+          "unanimous": 2727,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "dte": {
+          "unanimous": 2727,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "epfd": {
+          "unanimous": 2727,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "lat": {
+          "unanimous": 2727,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "lon": {
+          "unanimous": 2727,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "mmsi": {
+          "unanimous": 2727,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "name": {
+          "unanimous": 2727,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "position_accuracy": {
+          "unanimous": 2727,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "raim": {
+          "unanimous": 2727,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "repeat": {
+          "unanimous": 2727,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "ship_type": {
+          "unanimous": 2727,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "sog": {
+          "unanimous": 2727,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "timestamp": {
+          "unanimous": 2727,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "true_heading": {
+          "unanimous": 2727,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        }
+      }
+    },
+    "20": {
+      "reference": 977,
+      "in_consensus": 0,
+      "no_consensus": 977,
+      "fields": {
+        "increment1": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 977
+        },
+        "increment2": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 977
+        },
+        "increment3": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 977
+        },
+        "increment4": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 977
+        },
+        "mmsi": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 977
+        },
+        "offset1": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 977
+        },
+        "offset2": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 977
+        },
+        "offset3": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 977
+        },
+        "offset4": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 977
+        },
+        "repeat": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 977
+        },
+        "slots1": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 977
+        },
+        "slots2": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 977
+        },
+        "slots3": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 977
+        },
+        "slots4": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 977
+        },
+        "timeout1": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 977
+        },
+        "timeout2": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 977
+        },
+        "timeout3": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 977
+        },
+        "timeout4": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 977
+        }
+      }
+    },
+    "21": {
+      "reference": 6627,
+      "in_consensus": 6627,
+      "no_consensus": 0,
+      "fields": {
+        "assigned": {
+          "unanimous": 6627,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "aton_type": {
+          "unanimous": 6627,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "dim_bow": {
+          "unanimous": 6627,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "dim_port": {
+          "unanimous": 6627,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "dim_starboard": {
+          "unanimous": 6627,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "dim_stern": {
+          "unanimous": 6627,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "epfd": {
+          "unanimous": 6627,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "lat": {
+          "unanimous": 6627,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "lon": {
+          "unanimous": 6627,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "mmsi": {
+          "unanimous": 6627,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "name": {
+          "unanimous": 5751,
+          "majority": 876,
+          "split": 0,
+          "insufficient": 0
+        },
+        "name_extension": {
+          "unanimous": 6627,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "off_position": {
+          "unanimous": 2057,
+          "majority": 4570,
+          "split": 0,
+          "insufficient": 0
+        },
+        "position_accuracy": {
+          "unanimous": 6627,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "raim": {
+          "unanimous": 6627,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "regional": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 6627
+        },
+        "repeat": {
+          "unanimous": 6627,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "timestamp": {
+          "unanimous": 6627,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "virtual_aton": {
+          "unanimous": 6627,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        }
+      }
+    },
+    "22": {
+      "reference": 325,
+      "in_consensus": 0,
+      "no_consensus": 325,
+      "fields": {
+        "addressed": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 325
+        },
+        "band_a": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 325
+        },
+        "band_b": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 325
+        },
+        "channel_a": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 325
+        },
+        "channel_b": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 325
+        },
+        "dest_mmsi1": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 108
+        },
+        "dest_mmsi2": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 108
+        },
+        "mmsi": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 325
+        },
+        "ne_lat": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 217
+        },
+        "ne_lon": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 217
+        },
+        "power_low": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 325
+        },
+        "repeat": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 325
+        },
+        "sw_lat": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 217
+        },
+        "sw_lon": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 217
+        },
+        "txrx_mode": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 325
+        },
+        "zone_size": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 325
+        }
+      }
+    },
+    "23": {
+      "reference": 167,
+      "in_consensus": 0,
+      "no_consensus": 167,
+      "fields": {
+        "mmsi": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 167
+        },
+        "ne_lat": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 167
+        },
+        "ne_lon": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 167
+        },
+        "quiet_time": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 167
+        },
+        "repeat": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 167
+        },
+        "report_interval": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 167
+        },
+        "ship_type": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 167
+        },
+        "station_type": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 167
+        },
+        "sw_lat": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 167
+        },
+        "sw_lon": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 167
+        },
+        "txrx_mode": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 167
+        }
+      }
+    },
+    "24": {
+      "reference": 20160,
+      "in_consensus": 20160,
+      "no_consensus": 0,
+      "fields": {
+        "callsign": {
+          "unanimous": 10087,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "dim_bow": {
+          "unanimous": 10087,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "dim_port": {
+          "unanimous": 10087,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "dim_starboard": {
+          "unanimous": 10087,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "dim_stern": {
+          "unanimous": 10087,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "mmsi": {
+          "unanimous": 20160,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "mothership_mmsi": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 10087
+        },
+        "name": {
+          "unanimous": 10073,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "part_number": {
+          "unanimous": 20160,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "repeat": {
+          "unanimous": 20160,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "ship_type": {
+          "unanimous": 10087,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "vendor_id": {
+          "unanimous": 7962,
+          "majority": 0,
+          "split": 2125,
+          "insufficient": 0
+        }
+      }
+    },
+    "25": {
+      "reference": 131,
+      "in_consensus": 0,
+      "no_consensus": 131,
+      "fields": {
+        "addressed": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 131
+        },
+        "dest_mmsi": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 39
+        },
+        "mmsi": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 131
+        },
+        "repeat": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 131
+        },
+        "structured": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 131
+        }
+      }
+    },
+    "26": {
+      "reference": 162,
+      "in_consensus": 0,
+      "no_consensus": 162,
+      "fields": {
+        "addressed": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 162
+        },
+        "dest_mmsi": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 44
+        },
+        "mmsi": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 162
+        },
+        "radio": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 162
+        },
+        "repeat": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 162
+        },
+        "structured": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 162
+        }
+      }
+    },
+    "27": {
+      "reference": 1635,
+      "in_consensus": 1635,
+      "no_consensus": 0,
+      "fields": {
+        "cog": {
+          "unanimous": 1623,
+          "majority": 5,
+          "split": 7,
+          "insufficient": 0
+        },
+        "gnss_status": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 1635
+        },
+        "lat": {
+          "unanimous": 1635,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "lon": {
+          "unanimous": 1635,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "mmsi": {
+          "unanimous": 1635,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "nav_status": {
+          "unanimous": 1635,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "position_accuracy": {
+          "unanimous": 1635,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "raim": {
+          "unanimous": 0,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 1635
+        },
+        "repeat": {
+          "unanimous": 1635,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        },
+        "sog": {
+          "unanimous": 1635,
+          "majority": 0,
+          "split": 0,
+          "insufficient": 0
+        }
+      }
+    }
+  },
+  "dissent": {
+    "ais-nmea-decoder": {
+      "18": {
+        "timestamp": 38445
+      },
+      "21": {
+        "name": 876
+      }
+    },
+    "aisparser": {
+      "5": {
+        "eta_hour": 550,
+        "eta_minute": 210
+      },
+      "9": {
+        "dte": 681
+      },
+      "21": {
+        "off_position": 4570
+      },
+      "27": {
+        "cog": 5
+      }
+    }
+  },
+  "family_self_disagreement": {},
+  "family_decoded": {
+    "ais-nmea-decoder": {
+      "1": 98090,
+      "2": 4993,
+      "3": 3211,
+      "4": 6617,
+      "5": 2783,
+      "9": 668,
+      "11": 158,
+      "14": 320,
+      "18": 39138,
+      "19": 2666,
+      "21": 6510,
+      "24": 20160,
+      "27": 657
+    },
+    "aisparser": {
+      "1": 100160,
+      "2": 5085,
+      "3": 3282,
+      "4": 6763,
+      "5": 13382,
+      "8": 2663,
+      "9": 681,
+      "14": 354,
+      "18": 39993,
+      "19": 2727,
+      "21": 6627,
+      "24": 20160,
+      "27": 1635
+    },
+    "libais": {
+      "1": 100160,
+      "2": 5085,
+      "3": 3282,
+      "4": 6763,
+      "5": 13382,
+      "6": 10,
+      "7": 1378,
+      "8": 48,
+      "9": 681,
+      "10": 161,
+      "11": 159,
+      "12": 317,
+      "13": 180,
+      "14": 354,
+      "15": 518,
+      "16": 75,
+      "17": 297,
+      "18": 39993,
+      "19": 2727,
+      "20": 977,
+      "21": 6627,
+      "22": 325,
+      "23": 167,
+      "24": 20160,
+      "25": 131,
+      "26": 162,
+      "27": 1635
+    },
+    "marlin": {
+      "1": 100160,
+      "2": 5085,
+      "3": 3282,
+      "5": 13382,
+      "9": 681,
+      "18": 39993,
+      "19": 2727,
+      "21": 6627,
+      "24": 20160
+    },
+    "pyais": {
+      "1": 100160,
+      "2": 5085,
+      "3": 3282,
+      "4": 6763,
+      "5": 13382,
+      "6": 1326,
+      "7": 1378,
+      "8": 2748,
+      "9": 681,
+      "10": 161,
+      "11": 159,
+      "12": 317,
+      "13": 180,
+      "14": 354,
+      "15": 652,
+      "16": 75,
+      "17": 307,
+      "18": 39993,
+      "19": 2727,
+      "20": 977,
+      "21": 6627,
+      "22": 325,
+      "23": 167,
+      "24": 20160,
+      "25": 131,
+      "26": 162,
+      "27": 1635
+    }
+  },
+  "family_wrong_type": {},
+  "validation": {
+    "messages": {
+      "truth": 209914,
+      "consensus": 201055,
+      "both": 201055,
+      "truth_only": 8859,
+      "consensus_only": 0,
+      "type_mismatch": 0
+    },
+    "fields": {
+      "true_fields": 2850804,
+      "in_consensus": 2611526,
+      "correct": 2603564,
+      "wrong": 7962,
+      "sentinel": 0,
+      "agreement": 0.996951,
+      "coverage": 0.916066
+    },
+    "by_tier": {
+      "unanimous": {
+        "correct": 2558227,
+        "sentinel": 0,
+        "wrong": 7962,
+        "agreement": 0.996897
+      },
+      "majority": {
+        "correct": 45337,
+        "sentinel": 0,
+        "wrong": 0,
+        "agreement": 1.0
+      }
+    },
+    "wrong_fields": [
+      {
+        "message_type": 24,
+        "field": "vendor_id",
+        "compared": 7962,
+        "wrong": 7962,
+        "examples": [
+          {
+            "line": 12,
+            "true": "XEO",
+            "consensus": "XEO2D N"
+          },
+          {
+            "line": 93,
+            "true": "MTH",
+            "consensus": "MTH=A>D"
+          },
+          {
+            "line": 125,
+            "true": "MIA",
+            "consensus": "MIASU^A"
+          }
+        ]
+      }
+    ]
+  }
+}

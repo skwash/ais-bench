@@ -1,0 +1,322 @@
+{
+  "schema": 1,
+  "run": "ais-nmea-decoder-notags",
+  "family": "ais-nmea-decoder",
+  "dataset": "vernon-2016",
+  "visibility": "public",
+  "min_families": 3,
+  "max_dissent": 1,
+  "types": {
+    "1": {
+      "golden": 19697,
+      "decoded": 9877,
+      "unsupported": 0,
+      "errors": 9820,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "cog": {
+          "correct": 9877
+        },
+        "lat": {
+          "correct": 9877
+        },
+        "lon": {
+          "correct": 9877
+        },
+        "maneuver": {
+          "sentinel": 9392,
+          "correct": 485
+        },
+        "mmsi": {
+          "correct": 9877
+        },
+        "nav_status": {
+          "correct": 4952,
+          "sentinel": 4925
+        },
+        "position_accuracy": {
+          "absent": 9877
+        },
+        "raim": {
+          "absent": 9877
+        },
+        "repeat": {
+          "correct": 9877
+        },
+        "sog": {
+          "correct": 9877
+        },
+        "timestamp": {
+          "correct": 9877
+        },
+        "true_heading": {
+          "sentinel": 5326,
+          "correct": 4551
+        }
+      }
+    },
+    "2": {
+      "golden": 283734,
+      "decoded": 283726,
+      "unsupported": 0,
+      "errors": 8,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "cog": {
+          "correct": 265820,
+          "sentinel": 17906
+        },
+        "lat": {
+          "correct": 283726
+        },
+        "lon": {
+          "correct": 283726
+        },
+        "maneuver": {
+          "sentinel": 216261,
+          "correct": 67465
+        },
+        "mmsi": {
+          "correct": 283726
+        },
+        "nav_status": {
+          "correct": 230110,
+          "sentinel": 53616
+        },
+        "position_accuracy": {
+          "absent": 283726
+        },
+        "raim": {
+          "absent": 283726
+        },
+        "repeat": {
+          "correct": 283726
+        },
+        "sog": {
+          "correct": 283726
+        },
+        "timestamp": {
+          "correct": 283726
+        },
+        "true_heading": {
+          "sentinel": 199587,
+          "correct": 84139
+        }
+      }
+    },
+    "3": {
+      "golden": 8841,
+      "decoded": 7035,
+      "unsupported": 0,
+      "errors": 1806,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "cog": {
+          "correct": 6818,
+          "sentinel": 217
+        },
+        "lat": {
+          "correct": 7035
+        },
+        "lon": {
+          "correct": 7035
+        },
+        "maneuver": {
+          "sentinel": 5002,
+          "correct": 2033
+        },
+        "mmsi": {
+          "correct": 7035
+        },
+        "nav_status": {
+          "correct": 5239,
+          "sentinel": 1796
+        },
+        "position_accuracy": {
+          "absent": 7035
+        },
+        "raim": {
+          "absent": 7035
+        },
+        "repeat": {
+          "correct": 7035
+        },
+        "sog": {
+          "correct": 7035
+        },
+        "timestamp": {
+          "correct": 7035
+        },
+        "true_heading": {
+          "sentinel": 4198,
+          "correct": 2837
+        }
+      }
+    },
+    "4": {
+      "golden": 42809,
+      "decoded": 42531,
+      "unsupported": 0,
+      "errors": 278,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "day": {
+          "absent": 42531
+        },
+        "epfd": {
+          "absent": 42531
+        },
+        "hour": {
+          "absent": 42531
+        },
+        "lat": {
+          "correct": 42531
+        },
+        "lon": {
+          "correct": 42531
+        },
+        "minute": {
+          "absent": 42531
+        },
+        "mmsi": {
+          "correct": 42531
+        },
+        "month": {
+          "absent": 42531
+        },
+        "position_accuracy": {
+          "absent": 42531
+        },
+        "repeat": {
+          "correct": 42531
+        },
+        "second": {
+          "absent": 42531
+        },
+        "year": {
+          "absent": 42531
+        }
+      }
+    },
+    "5": {
+      "golden": 3384,
+      "decoded": 3384,
+      "unsupported": 0,
+      "errors": 0,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {
+        "ais_version": {
+          "correct": 3384
+        },
+        "callsign": {
+          "correct": 3361,
+          "wrong": 23
+        },
+        "destination": {
+          "correct": 3376,
+          "wrong": 8
+        },
+        "dim_bow": {
+          "correct": 3248
+        },
+        "dim_port": {
+          "correct": 3101
+        },
+        "dim_starboard": {
+          "correct": 3232
+        },
+        "dim_stern": {
+          "correct": 3208
+        },
+        "draught": {
+          "correct": 3384
+        },
+        "dte": {
+          "absent": 3384
+        },
+        "epfd": {
+          "absent": 3384
+        },
+        "eta_day": {
+          "sentinel": 1683,
+          "correct": 1701
+        },
+        "eta_hour": {
+          "correct": 2620,
+          "sentinel": 764
+        },
+        "eta_minute": {
+          "correct": 2620,
+          "sentinel": 764
+        },
+        "eta_month": {
+          "sentinel": 1683,
+          "correct": 1701
+        },
+        "imo": {
+          "sentinel": 3102,
+          "correct": 282
+        },
+        "mmsi": {
+          "correct": 3384
+        },
+        "name": {
+          "correct": 3384
+        },
+        "repeat": {
+          "correct": 3384
+        },
+        "ship_type": {
+          "correct": 3384
+        }
+      }
+    },
+    "8": {
+      "golden": 3460,
+      "decoded": 0,
+      "unsupported": 0,
+      "errors": 3460,
+      "crashes": 0,
+      "missing": 0,
+      "wrong_type": 0,
+      "fields": {}
+    }
+  },
+  "totals": {
+    "golden": 361925,
+    "decoded": 346553,
+    "unsupported": 0,
+    "errors": 15372,
+    "crashes": 0,
+    "missing": 0,
+    "wrong_type": 0,
+    "field_correct": 2707032,
+    "field_sentinel": 526222,
+    "field_absent": 948292,
+    "field_wrong": 31
+  },
+  "by_tier": {
+    "unanimous": {
+      "correct": 2701028,
+      "sentinel": 526222,
+      "wrong": 0,
+      "absent": 948223
+    },
+    "majority": {
+      "correct": 6004,
+      "sentinel": 0,
+      "wrong": 31,
+      "absent": 69
+    }
+  }
+}
