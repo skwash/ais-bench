@@ -64,3 +64,165 @@ summary {
 .card-body p {
   overflow-wrap: anywhere;
 }
+
+/* ---- Filter bar: sticky below the navbar on tall, wide screens */
+.filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.6rem 0.75rem;
+  margin-bottom: 1rem;
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  z-index: 10;
+}
+@media (min-width: 992px) and (min-height: 760px) {
+  .filter-bar {
+    position: sticky;
+    top: 3.6rem;
+  }
+}
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+.filter-title {
+  min-width: 5.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--bs-secondary-color);
+}
+.filter-bar .btn {
+  --bs-btn-padding-y: 0.1rem;
+  --bs-btn-padding-x: 0.5rem;
+  --bs-btn-font-size: 0.8rem;
+}
+.filter-bar .btn .swatch {
+  width: 0.65rem;
+  height: 0.65rem;
+  vertical-align: -1px;
+}
+.filter-bar .btn.active {
+  --bs-btn-active-bg: var(--bs-primary);
+  --bs-btn-active-border-color: var(--bs-primary);
+  --bs-btn-active-color: #fff;
+}
+.filter-status {
+  color: var(--bs-secondary-color);
+}
+
+/* ---- Score meters and category rows */
+.meter {
+  display: block;
+  height: 0.55rem;
+  border-radius: 0.3rem;
+  background: var(--bs-secondary-bg);
+  overflow: hidden;
+  min-width: 2rem;
+}
+.meter > span {
+  display: block;
+  height: 100%;
+}
+.cat-row {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) 2.2rem;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.3rem 0.4rem;
+  border: 0;
+  border-radius: var(--bs-border-radius);
+  background: none;
+  color: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+}
+.cat-row:hover {
+  background: var(--bs-tertiary-bg);
+}
+.cat-label {
+  font-weight: 600;
+}
+.cat-score {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.known-behavior {
+  padding-left: 0.5rem;
+  border-left: 3px solid var(--bs-danger);
+  color: var(--bs-secondary-color);
+}
+.ais-popover {
+  --bs-popover-max-width: 22rem;
+  font-size: 0.85rem;
+}
+
+/* ---- Matrix view: libraries by categories */
+.matrix .matrix-cell {
+  grid-template-columns: 1fr;
+  gap: 0.15rem;
+  padding: 0.2rem 0.4rem;
+  min-width: 4.5rem;
+}
+.matrix .cat-score {
+  text-align: center;
+}
+.group-row th {
+  background: var(--bs-tertiary-bg);
+  font-size: 0.85rem;
+}
+
+/* ---- Tables with one column for each library */
+.table-sticky-first th:first-child,
+.table-sticky-first td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background-color: var(--bs-body-bg);
+  box-shadow: 1px 0 0 var(--bs-border-color);
+}
+.table-library-columns th[data-lib],
+.table-library-columns td[data-lib] {
+  min-width: 6.5rem;
+}
+.group-head {
+  text-align: center;
+  border-left: 1px solid var(--bs-border-color);
+  font-size: 0.85rem;
+  color: var(--bs-secondary-color);
+}
+.cat-tag {
+  cursor: help;
+}
+.filter-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-left: auto;
+}
+.filter-view .filter-title {
+  min-width: 0;
+  margin-right: 0.2rem;
+}
+@media (max-width: 767.98px) {
+  .filter-row-scroll {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 0.2rem;
+  }
+  .filter-row-scroll > *,
+  .filter-bar .btn {
+    flex: none;
+    white-space: nowrap;
+  }
+  .filter-view {
+    margin-left: 0;
+  }
+}
+[data-popover] {
+  position: relative;
+}
