@@ -217,9 +217,36 @@ The module also computes an internal overall score: the mean of the available ca
 
 `src/ais_bench/site.py` turns the result files of one run into static pages: overview, capability, accuracy, binary messages, robustness, performance, datasets, and method. It adds no numbers of its own.
 
-The overview has a score card for each library (see Library scores). Message type numbers on the site link to the USCG Navigation Center through the one table in `src/ais_bench/message_types.py`. The site has no scripts and loads no external asset. Its only external links are these message type links, the library homepages, and the package registries.
+The overview has a score card for each library (see Library scores). Message type numbers on the site link to the USCG Navigation Center through the one table in `src/ais_bench/message_types.py`. Its only external links are these message type links, the library homepages, and the package registries. Each external link has `rel="noopener"`.
 
-The overview table lists the language of each library (`language` in `libraries/<adapter>.toml`) and, when the run has `maintenance.json`, the latest release and the days since it. A variant shows the values of its base library. The site build makes no network request. The performance and robustness pages show Node libraries next to the Python libraries. They use the same result file names, so the run name is the adapter name (`aisparser`, `aisparser-checksum`, `ais-nmea-decoder`, and the `-notags` variants). A variant uses the color of its base library. The chart labels name each variant. The overview table marks it with `variant of <base>`, and a note under the table explains the harness change.
+The overview table lists the language of each library (`language` in `libraries/<adapter>.toml`) and, when the run has `maintenance.json`, the latest release and the days since it. A variant shows the values of its base library. The site build makes no network request. The performance and robustness pages show Node libraries next to the Python libraries. They use the same result file names, so the run name is the adapter name (`aisparser`, `aisparser-checksum`, `ais-nmea-decoder`, and the `-notags` variants). A variant uses the color of its base library, so a library has one color in every chart. The chart labels name each variant. The overview table marks it with `variant of <base>`, and a note under the table explains the harness change.
+
+### Page layout
+
+Each page has a sticky Bootstrap navbar with the title "AIS Bench" and a contents list. `_contents_nav` builds the list from the headings that have an anchor, so a heading made with `_h2` or `_h3` joins it. The Performance page lists each dataset with its two charts and its results table. A score card is a Bootstrap card. Each category score is a progress bar in the color of the library. A capability cell is a badge, and the text of the cell always names the state. The "Days since release" header has a tooltip. A long table is in a `table-responsive` wrapper, and a table with many rows can sit in a `details` element.
+
+Bootstrap sets the light or dark theme through `data-bs-theme`. An inline script in the head sets it from `prefers-color-scheme` before the first paint, and `site.js` follows later changes. `site.css` sets the dark page background to `#191919`, the surface that the chart colors are checked against.
+
+### Charts
+
+`src/ais_bench/charts.py` writes the chart markup and a JSON spec for each chart. `src/ais_bench/site_assets/site.js` draws the specs with Observable Plot. Every page that has charts holds its specs in one `<script type="application/json" id="page-data">` block, so the page needs no data file and works from `file://`.
+
+- A throughput chart has horizontal bars on a linear axis that starts at zero. Each bar has a value label, and a tip shows the exact value. The color is the library color from `libraries/<adapter>.toml`. The library order is the same in every chart. A chart of one series has no legend.
+- An outcome chart stacks the outcomes of each library to equal length and has a legend. `charts.py` holds the outcome colors, a light set and a dark set. They come from the validated categorical palette of the data visualization skill, in its order. An outcome with no slot (unsupported) is gray. The colors need more checks when a new outcome appears.
+- A chart that is narrower than 560 px puts the library name above its bar. A wide chart puts the name at the left. The charts draw again when the width changes and when the color scheme changes.
+- Each chart has `role="img"` and an `aria-label` that holds a text summary. An outcome chart has a "Table view" `details` element with the counts. A throughput chart links to the results table of its dataset.
+
+A library color must have a contrast ratio of at least 3 to 1 on both chart surfaces (`#ffffff` and `#191919`). `tests/test_site.py` checks this and checks that a variant has the color of its base library. Check a new palette with `scripts/validate_palette.js` of the data visualization skill, for both modes.
+
+### Vendored files
+
+`src/ais_bench/site_assets/vendor/` holds Bootstrap 5.3.9 (CSS and bundle with Popper), D3 7.9.2, and Observable Plot 0.6.19, with their license texts and `NOTICE.txt`. The build copies the folder to `vendor/` in the output. `MANIFEST.json` records the package, version, license, and SHA-256 of each file. A test checks the hashes.
+
+To update a file, take the file from the same path in the npm package (`npm pack <package>@<version>`), without a change. Replace the file, update the version and the SHA-256 in `MANIFEST.json`, update the versions in `NOTICE.txt` and in `_METHOD_SOFTWARE` in `site.py`, and copy the new license texts when they change. Then build the site and look at every page in light and dark at 1400 px and 400 px.
+
+### Accessibility
+
+Every chart has a text alternative (see Charts). Color never carries meaning alone: each bar has a label, each outcome has a legend entry and a table column, and each badge has text. Tables use `th scope`. The page has one `h1`, and the headings go in order. A tooltip trigger can take focus. The test `tests/test_site_browser.py` opens every page in a browser at two widths and in both color schemes. It checks for console errors, horizontal overflow, and requests to other hosts. The test skips when Playwright is not installed.
 
 The capability matrix comes from measured results. A message type is `full` when the synthetic run decoded every message with every field present and correct. Otherwise the cell names the missing or wrong fields. The checksum row comes from the `bad_checksum` robustness cases. Interface, license, and implementation come from `libraries/<adapter>.toml`.
 
