@@ -1,95 +1,120 @@
-"""Charts for the site, drawn with the EVA-UI meter component (`eu-mtr`). They need no scripts.
+"""Chart data for the site. Observable Plot draws the charts in the browser (`site_assets/site.js`).
 
+Python writes the chart markup and a JSON spec for each chart. The page embeds the specs as inline JSON.
 Colors that name a library come from `libraries/<adapter>.toml`. Colors that name an outcome are fixed here.
 """
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
 from html import escape
 
-FALLBACK_COLOR = "#9f9fa9"
+FALLBACK_COLOR = "#767680"
+NEUTRAL_COLOR = {"light": "#6b6b72", "dark": "#6b6b72"}
 
-OUTCOME_COLORS = {
-    "ok": "#5ee39b",
-    "correct": "#5ee39b",
-    "decoded": "#5ee39b",
-    "error": "#e31c18",
-    "dropped": "#f08724",
-    "sentinel": "#f08724",
-    "unsupported": "#6b6b72",
-    "absent": "#6b6b72",
-    "lost": "#f08724",
-    "wrong": "#e31c18",
-    "false_accept": "#e31c18",
-    "wrong_content": "#e24d8b",
-    "crash": "#ffffff",
-    "hang": "#ffffff",
-    "internal_error": "#b58cff",
-    "adapter_error": "#b58cff",
+# The categorical palette of the dataviz skill, in its validated order (adjacent slots pass the color checks).
+CATEGORICAL = {
+    "light": ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2"],
+    "dark": ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef"],
+}
+OUTCOME_SLOTS = {
+    "ok": 0,
+    "correct": 0,
+    "decoded": 0,
+    "false_accept": 1,
+    "sentinel": 1,
+    "error": 1,
+    "lost": 2,
+    "absent": 2,
+    "dropped": 2,
+    "wrong_content": 3,
+    "wrong": 3,
+    "wrong_type": 3,
+    "internal_error": 4,
+    "adapter_error": 4,
+    "crash": 5,
+    "hang": 6,
 }
 
 
-def bar_chart(title: str, unit: str, rows: Sequence[tuple[str, float, str, str]], chart_id: str = "") -> str:
-    """Meters that start at zero and share one scale. A row is (label, value, color, value text)."""
-    top = max(value for _, value, _, _ in rows) or 1.0
-    meters = []
-    for label, value, color, shown in rows:
-        percent = value / top * 100
-        meters.append(
-            f'<div class="eu-progress eu-mtr" role="meter" aria-label="{escape(label)}" aria-valuemin="0" '
-            f'aria-valuemax="{top:.0f}" aria-valuenow="{value:.0f}" style="--mtr-c:{color}" '
-            f'title="{escape(label)}: {escape(shown)} {escape(unit)}">'
-            f'<div class="eu-prog-head"><span class="eu-field-label">{escape(label)}</span>'
-            f'<span class="eu-ctrl-val eu-mtr-val">{escape(shown)}</span></div>'
-            f'<div class="eu-mtr-rail"><div class="eu-prog-track"><div class="eu-prog-fill eu-mtr-fill" '
-            f'style="width:{percent:.2f}%"></div></div></div></div>'
+def outcome_color(name: str, mode: str) -> str:
+    """The color of an outcome in `light` or `dark` mode. An outcome with no slot, such as unsupported, is gray."""
+    slot = OUTCOME_SLOTS.get(name)
+    return NEUTRAL_COLOR[mode] if slot is None else CATEGORICAL[mode][slot]
+
+
+def _label(name: str) -> str:
+    return name.replace("_", " ")
+
+
+class ChartSet:
+    """The charts of one page. `json()` returns the specs for the inline JSON block of the page."""
+
+    def __init__(self) -> None:
+        self.specs: dict[str, dict] = {}
+
+    def __bool__(self) -> bool:
+        return bool(self.specs)
+
+    def json(self) -> str:
+        # `<` is escaped so that no text in the data can close the script element.
+        return json.dumps({"charts": self.specs}, separators=(",", ":")).replace("<", "\\u003c")
+
+    def bar(
+        self,
+        chart_id: str,
+        title: str,
+        unit: str,
+        rows: Sequence[tuple[str, float, str, str]],
+        table_id: str,
+    ) -> str:
+        """Horizontal bars on a linear axis from zero. A row is (label, value, color, tip text)."""
+        self.specs[chart_id] = {
+            "kind": "bar",
+            "unit": unit,
+            "rows": [{"label": label, "value": value, "color": color, "tip": tip} for label, value, color, tip in rows],
+        }
+        values = "; ".join(f"{label} {value:,.0f}" for label, value, _, _ in rows)
+        summary = f"{title} ({unit}), one bar for each library. {values}."
+        return (
+            f'<figure class="chart-figure"><h3 id="{chart_id}" class="h6">'
+            f"{escape(title)} ({escape(unit)})</h3>"
+            f'<div class="chart" data-chart="{chart_id}" role="img" aria-label="{escape(summary)}"></div>'
+            f'<p class="note mb-0">The <a href="#{table_id}">results table</a> lists these values.</p></figure>'
         )
-    anchor = f' id="{chart_id}"' if chart_id else ""
-    caption = f"{escape(title)} ({escape(unit)})"
-    return f'<figure class="chart"{anchor}><figcaption>{caption}</figcaption>{"".join(meters)}</figure>'
 
-
-def stacked_chart(title: str, rows: Sequence[tuple[str, Sequence[tuple[str, float]]]]) -> str:
-    """Bars of equal length. A row is (label, [(outcome, count)]). A 2px gap separates the segments."""
-    names = [n for n in OUTCOME_COLORS if any(n == name and count for _, parts in rows for name, count in parts)]
-    names += sorted({n for _, parts in rows for n, c in parts if c and n not in OUTCOME_COLORS})
-    meters = []
-    for label, parts in rows:
-        total = sum(count for _, count in parts) or 1
-        segments = "".join(
-            f'<span class="stack-segment" style="width:{count / total * 100:.3f}%;background:'
-            f'{OUTCOME_COLORS.get(name, FALLBACK_COLOR)}" title="{escape(label)}: {escape(name)} '
-            f'{count:,} of {total:,} ({count / total:.2%})"></span>'
-            for name, count in parts
-            if count
+    def stack(self, chart_id: str, title: str, rows: Sequence[tuple[str, Sequence[tuple[str, float]]]]) -> str:
+        """Bars of equal length that split into outcomes. A row is (label, [(outcome, count)])."""
+        names = [
+            n
+            for n in dict.fromkeys(name for _, parts in rows for name, _ in parts)
+            if any(count for _, parts in rows for name, count in parts if name == n)
+        ]
+        self.specs[chart_id] = {
+            "kind": "stack",
+            "names": [{"name": n, "text": _label(n)} for n in names],
+            "colors": {mode: {n: outcome_color(n, mode) for n in names} for mode in ("light", "dark")},
+            "rows": [
+                {"label": label, "parts": [{"name": n, "count": count} for n, count in parts if count]}
+                for label, parts in rows
+            ],
+        }
+        counts = {label: {n: count for n, count in parts} for label, parts in rows}
+        head = "".join(f'<th scope="col">{escape(_label(n))}</th>' for n in names)
+        body = "".join(
+            f'<tr><th scope="row">{escape(label)}</th>'
+            + "".join(f"<td>{counts[label].get(n, 0):,}</td>" for n in names)
+            + "</tr>"
+            for label, _ in rows
         )
-        meters.append(
-            f'<div class="eu-progress eu-mtr"><div class="eu-prog-head"><span class="eu-field-label">{escape(label)}'
-            f'</span><span class="eu-ctrl-val eu-mtr-val">{total:,}</span></div><div class="eu-mtr-rail">'
-            f'<div class="eu-prog-track stack">{segments}</div></div></div>'
+        summary = f"{title}, one bar for each library, split by outcome. The table view has the counts."
+        return (
+            f'<figure class="chart-figure"><h3 id="{chart_id}" class="h6">{escape(title)}</h3>'
+            f'<div class="chart-legend" data-legend="{chart_id}"></div>'
+            f'<div class="chart" data-chart="{chart_id}" role="img" aria-label="{escape(summary)}"></div>'
+            f'<details class="mt-2"><summary>Table view</summary><div class="table-responsive">'
+            f'<table class="table table-sm table-hover align-middle table-num">'
+            f'<thead><tr><th scope="col">Library</th>{head}'
+            f"</tr></thead><tbody>{body}</tbody></table></div></details></figure>"
         )
-    legend = "".join(
-        f'<span class="legend-item"><i style="background:{OUTCOME_COLORS.get(name, FALLBACK_COLOR)}"></i>'
-        f"{escape(name.replace('_', ' '))}</span>"
-        for name in names
-    )
-    return (
-        f'<figure class="chart"><figcaption>{escape(title)}</figcaption>{"".join(meters)}'
-        f'<div class="legend">{legend}</div></figure>'
-    )
-
-
-def score_meter(label: str, score: float | None, color: str) -> str:
-    """One meter on a fixed 0 to 100 scale. A score of None shows n/a with an empty rail."""
-    shown = "n/a" if score is None else f"{score:.0f}"
-    now = "" if score is None else f' aria-valuenow="{score:.0f}"'
-    percent = 0.0 if score is None else score
-    return (
-        f'<div class="eu-progress eu-mtr" role="meter" aria-label="{escape(label)}" aria-valuemin="0" '
-        f'aria-valuemax="100"{now} style="--mtr-c:{color}" title="{escape(label)}: {shown}">'
-        f'<div class="eu-prog-head"><span class="eu-field-label">{escape(label)}</span>'
-        f'<span class="eu-ctrl-val eu-mtr-val">{shown}</span></div>'
-        f'<div class="eu-mtr-rail"><div class="eu-prog-track"><div class="eu-prog-fill eu-mtr-fill" '
-        f'style="width:{percent:.2f}%"></div></div></div></div>'
-    )

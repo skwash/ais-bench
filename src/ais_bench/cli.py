@@ -20,7 +20,7 @@ from ais_bench.maintenance import collect
 from ais_bench.robustness import DEFAULT_TIMEOUT_SECONDS, OUTCOMES, run_cases, run_robustness, score_cases
 from ais_bench.score.accuracy import score
 from ais_bench.score.completeness import run_report
-from ais_bench.site import DEFAULT_THEME, THEMES, build_site, validate_results
+from ais_bench.site import build_site, validate_results
 
 
 def _generate(args: argparse.Namespace) -> None:
@@ -142,7 +142,7 @@ def _describe(args: argparse.Namespace) -> None:
 
 
 def _site(args: argparse.Namespace) -> None:
-    for path in build_site(Path(args.results), Path(args.libraries), Path(args.out), args.theme):
+    for path in build_site(Path(args.results), Path(args.libraries), Path(args.out)):
         print(path)
 
 
@@ -291,7 +291,6 @@ def main(argv: list[str] | None = None) -> None:
     sit.add_argument("--results", required=True)
     sit.add_argument("--libraries", default="libraries")
     sit.add_argument("--out", default="site")
-    sit.add_argument("--theme", choices=sorted(THEMES), default=DEFAULT_THEME)
     sit.set_defaults(handler=_site)
     mnt = commands.add_parser("maintenance", help="Fetch release dates from the package registries.")
     mnt.add_argument("--libraries", default="libraries")

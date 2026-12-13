@@ -8,19 +8,21 @@ Result files in the results directory:
 - `<dataset>.describe.json`
 - `maintenance.json` (optional)
 
-Library metadata comes from `<libraries>/<adapter>.toml`. The site has no scripts and makes no external requests.
-It carries its own fonts.
+Library metadata comes from `<libraries>/<adapter>.toml`. The pages use Bootstrap for layout and Observable Plot for
+charts. `build_site` copies the vendored files to the output folder, so a page makes no request to another host.
+Each page holds its chart data as inline JSON.
 """
 
 from __future__ import annotations
 
 import json
 import re
+import shutil
 import tomllib
 from html import escape
 from pathlib import Path
 
-from ais_bench.charts import FALLBACK_COLOR, bar_chart, score_meter, stacked_chart
+from ais_bench.charts import FALLBACK_COLOR, ChartSet
 from ais_bench.describe import MIN_PUBLIC_COUNT
 from ais_bench.generator.schema import MESSAGE_SCHEMAS
 from ais_bench.message_types import message_type_link
@@ -49,113 +51,13 @@ PAGES = [
     ("datasets.html", "Datasets"),
     ("method.html", "Method"),
 ]
-FONTS_DIR = Path(__file__).parent / "site_fonts"
-EVA_DIR = Path(__file__).parent / "site_assets" / "eva"
-EVA_STYLESHEETS = (
-    "evangelion",
-    "evangelion-themes",
-    "evangelion-charts",
-    "evangelion-sync",
-    "evangelion-meter",
-    "evangelion-topbar",
-)
+ASSETS_DIR = Path(__file__).parent / "site_assets"
+VENDOR_DIR = ASSETS_DIR / "vendor"
+OWN_ASSETS = ("site.css", "site.js")
 REPOSITORY_URL = "https://github.com/skwash/ais-bench"
-THEMES = {
-    "original": {
-        "attributes": 'data-theme="amber"',
-        "faces": (
-            ("Barlow Condensed", "barlow-condensed-700.woff2", "700"),
-            ("League Gothic", "league-gothic.woff2", "400"),
-            ("Newsreader", "newsreader.woff2", "200 800"),
-            ("Share Tech Mono", "share-tech-mono.woff2", "400"),
-        ),
-        "licenses": ("OFL-barlowcondensed.txt", "OFL-leaguegothic.txt", "OFL-newsreader.txt", "OFL-sharetechmono.txt"),
-        "variables": (
-            '--eva-telop:"Barlow Condensed","Arial Narrow",sans-serif;'
-            '--eva-display:"League Gothic",Impact,sans-serif;--eva-serif:Newsreader,Georgia,serif;'
-            '--eva-mono:"Share Tech Mono",ui-monospace,monospace;--eva-mincho:Newsreader,Georgia,serif'
-        ),
-        "extra": (
-            ".eu-shell h1{font:400 3rem/1.1 var(--eva-display);letter-spacing:.06em;text-transform:uppercase;"
-            "color:var(--eu-accent);text-shadow:var(--eu-glow)}"
-        ),
-    },
-    "modern": {
-        "attributes": 'data-theme="modern" data-fui=""',
-        "faces": (("Geist", "geist.woff2", "400 700"), ("Geist Mono", "geist-mono.woff2", "400 700")),
-        "licenses": ("OFL-geist.txt", "OFL-geistmono.txt"),
-        "variables": (
-            '--eva-geist:Geist,ui-sans-serif,system-ui,sans-serif;--eva-geist-mono:"Geist Mono",ui-monospace,monospace'
-        ),
-        "extra": ".eu-shell h1{font:600 2.25rem/1.2 var(--eva-geist);letter-spacing:-.02em;color:var(--eu-ink)}",
-    },
+TOOLTIPS = {
+    "Days since release": "Days from the latest release to the date of the release check.",
 }
-DEFAULT_THEME = "modern"
-
-
-def _font_css(theme: str) -> str:
-    return "".join(
-        f'@font-face{{font-family:"{family}";src:url(fonts/{name}) format("woff2");font-weight:{weight};'
-        "font-display:swap}\n"
-        for family, name, weight in THEMES[theme]["faces"]
-    )
-
-
-BASE_STYLE = """
-body{margin:0}
-.eu-shell,.eu-shell *{box-sizing:border-box}
-.eu-shell{--eu-header-h:52px}
-.page{width:100%;max-width:78rem;margin:0 auto;padding:1rem 1.5rem 3rem}
-.eu-shell h2{font:700 .95rem var(--eva-telop);letter-spacing:.08em;text-transform:uppercase;color:var(--eu-accent);
-border-bottom:1px solid var(--eu-border-soft);padding-bottom:.25rem;margin-top:2rem}
-.eu-shell h1{margin:1.5rem 0 .5rem}
-.eu-shell p,.eu-shell li{font-family:var(--eva-serif);line-height:1.65}
-.eu-shell a{color:var(--eu-accent)}
-@media (max-width:1023px){.eu-shell .eu-top-nav{display:inline-flex;flex-wrap:wrap}
-.eu-shell .eu-topbar-inner{flex-wrap:wrap;padding:6px 14px}}
-.eu-table-wrap{margin:1rem 0}
-.eu-table th:not(:first-child),.eu-table td:not(:first-child){text-align:right}
-.eu-table td{font-variant-numeric:tabular-nums}
-.eu-table .eu-badge{white-space:normal;text-align:right}
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1.5px solid var(--eu-border);margin:1rem 0}
-.tiles h3{grid-column:1/-1;margin:0;padding:.4rem .75rem;font:700 .8rem var(--eva-telop);letter-spacing:.08em;
-text-transform:uppercase;border-bottom:1px solid var(--eu-border-soft)}
-.alert-box{border:1.5px solid var(--eu-alert);box-shadow:var(--eu-alert-glow);padding:.5rem 1rem;margin:1rem 0}
-.chart{margin:1rem 0;max-width:46rem}
-.chart figcaption{font:700 .8rem var(--eva-telop);letter-spacing:.08em;text-transform:uppercase;color:var(--eu-accent);
-margin-bottom:.5rem}
-.chart .eu-mtr{margin-bottom:.6rem}
-.chart .eu-prog-head{gap:.75rem}
-.chart .eu-field-label{min-width:0;overflow-wrap:anywhere}
-.chart .eu-mtr-val{flex:none}
-.chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,30rem),1fr));gap:0 1.5rem}
-.chart-grid .chart{max-width:none;min-width:0}
-.eu-shell [id]{scroll-margin-top:calc(var(--eu-header-h) + 5rem)}
-.toc{border:1.5px solid var(--eu-border);padding:.5rem 1rem;margin:1rem 0}
-.toc-title{margin:0;font:700 .8rem var(--eva-telop);letter-spacing:.08em;text-transform:uppercase}
-.toc ul{list-style:none;margin:.3rem 0 0;padding:0}
-.toc .toc-sub{display:flex;flex-wrap:wrap;gap:0 1.25rem;padding-left:1rem;margin:0 0 .4rem}
-.toc li{margin:0;line-height:1.5}
-.stack{display:flex;gap:2px;background:transparent}
-.stack-segment{display:block;height:100%}
-.legend{display:flex;flex-wrap:wrap;gap:1rem;font:400 .8rem var(--eva-mono)}
-.legend-item i{display:inline-block;width:.7rem;height:.7rem;margin-right:.4rem;vertical-align:-1px}
-.note{color:var(--eu-muted);font-size:.9em}
-.eu-table-wrap{overflow-x:auto}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr));gap:1rem;margin:1rem 0}
-.card{border:1.5px solid var(--eu-border);padding:.5rem 1rem 1rem;min-width:0;overflow-wrap:anywhere}
-.card h3{margin:.5rem 0;font:700 .9rem var(--eva-telop);letter-spacing:.08em;text-transform:uppercase}
-.card .eu-mtr{margin-top:.8rem}
-.card p{margin:.2rem 0;font-size:.9rem;line-height:1.45}
-.card .raise{color:var(--eu-muted)}
-details{margin:1rem 0}
-summary{cursor:pointer;font:700 .8rem var(--eva-telop);letter-spacing:.08em;text-transform:uppercase}
-"""
-
-
-def _style(theme: str) -> str:
-    spec = THEMES[theme]
-    return f".eva-root{{{spec['variables']}}}\n" + _font_css(theme) + BASE_STYLE + spec["extra"]
 
 
 def load_results(results_dir: Path) -> dict:
@@ -209,44 +111,110 @@ def type_support(stats: dict) -> tuple[str, str]:
     return "partial", ", ".join(parts)
 
 
-def _page(title: str, body: str, current: str, generated_from: str, theme: str) -> str:
+HEADING = re.compile(r'<(h2|h3) id="([^"]+)"[^>]*>(.*?)</\1>', re.S)
+
+
+def _h2(title: str, anchor: str = "") -> str:
+    return f'<h2 id="{anchor or _slug(title)}" class="h4 mt-5 mb-3">{escape(title)}</h2>'
+
+
+def _h3(title: str, anchor: str = "") -> str:
+    return f'<h3 id="{anchor or _slug(title)}" class="h5 mt-4 mb-2">{escape(title)}</h3>'
+
+
+def _contents_nav(body: str) -> str:
+    """List the headings of a page that have an anchor. A third-level heading goes under the last second-level one."""
+    items: list[tuple[str, str, list[tuple[str, str]]]] = []
+    for level, anchor, text in HEADING.findall(body):
+        text = re.sub(r"<[^>]+>", "", text)
+        if level == "h3" and items:
+            items[-1][2].append((anchor, text))
+        else:
+            items.append((anchor, text, []))
+    if len(items) + sum(len(subs) for _, _, subs in items) < 3:
+        return ""
+    entries = "".join(
+        f'<li><a href="#{anchor}">{text}</a>'
+        + (
+            '<ul class="list-inline small mb-1 ms-3">'
+            + "".join(f'<li class="list-inline-item"><a href="#{a}">{t}</a></li>' for a, t in subs)
+            + "</ul>"
+            if subs
+            else ""
+        )
+        + "</li>"
+        for anchor, text, subs in items
+    )
+    return (
+        '<nav class="card card-body mb-4 toc" aria-label="Contents"><p class="fw-semibold mb-1">Contents</p>'
+        f'<ul class="list-unstyled mb-0">{entries}</ul></nav>'
+    )
+
+
+def _page(title: str, body: str, current: str, generated_from: str, charts: ChartSet) -> str:
     nav = "".join(
-        f'<a class="eu-top-nav-btn"{" data-active=true aria-current=page" if href == current else ""} href="{href}">'
-        f"{escape(name)}</a>"
+        f'<li class="nav-item"><a class="nav-link{" active" if href == current else ""}" href="{href}"'
+        f"{' aria-current="page"' if href == current else ''}>{escape(name)}</a></li>"
         for href, name in PAGES
     )
-    sheets = "".join(f'<link rel="stylesheet" href="eva/{name}.css">' for name in EVA_STYLESHEETS)
+    scripts = '<script src="vendor/d3.min.js"></script><script src="vendor/plot.umd.min.js"></script>' if charts else ""
+    data = f'<script type="application/json" id="page-data">{charts.json()}</script>' if charts else ""
     return (
-        "<!doctype html><html lang=en><meta charset=utf-8>"
-        "<meta name=viewport content='width=device-width,initial-scale=1'>"
-        f"<title>{escape(title)} - AIS Bench</title>{sheets}<style>{_style(theme)}</style>"
-        f'<div class="eva-root"><div class="eu-shell" {THEMES[theme]["attributes"]} data-halation="on">'
-        '<header class="eu-topbar"><div class="eu-topbar-inner">'
-        '<a class="eu-brand" aria-label="AIS Bench home" href="index.html">'
-        '<span class="eu-brand-name">AIS BENCH</span></a>'
-        f'<nav class="eu-top-nav" aria-label="Sections">{nav}</nav>'
-        f'<div class="eu-top-right"><a class="eu-top-nav-btn" href="{REPOSITORY_URL}">GitHub</a></div>'
-        f'</div></header><main class="page"><h1>{escape(title)}</h1>{body}'
-        f'<p class="note">{escape(generated_from)}</p></main></div></div></html>'
+        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        '<meta name="color-scheme" content="light dark">'
+        f"<title>{escape(title)} - AIS Bench</title>"
+        "<script>document.documentElement.dataset.bsTheme="
+        "matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'</script>"
+        '<link rel="stylesheet" href="vendor/bootstrap.min.css"><link rel="stylesheet" href="site.css"></head>'
+        '<body><nav class="navbar navbar-expand-lg sticky-top bg-body-tertiary border-bottom">'
+        '<div class="container-xxl"><a class="navbar-brand fw-semibold" href="index.html">AIS Bench</a>'
+        '<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sections" '
+        'aria-controls="sections" aria-expanded="false" aria-label="Show the sections">'
+        '<span class="navbar-toggler-icon">'
+        '</span></button><div class="collapse navbar-collapse" id="sections">'
+        f'<ul class="navbar-nav me-auto">{nav}</ul>'
+        f'<a class="nav-link" href="{REPOSITORY_URL}" rel="noopener">GitHub</a></div></div></nav>'
+        f'<main class="container-xxl py-4"><h1 class="h2 mb-3">{escape(title)}</h1>{_contents_nav(body)}{body}'
+        f'<p class="note mt-5">{escape(generated_from)}</p></main>'
+        f'<script src="vendor/bootstrap.bundle.min.js"></script>{scripts}{data}<script src="site.js"></script>'
+        "</body></html>"
     )
 
 
-BADGE_VARIANTS = {"full": "mint", "partial": "amber", "none": "emergency"}
+BADGE_VARIANTS = {"full": "success", "partial": "warning", "none": "danger"}
 
 
-def _table(header: list[str], rows: list[list[str]], classes: list[list[str]] | None = None, table_id: str = "") -> str:
-    head = "".join(f"<th>{escape(h)}</th>" for h in header)
+def _table(
+    header: list[str],
+    rows: list[list[str]],
+    classes: list[list[str]] | None = None,
+    table_id: str = "",
+    numeric: bool = False,
+) -> str:
+    head = "".join(f'<th scope="col">{TOOLTIPS_HTML.get(h, escape(h))}</th>' for h in header)
     body = []
     for index, row in enumerate(rows):
         cells = []
         for column, cell in enumerate(row):
             css = classes[index][column] if classes and classes[index][column] else ""
             if css:
-                cell = f'<span class="eu-badge" data-variant="{BADGE_VARIANTS[css]}">{cell}</span>'
+                cell = f'<span class="badge text-bg-{BADGE_VARIANTS[css]} text-wrap text-end">{cell}</span>'
             cells.append(f"<td>{cell}</td>")
         body.append("<tr>" + "".join(cells) + "</tr>")
     anchor = f' id="{table_id}"' if table_id else ""
-    return f'<div class="eu-table-wrap"{anchor}><table class="eu-table"><tr>{head}</tr>{"".join(body)}</table></div>'
+    classes_text = "table table-sm table-hover align-middle" + (" table-num" if numeric else "")
+    return (
+        f'<div class="table-responsive"{anchor}><table class="{classes_text}">'
+        f"<thead><tr>{head}</tr></thead><tbody>{''.join(body)}</tbody></table></div>"
+    )
+
+
+TOOLTIPS_HTML = {
+    name: f'<span data-bs-toggle="tooltip" data-bs-title="{escape(text)}" tabindex="0" class="tip">'
+    f"{escape(name)}</span>"
+    for name, text in TOOLTIPS.items()
+}
 
 
 def _version(adapter: str, results: dict) -> str:
@@ -292,42 +260,38 @@ def _crash_notes(results: dict, adapters: list[str]) -> str:
     if not items:
         return ""
     return (
-        '<div class="alert-box"><div class="eu-sync-plate eu-sync-part" data-tone="alert" role="status">'
-        "PROCESS CRASHES</div><p>A crash in a library takes down the application that uses it. "
+        '<div class="alert alert-danger" role="status"><h2 id="crashes" class="h5 alert-heading">Process crashes</h2>'
+        "<p>A crash in a library takes down the application that uses it. "
         "No exception can catch it.</p><ul>" + "".join(items) + "</ul></div>"
     )
 
 
-def _tile(label: str, value: str, unit: str = "", caption: str = "", tone: str = "default") -> str:
-    return (
-        f'<div class="eu-sync-ro eu-sync-part" data-tone="{tone}"><span class="eu-sync-ro-k">{escape(label)}</span>'
-        f'<span class="eu-sync-ro-v" data-bloom="text"><b>{escape(value)}</b><small>{escape(unit)}</small></span>'
-        f'<span class="eu-sync-ro-sub">{escape(caption)}</span></div>'
-    )
-
-
-def _readouts(adapter: str, results: dict) -> str:
-    """Four headline numbers for one library. A number that has no result is left out."""
+def _readouts(adapters: list[str], results: dict) -> str:
+    """Four headline numbers for each library. A number that has no result is left out."""
     datasets = sorted(results["perf"], key=lambda name: (name != "synthetic-v1", name))
-    perf = next((results["perf"][d][adapter] for d in datasets if adapter in results["perf"][d]), None)
-    accuracy = results["accuracy"].get(adapter, {}).get("totals")
-    robustness = results["robustness"].get(adapter, {}).get("totals")
-    tiles = []
-    if perf:
-        speed = perf["parse"]["messages_per_second"]["median"]
-        tiles.append(_tile("Parse", f"{speed / 1000:,.0f}", "k msg/s", perf["dataset"]["id"]))
-    if accuracy:
-        scored = accuracy["field_correct"] + accuracy["field_wrong"] + accuracy["field_absent"]
-        tiles.append(_tile("Fields correct", f"{accuracy['field_correct'] / scored:.1%}", "", "of scored fields"))
-        crashes = accuracy.get("crashes", 0)
-        tiles.append(_tile("Crashes", f"{crashes}", "", "process ended", "alert" if crashes else "ok"))
-    if robustness:
-        total = sum(robustness.values())
-        bad = sum(n for o, n in robustness.items() if o in BAD_OUTCOMES)
-        tiles.append(
-            _tile("Robustness failures", f"{bad}", f"of {total:,}", "adversarial cases", "warn" if bad else "ok")
-        )
-    return f'<div class="tiles"><h3>{_label(adapter, results)}</h3>{"".join(tiles)}</div>' if tiles else ""
+    rows = []
+    for adapter in adapters:
+        perf = next((results["perf"][d][adapter] for d in datasets if adapter in results["perf"][d]), None)
+        accuracy = results["accuracy"].get(adapter, {}).get("totals")
+        robustness = results["robustness"].get(adapter, {}).get("totals")
+        parse = fields = crashes = failures = ""
+        if perf:
+            speed = perf["parse"]["messages_per_second"]["median"]
+            parse = f"{speed / 1000:,.0f} k msg/s on {escape(str(perf['dataset']['id']))}"
+        if accuracy:
+            scored = accuracy["field_correct"] + accuracy["field_wrong"] + accuracy["field_absent"]
+            fields = f"{accuracy['field_correct'] / scored:.1%}" if scored else ""
+            count = accuracy.get("crashes", 0)
+            crashes = f'<span class="badge text-bg-danger">{count}</span>' if count else "0"
+        if robustness:
+            total = sum(robustness.values())
+            bad = sum(n for o, n in robustness.items() if o in BAD_OUTCOMES)
+            failures = f"{bad} of {total:,}"
+        if perf or accuracy or robustness:
+            rows.append([_label(adapter, results), parse, fields, crashes, failures])
+    if not rows:
+        return ""
+    return _table(["Library", "Parse", "Fields correct", "Crashes", "Robustness failures"], rows, numeric=True)
 
 
 def _variant_notes(libraries: dict, adapters: list[str]) -> str:
@@ -336,7 +300,7 @@ def _variant_notes(libraries: dict, adapters: list[str]) -> str:
         for a in adapters
         if libraries.get(a, {}).get("variant_of") and libraries[a].get("note")
     ]
-    return f'<p>Harness variants:</p><ul class="note">{"".join(items)}</ul>' if items else ""
+    return f'<p class="mb-1">Harness variants:</p><ul class="note">{"".join(items)}</ul>' if items else ""
 
 
 def _release_cells(adapter: str, libraries: dict, results: dict) -> list[str]:
@@ -356,28 +320,47 @@ def _maintenance_note(results: dict) -> str:
     return f'<p class="note">Release data from the package registries, as of {escape(as_of)}.</p>' if as_of else ""
 
 
+def _score_row(label: str, result: dict, color: str) -> str:
+    score = result["score"]
+    shown = "n/a" if score is None else f"{score:.0f}"
+    text = f'<p class="note mb-1">{escape(result["why"])}</p>'
+    if result["raise"]:
+        text += f'<p class="note raise mb-1">To raise it: {escape(result["raise"])}</p>'
+    return (
+        f'<div class="mb-3"><div class="d-flex justify-content-between small fw-semibold"><span>{escape(label)}</span>'
+        f'<span>{shown}</span></div><div class="progress" role="progressbar" aria-label="{escape(label)}" '
+        f'aria-valuemin="0" aria-valuemax="100" aria-valuenow="{0 if score is None else round(score)}" '
+        f'aria-valuetext="{shown}"><div class="progress-bar" style="width:{score or 0:.2f}%;background-color:{color}">'
+        f"</div></div>{text}</div>"
+    )
+
+
 def _score_cards(scores: dict, libraries: dict, results: dict, adapters: list[str]) -> str:
     cards = []
     for adapter in adapters:
         entry = scores[adapter]
         color = libraries.get(adapter, {}).get("color", FALLBACK_COLOR)
-        label = _label(adapter, results)
-        if entry["variant"]:
-            label += f' <span class="note">({escape(entry["variant"])})</span>'
-        blocks = []
-        for category in library_score.CATEGORIES:
-            result = entry["categories"][category]
-            text = f'<p class="why">{escape(result["why"])}</p>'
-            if result["raise"]:
-                text += f'<p class="raise">To raise it: {escape(result["raise"])}</p>'
-            blocks.append(score_meter(library_score.CATEGORY_LABELS[category], result["score"], color) + text)
-        cards.append(f'<section class="card"><h3>{label}</h3>{"".join(blocks)}</section>')
+        badge = (
+            f' <span class="badge text-bg-secondary fw-normal text-wrap">{escape(entry["variant"])}</span>'
+            if entry["variant"]
+            else ""
+        )
+        rows = "".join(
+            _score_row(library_score.CATEGORY_LABELS[c], entry["categories"][c], color)
+            for c in library_score.CATEGORIES
+        )
+        cards.append(
+            '<div class="col"><div class="card h-100">'
+            '<div class="card-header d-flex align-items-center gap-2 flex-wrap">'
+            f'<span class="swatch" style="background:{color}"></span>'
+            f'<h3 class="h6 mb-0">{_label(adapter, results)}</h3>'
+            f'{badge}</div><div class="card-body">{rows}</div></div></div>'
+        )
     return (
-        "<h2>Scores</h2>"
-        "<p>Each score runs from 0 to 100. The Method page gives the formula of each category. "
+        _h2("Scores") + "<p>Each score runs from 0 to 100. The Method page gives the formula of each category. "
         f"Score version {library_score.SCORE_VERSION}. A category with no input in this run shows n/a. "
         "Variants and native harness runs have their own cards. The as-is library runs are the headline results.</p>"
-        f'<div class="cards">{"".join(cards)}</div>'
+        f'<div class="row row-cols-1 row-cols-md-2 row-cols-xxl-3 g-3">{"".join(cards)}</div>'
     )
 
 
@@ -386,7 +369,9 @@ def _overview(results: dict, libraries: dict, adapters: list[str], scores: dict 
     for adapter in adapters:
         meta = libraries.get(adapter, {})
         link = (
-            f'<a href="{escape(meta["homepage"])}">{escape(adapter)}</a>' if meta.get("homepage") else escape(adapter)
+            f'<a href="{escape(meta["homepage"])}" rel="noopener">{escape(adapter)}</a>'
+            if meta.get("homepage")
+            else escape(adapter)
         )
         if meta.get("variant_of"):
             link += f' <span class="note">(variant of {escape(meta["variant_of"])})</span>'
@@ -417,7 +402,9 @@ def _overview(results: dict, libraries: dict, adapters: list[str], scores: dict 
         "combines them.</p>"
         + _crash_notes(results, adapters)
         + (_score_cards(scores, libraries, results, adapters) if scores else "")
-        + "".join(_readouts(a, results) for a in adapters)
+        + _h2("Headline numbers")
+        + _readouts(adapters, results)
+        + _h2("Libraries")
         + _table(
             ["Library", "Version", "License", "Language", "Implementation", "Latest release", "Days since release"],
             rows,
@@ -430,7 +417,7 @@ def _overview(results: dict, libraries: dict, adapters: list[str], scores: dict 
 
 def _capability(results: dict, libraries: dict, adapters: list[str]) -> str:
     meta_rows = [[_label(a, results), escape(libraries.get(a, {}).get("api_style", ""))] for a in adapters]
-    out = ["<h2>Interface</h2>", _table(["Library", "API style"], meta_rows)]
+    out = [_h2("Interface"), _table(["Library", "API style"], meta_rows)]
     checks = []
     for adapter in adapters:
         cell = results["robustness"].get(adapter, {}).get("mutations", {}).get("bad_checksum")
@@ -441,7 +428,7 @@ def _capability(results: dict, libraries: dict, adapters: list[str]) -> str:
         else:
             checks.append(("none", "accepts some"))
     out += [
-        "<h2>Checksum validation</h2>",
+        _h2("Checksum validation"),
         _table(
             ["Check"] + [_label(a, results) for a in adapters],
             [["Rejects a bad checksum"] + [c[1] for c in checks]],
@@ -460,7 +447,7 @@ def _capability(results: dict, libraries: dict, adapters: list[str]) -> str:
         rows.append(row)
         classes.append(css)
     out += [
-        "<h2>Message types</h2>",
+        _h2("Message types"),
         '<p class="note">From the synthetic dataset. "full" means every message decoded '
         "with every field present and correct. Other cells show what is missing.</p>",
         _table(["Type"] + [_label(a, results) for a in adapters], rows, classes),
@@ -468,7 +455,7 @@ def _capability(results: dict, libraries: dict, adapters: list[str]) -> str:
     return "".join(out)
 
 
-def _accuracy(results: dict, adapters: list[str]) -> str:
+def _accuracy(results: dict, adapters: list[str], charts: ChartSet) -> str:
     rows = []
     for adapter in adapters:
         totals = results["accuracy"].get(adapter, {}).get("totals")
@@ -488,7 +475,8 @@ def _accuracy(results: dict, adapters: list[str]) -> str:
             ]
         )
     present = [a for a in adapters if results["accuracy"].get(a, {}).get("totals")]
-    chart = stacked_chart(
+    chart = charts.stack(
+        "accuracy-fields",
         "Scored fields by outcome",
         [
             (
@@ -505,6 +493,7 @@ def _accuracy(results: dict, adapters: list[str]) -> str:
     )
     return (
         _crash_notes(results, adapters)
+        + _h2("Scored fields")
         + chart
         + "<p>Each decoded field is compared with the exact value that the generator encoded. "
         "A value is correct within a quarter of the wire resolution. "
@@ -512,6 +501,7 @@ def _accuracy(results: dict, adapters: list[str]) -> str:
         + _table(
             ["Library", "Messages decoded", "Unsupported", "Errors", "Crashes", "Fields correct", "Wrong", "Absent"],
             rows,
+            numeric=True,
         )
         + _completeness(results, adapters)
     )
@@ -540,7 +530,7 @@ def _completeness(results: dict, adapters: list[str]) -> str:
             )
         if rows:
             out.append(
-                f"<h3>{escape(dataset)}</h3>"
+                _h3(dataset, f"completeness-{_slug(dataset)}")
                 + _table(
                     [
                         "Library",
@@ -554,13 +544,14 @@ def _completeness(results: dict, adapters: list[str]) -> str:
                         "Raw records",
                     ],
                     rows,
+                    numeric=True,
                 )
             )
     if not out:
         return ""
     return (
-        "<h2>Completeness</h2>"
-        "<p>These datasets have no golden file. A neutral reader finds the reference: the messages with a valid "
+        _h2("Completeness")
+        + "<p>These datasets have no golden file. A neutral reader finds the reference: the messages with a valid "
         "checksum and all fragments. A library decodes a message correctly when it returns a message at the line "
         "of the last fragment. Completeness is the decoded share of the reference. "
         "Overdecode counts the messages that a library returns for lines that are not in the reference. "
@@ -572,7 +563,7 @@ def _completeness(results: dict, adapters: list[str]) -> str:
     )
 
 
-def _robustness(results: dict, adapters: list[str]) -> str:
+def _robustness(results: dict, adapters: list[str], charts: ChartSet) -> str:
     present = [a for a in adapters if a in results["robustness"]]
     outcomes = [
         o
@@ -600,22 +591,25 @@ def _robustness(results: dict, adapters: list[str]) -> str:
             css.append("none" if bad else "full")
         rows.append(row)
         classes.append(css)
-    chart = stacked_chart(
+    chart = charts.stack(
+        "robustness-outcomes",
         "Adversarial cases by outcome",
         [(a, [(o, results["robustness"][a]["totals"].get(o, 0)) for o in OUTCOME_ORDER]) for a in present],
     )
     return (
-        chart + "<p>Each case breaks one valid message in one known way. A fresh parser handles each case. "
+        _h2("Outcomes")
+        + chart
+        + "<p>Each case breaks one valid message in one known way. A fresh parser handles each case. "
         "The result is compared with what the same library returns for the unbroken message. "
         "A crash means that the library ended the process. A hang means that it did not return in time.</p>"
-        + _table(["Library"] + outcomes, summary)
-        + "<h2>Failures by mutation</h2>"
+        + _table(["Library"] + outcomes, summary, numeric=True)
+        + _h2("Failures by mutation")
         + _table(["Mutation", "Expected"] + [_label(a, results) for a in present], rows, classes)
     )
 
 
 BINARY_TYPES = (8, 6)
-PAIR_OUTCOMES = ("decoded", "unsupported", "error", "dropped", "crash", "wrong_type")
+PAIR_OUTCOMES = ("decoded", "unsupported", "error", "dropped", "wrong_type", "crash")
 SHORT_PAYLOAD_TYPES = (5, 20, 24)
 ERROR_TEXT_LIMIT = 90
 
@@ -638,13 +632,11 @@ def _pair_cell(counts: dict) -> str:
     return escape(parts[0].split()[0] if len(parts) == 1 else ", ".join(parts))
 
 
-def _binary_pair_section(type_id: int, results: dict, present: list[str]) -> str:
+def _binary_pair_section(type_id: int, results: dict, present: list[str], charts: ChartSet) -> str:
     title = f"Type {type_id}"
     with_pairs = [a for a in present if _pairs(results["accuracy"][a], type_id)]
     if not with_pairs:
-        return (
-            f'<h3>{title}</h3><p class="note">Not in this run: the accuracy results have no DAC and FI breakdown.</p>'
-        )
+        return f'{_h3(title)}<p class="note">Not in this run: the accuracy results have no DAC and FI breakdown.</p>'
     pairs = {}
     for adapter in with_pairs:
         for key, counts in _pairs(results["accuracy"][adapter], type_id).items():
@@ -666,7 +658,8 @@ def _binary_pair_section(type_id: int, results: dict, present: list[str]) -> str
             css.append(_pair_class(merged))
         summary_rows.append(row)
         summary_classes.append(css)
-    chart = stacked_chart(
+    chart = charts.stack(
+        f"binary-{type_id}-outcomes",
         f"Type {type_id} messages by outcome",
         [
             (
@@ -690,8 +683,8 @@ def _binary_pair_section(type_id: int, results: dict, present: list[str]) -> str
         detail_classes.append(css)
     header = [_label(a, results) for a in with_pairs]
     return (
-        f"<h3>{title}</h3>"
-        f"<p>synthetic-v1 holds {len(order)} DAC and FI pairs of type {type_id}: DAC {_join_numbers(dacs)}, "
+        _h3(title)
+        + f"<p>synthetic-v1 holds {len(order)} DAC and FI pairs of type {type_id}: DAC {_join_numbers(dacs)}, "
         f"FI {fids[0]} to {fids[-1]}.</p>"
         + chart
         + _table(["Pair"] + header, summary_rows, summary_classes)
@@ -752,8 +745,9 @@ def _name_extension_section(results: dict, present: list[str]) -> str:
         )
         classes.append(["", "", css, "", "", "", ""])
     return (
-        "<h3>Type 21 name extension</h3>"
-        "<p>The extension holds the last characters of a long aid-to-navigation name. A library can decode it into its "
+        _h3("Type 21 name extension")
+        + "<p>The extension holds the last characters of a long aid-to-navigation name. A library can decode it into "
+        "its "
         "own field, join it to the name, or drop it. The table reads the per-field results of the accuracy files. "
         '"Decoded of golden" counts whole messages, so a library that rejects a message with an extension lowers '
         "it. With extension counts the decoded messages whose golden extension is not empty. The split column reads "
@@ -828,7 +822,7 @@ def _short_payload_section(results: dict, present: list[str]) -> str:
                 ]
             )
     out = [
-        "<h3>Short payloads and bit counts</h3>",
+        _h3("Short payloads and bit counts"),
         "<p>A message type has an exact bit length in ITU-R M.1371-5. A strict decoder rejects a payload that "
         "is shorter "
         "or longer than that length. A tolerant decoder accepts a payload that lacks only trailing spare bits, "
@@ -851,7 +845,7 @@ def _short_payload_section(results: dict, present: list[str]) -> str:
             "<p>Types 5, 20, and 24 in the same results:</p>",
             _table(["Library", "Type", "Decoded of golden", "Errors", "Dropped"], short_rows),
         ]
-    out.append("<h3>Completeness on datasets with no golden file</h3>")
+    out.append(_h3("Completeness on datasets with no golden file"))
     if completeness_rows:
         out.append(
             "<p>Completeness is the share of reference messages that the library decodes. Other overdecode counts "
@@ -863,7 +857,7 @@ def _short_payload_section(results: dict, present: list[str]) -> str:
     return "".join(out)
 
 
-def _binary(results: dict, adapters: list[str]) -> str:
+def _binary(results: dict, adapters: list[str], charts: ChartSet) -> str:
     present = [a for a in adapters if results["accuracy"].get(a, {}).get("types")]
     if not present:
         return '<p class="note">Not in this run: no accuracy results.</p>'
@@ -879,9 +873,9 @@ def _binary(results: dict, adapters: list[str]) -> str:
     )
     return (
         intro
-        + "<h2>Binary messages by DAC and FI</h2>"
-        + "".join(_binary_pair_section(t, results, present) for t in BINARY_TYPES)
-        + "<h2>Name extension and payload length</h2>"
+        + _h2("Binary messages by DAC and FI")
+        + "".join(_binary_pair_section(t, results, present, charts) for t in BINARY_TYPES)
+        + _h2("Name extension and payload length")
         + _name_extension_section(results, present)
         + _short_payload_section(results, present)
     )
@@ -927,21 +921,9 @@ def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
-def _contents(entries: list[tuple[str, str, list[tuple[str, str]]]]) -> str:
-    """List each section with anchors to its subsections. An entry is (id, title, [(id, label)])."""
-    items = "".join(
-        f'<li><a href="#{section_id}">{escape(title)}</a><ul class="toc-sub">'
-        + "".join(f'<li><a href="#{sub_id}">{escape(label)}</a></li>' for sub_id, label in subsections)
-        + "</ul></li>"
-        for section_id, title, subsections in entries
-    )
-    return f'<nav class="toc" aria-label="Contents"><p class="toc-title">Contents</p><ul>{items}</ul></nav>'
-
-
-def _performance(results: dict, libraries: dict, order: list[str] | None = None) -> str:
+def _performance(results: dict, libraries: dict, charts: ChartSet, order: list[str] | None = None) -> str:
     rank = {a: i for i, a in enumerate(order or [])}
     out = []
-    entries = []
     for dataset, reports in sorted(results["perf"].items()):
         private = ""
         if _visibility(results, dataset) in PRIVATE_VISIBILITIES:
@@ -953,20 +935,17 @@ def _performance(results: dict, libraries: dict, order: list[str] | None = None)
             )
         adapters = sorted(reports, key=lambda a: (rank.get(a, len(rank)), a))
         zero = [a for a in adapters if _decoded_nothing(reports[a])]
-        top = max(r["parse"]["messages_per_second"]["median"] for r in reports.values()) or 1.0
         rows = []
         for adapter in adapters:
             r = reports[adapter]
-            parse = r["parse"]["messages_per_second"]["median"]
             nothing = adapter in zero
+            none = '<span class="text-body-secondary">none decoded</span>'
             rows.append(
                 [
                     _label(adapter, {"perf": {dataset: reports}}),
-                    "none decoded"
-                    if nothing
-                    else f'{parse:,.0f} <span class="bar" style="width:{parse / top * 10:.1f}rem"></span>',
-                    "none decoded" if nothing else f"{r['extract']['messages_per_second']['median']:,.0f}",
-                    "none decoded" if nothing else f"{r['parse']['messages']:,}",
+                    none if nothing else f"{r['parse']['messages_per_second']['median']:,.0f}",
+                    none if nothing else f"{r['extract']['messages_per_second']['median']:,.0f}",
+                    none if nothing else f"{r['parse']['messages']:,}",
                     f"{r['latency']['p50_us']:.2f} / {r['latency']['p99_us']:.2f}"
                     if r.get("latency", {}).get("samples")
                     else "n/a",
@@ -974,37 +953,40 @@ def _performance(results: dict, libraries: dict, order: list[str] | None = None)
                     f"{r['memory']['peak_rss_after_parse_mb']:.0f}",
                 ]
             )
-        colors = {a: libraries.get(a, {}).get("color", FALLBACK_COLOR) for a in adapters}
-        charts = ""
         base = f"perf-{_slug(dataset)}"
-        subsections = []
+        figures = []
         for mode, name in (("parse", "Parse"), ("extract", "Extract")):
             chart_rows = [
                 (
                     a,
                     reports[a][mode]["messages_per_second"]["median"],
-                    colors[a],
-                    f"{reports[a][mode]['messages_per_second']['median']:,.0f}",
+                    libraries.get(a, {}).get("color", FALLBACK_COLOR),
+                    f"{a} {reports[a]['library_version']}\n{mode}: "
+                    f"{reports[a][mode]['messages_per_second']['median']:,.0f} messages/s",
                 )
                 for a in adapters
                 if a not in zero
             ]
             if chart_rows:
-                charts += bar_chart(f"{name} throughput", "messages/s", chart_rows, f"{base}-{mode}")
-                subsections.append((f"{base}-{mode}", f"{name} throughput"))
-        if charts:
-            charts = f'<div class="chart-grid">{charts}</div>'
-        subsections.append((f"{base}-table", "Results table"))
+                figures.append(
+                    charts.bar(f"{base}-{mode}", f"{name} throughput", "messages/s", chart_rows, f"{base}-table")
+                )
+        grid = (
+            '<div class="row row-cols-1 row-cols-lg-2 g-4 mb-3">'
+            + "".join(f'<div class="col">{figure}</div>' for figure in figures)
+            + "</div>"
+            if figures
+            else ""
+        )
         notes = _none_decoded_note(dataset, zero, reports, libraries)
         if notes:
-            notes = notes.replace("<p ", f'<p id="{base}-notes" ', 1)
-            subsections.append((f"{base}-notes", "None decoded"))
+            notes = _h3("None decoded", f"{base}-notes") + notes
         title = f"{dataset} (private dataset)" if private else dataset
-        entries.append((base, title, subsections))
         out.append(
-            f'<h2 id="{base}">{escape(title)}</h2>'
+            _h2(title, base)
             + private
-            + charts
+            + grid
+            + _h3("Results table", f"{base}-results")
             + _table(
                 [
                     "Library",
@@ -1017,6 +999,7 @@ def _performance(results: dict, libraries: dict, order: list[str] | None = None)
                 ],
                 rows,
                 table_id=f"{base}-table",
+                numeric=True,
             )
             + notes
         )
@@ -1026,7 +1009,7 @@ def _performance(results: dict, libraries: dict, order: list[str] | None = None)
         "so compare extract for equal work. "
         "Libraries can decode different numbers of messages from the same input.</p>"
     )
-    return note + (_contents(entries) if entries else "") + "".join(out)
+    return note + "".join(out)
 
 
 def _datasets(results: dict) -> str:
@@ -1044,7 +1027,7 @@ def _datasets(results: dict) -> str:
     names = sorted(results["describe"])
     rows = [[key] + [escape(str(results["describe"][n].get(key, ""))) for n in names] for key in keys]
     types = sorted({t for n in names for t in results["describe"][n]["message_counts"]}, key=int)
-    rows += [
+    type_rows = [
         [message_type_link(int(t), f"type {t}")]
         + [escape(str(results["describe"][n]["message_counts"].get(t, 0))) for n in names]
         for t in types
@@ -1058,16 +1041,25 @@ def _datasets(results: dict) -> str:
         if private
         else ""
     )
-    return f"<p>Aggregate statistics only. A count below 10 shows as &lt;10.{note}</p>" + _table(
-        ["Statistic"] + [escape(n) for n in names], rows
+    header = ["Statistic", *names]
+    return (
+        f"<p>Aggregate statistics only. A count below 10 shows as &lt;10.{note}</p>"
+        + _h2("Statistics")
+        + _table(header, rows, numeric=True)
+        + _h2("Message counts by type")
+        + "<details><summary>Show the counts of every message type</summary>"
+        + _table(["Message type"] + header[1:], type_rows, numeric=True)
+        + "</details>"
     )
 
 
 def _method() -> str:
     scoring = library_score
     return (
-        _METHOD_INTRO + "<h2>Scores</h2>"
-        f"<p>Score version {scoring.SCORE_VERSION}. Each library gets six scores from 0 to 100. A category with "
+        _h2("How the benchmark runs")
+        + _METHOD_INTRO
+        + _h2("Scores")
+        + f"<p>Score version {scoring.SCORE_VERSION}. Each library gets six scores from 0 to 100. A category with "
         f"no input in "
         "the run shows n/a, and its why line says what is missing. A change to a formula or a constant raises the "
         "score version.</p><ul>"
@@ -1102,12 +1094,14 @@ def _method() -> str:
         f"names the {scoring.LISTED_CONTRIBUTORS} largest losses. Variants and native harness runs have their "
         f"own scores and "
         "are marked. The as-is library runs are the headline results.</p>"
-        "<p>The site also computes an internal overall score for each run: the mean of the available category scores, "
+        + _h2("Order and links")
+        + "<p>The site also computes an internal overall score for each run: the mean of the available category "
+        "scores, "
         "with equal weights. The site never shows it. It only sets the order of the libraries on every page, highest "
         "first, with ties in alphabetical order. The color of a library does not depend on that order.</p>"
         "<p>Message type numbers link to the USCG Navigation Center (navcen.uscg.gov). The Navigation Center has one "
         "page for each of a few message groups, so several types share a link. The other types link to its list of "
-        "all AIS messages.</p>" + _METHOD_STYLE
+        "all AIS messages.</p>" + _h2("Software on this site") + _METHOD_SOFTWARE
     )
 
 
@@ -1130,44 +1124,45 @@ _METHOD_INTRO = (
     "pre-releases. A release date reflects release practice as well as activity, so a library with no recent release "
     "can still be maintained. A variant uses the entry of its base library.</p>"
 )
-_METHOD_STYLE = (
-    '<p class="note">The visual style uses the Original theme and the stylesheets of '
-    '<a href="https://www.ff.bio/ui/evangelion">Evangelion UI</a> (MIT license). '
-    "Fonts: Barlow Condensed, League Gothic, Newsreader, and Share Tech Mono, under the SIL Open Font License. "
-    "The license texts are in the fonts folder.</p>"
+_METHOD_SOFTWARE = (
+    "<p>The pages use Bootstrap 5.3.9 (MIT License) for layout and Observable Plot 0.6.19 with D3 7.9.2 (ISC License) "
+    "for charts. The site carries these files itself. A page loads no file from another host. "
+    "The license texts are in the vendor folder.</p>"
 )
 
 
-def build_site(results_dir: Path, libraries_dir: Path, out_dir: Path, theme: str = DEFAULT_THEME) -> list[Path]:
-    """Write the pages to `out_dir`. Return the files written."""
+def _copy_assets(out_dir: Path) -> None:
+    vendor_out = out_dir / "vendor"
+    vendor_out.mkdir(exist_ok=True)
+    for source in VENDOR_DIR.iterdir():
+        shutil.copyfile(source, vendor_out / source.name)
+    for name in OWN_ASSETS:
+        shutil.copyfile(ASSETS_DIR / name, out_dir / name)
+
+
+def build_site(results_dir: Path, libraries_dir: Path, out_dir: Path) -> list[Path]:
+    """Write the pages and their assets to `out_dir`. Return the pages written."""
     results = load_results(results_dir)
     libraries = load_libraries(libraries_dir)
     scores = library_score.score_all(results, libraries, _adapters(results, libraries))
     adapters = library_score.order_adapters(scores)
+    charts = {href: ChartSet() for href, _ in PAGES}
     bodies = {
         "index.html": _overview(results, libraries, adapters, scores),
         "capability.html": _capability(results, libraries, adapters),
-        "accuracy.html": _accuracy(results, adapters),
-        "robustness.html": _robustness(results, adapters),
-        "binary.html": _binary(results, adapters),
-        "performance.html": _performance(results, libraries, adapters),
+        "accuracy.html": _accuracy(results, adapters, charts["accuracy.html"]),
+        "robustness.html": _robustness(results, adapters, charts["robustness.html"]),
+        "binary.html": _binary(results, adapters, charts["binary.html"]),
+        "performance.html": _performance(results, libraries, charts["performance.html"], adapters),
         "datasets.html": _datasets(results),
         "method.html": _method(),
     }
     out_dir.mkdir(parents=True, exist_ok=True)
-    fonts_out = out_dir / "fonts"
-    fonts_out.mkdir(exist_ok=True)
-    eva_out = out_dir / "eva"
-    eva_out.mkdir(exist_ok=True)
-    for sheet in EVA_DIR.iterdir():
-        (eva_out / sheet.name).write_bytes(sheet.read_bytes())
-    spec = THEMES[theme]
-    for name in [face[1] for face in spec["faces"]] + list(spec["licenses"]):
-        (fonts_out / name).write_bytes((FONTS_DIR / name).read_bytes())
+    _copy_assets(out_dir)
     written = []
     for href, title in PAGES:
         path = out_dir / href
-        path.write_text(_page(title, bodies[href], href, f"Built from {results_dir.name}", theme))
+        path.write_text(_page(title, bodies[href], href, f"Built from {results_dir.name}", charts[href]))
         written.append(path)
     return written
 
