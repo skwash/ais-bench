@@ -95,7 +95,8 @@ def _run_row(run: str, report: dict, label: str) -> list[str]:
         _count(totals.get("golden", 0)),
         _count(scored),
         _count(correct),
-        _count(wrong + sentinel),
+        _count(wrong),
+        _count(sentinel),
         _count(absent),
         _share(correct, scored),
     ]
@@ -132,6 +133,7 @@ def consensus_section(results: dict, adapters: list[str], label) -> str:
                     "Fields scored",
                     "Correct",
                     "Wrong",
+                    "Raw not-available code",
                     "Absent",
                     "Correct share",
                 ],

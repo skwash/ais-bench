@@ -94,9 +94,13 @@ def test_vote_normalizes_text_padding_and_none_against_sentinel():
     assert vote(padded, NAME, Rules()).value == "NAME"
     assert normalize(None, NAME) == normalize("@@@", NAME) == ""
     assert normalize(1, scored_fields(1)["raim"]) is True
-    values = {"a": None, "b": None, "c": None, "d": 181.0}
+    raw = normalize(181.0, LON)
+    assert raw is None and normalize(12.5, LON) == 12.5 and normalize(180.0, LON) == 180.0
+    values = {"a": None, "b": None, "c": None, "d": raw}
     result = vote(values, LON, Rules())
-    assert (result.tier, result.value, result.dissent) == (MAJORITY, None, ("d",))
+    assert (result.tier, result.value, result.dissent) == (UNANIMOUS, None, ())  # The raw code says "not available".
+    mixed = vote({"a": raw, "b": raw, "c": None, "d": 12.5}, LON, Rules())
+    assert (mixed.tier, mixed.value, mixed.dissent) == (MAJORITY, None, ("d",))
 
 
 def test_excluding_a_family_removes_its_vote_and_can_drop_the_quorum():
@@ -134,6 +138,15 @@ def test_only_families_that_report_a_field_vote_on_it():
     values, _ = collect_values(1, decoded)
     assert set(values["repeat"]) == {"fa", "fb", "fc"}
     assert set(values["mmsi"]) == {"fa", "fb", "fc", "fd"}
+
+
+def test_the_raw_not_available_code_enters_the_golden_file_as_none_and_scores_as_sentinel():
+    reference = reference_of(1)
+    per_run = {run: [record(1, mmsi=5, nav_status=15)] for run in "abcd"}
+    per_run["e"] = [record(1, mmsi=5, nav_status=None)]
+    _, scores = run_five(per_run, reference)
+    assert scores["a"]["types"]["1"]["fields"]["nav_status"] == {"sentinel": 1}
+    assert scores["e"]["types"]["1"]["fields"]["nav_status"] == {"correct": 1}
 
 
 def test_golden_record_keeps_only_fields_with_majority_and_marks_tiers():

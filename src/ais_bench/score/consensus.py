@@ -38,6 +38,7 @@ from ais_bench.score.accuracy import (
     Tally,
     _compare,
     _line_outcome,
+    _numeric_match,
     compare_fields,
     field_table,
 )
@@ -104,11 +105,18 @@ def scored_fields(type_id: int) -> dict[str, Field]:
 
 
 def normalize(value, field: Field):
-    """Put a value in the form that the scorer compares: text without padding, and booleans as booleans."""
+    """Put a value in the form that the vote compares.
+
+    Text loses its padding, booleans become booleans, and the raw not-available code becomes None. A library that
+    returns the raw code and a library that returns None both say "not available", so they agree. The score still
+    separates them: the scorer reports the raw code against None as `sentinel`.
+    """
     if field.kind is Kind.TEXT:
         return "" if value is None else value.rstrip("@ ") if isinstance(value, str) else value
     if field.kind is Kind.BOOL and isinstance(value, (bool, int)):
         return bool(value)
+    if field.not_available is not None and _numeric_match(value, field.not_available / field.scale, field):
+        return None
     return value
 
 
