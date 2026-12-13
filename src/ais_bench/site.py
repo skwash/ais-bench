@@ -25,6 +25,7 @@ from pathlib import Path
 from ais_bench.charts import FALLBACK_COLOR, ChartSet
 from ais_bench.describe import MIN_PUBLIC_COUNT
 from ais_bench.generator.schema import MESSAGE_SCHEMAS
+from ais_bench.groups import GROUP_EXPLANATIONS, GROUP_ORDER, GROUPS_SENTENCE, group_of
 from ais_bench.message_types import message_type_link
 from ais_bench.score import library_score
 from ais_bench.score.completeness import MIN_BITS, TYPE_24_PART_A_MIN_BITS, TYPE_24_PART_B_MIN_BITS
@@ -303,6 +304,30 @@ def _variant_notes(libraries: dict, adapters: list[str]) -> str:
     return f'<p class="mb-1">Harness variants:</p><ul class="note">{"".join(items)}</ul>' if items else ""
 
 
+def _group_tag(meta: dict) -> str:
+    group = group_of(meta)
+    return f' <span class="badge text-bg-light border fw-normal">{escape(group)}</span>' if group else ""
+
+
+def _by_group(adapters: list[str], libraries: dict) -> list[tuple[str, list[str]]]:
+    """Split the ordered `adapters` into runs of one group each. The order inside a group does not change."""
+    groups: list[tuple[str, list[str]]] = []
+    for adapter in adapters:
+        group = group_of(libraries.get(adapter, {}))
+        if groups and groups[-1][0] == group:
+            groups[-1][1].append(adapter)
+        else:
+            groups.append((group, [adapter]))
+    return groups
+
+
+def _group_heading(group: str, prefix: str) -> str:
+    if not group:
+        return ""
+    note = GROUP_EXPLANATIONS.get(group)
+    return _h3(group, f"{prefix}-{_slug(group)}") + (f'<p class="note">{escape(note)}</p>' if note else "")
+
+
 def _release_cells(adapter: str, libraries: dict, results: dict) -> list[str]:
     """Latest release and its age. A variant shows the entry of its base library."""
     entries = results["maintenance"].get("libraries", {})
@@ -336,35 +361,41 @@ def _score_row(label: str, result: dict, color: str) -> str:
 
 
 def _score_cards(scores: dict, libraries: dict, results: dict, adapters: list[str]) -> str:
-    cards = []
-    for adapter in adapters:
-        entry = scores[adapter]
-        color = libraries.get(adapter, {}).get("color", FALLBACK_COLOR)
-        badge = (
-            f' <span class="badge text-bg-secondary fw-normal text-wrap">{escape(entry["variant"])}</span>'
-            if entry["variant"]
-            else ""
-        )
-        rows = "".join(
-            _score_row(library_score.CATEGORY_LABELS[c], entry["categories"][c], color)
-            for c in library_score.CATEGORIES
-        )
-        cards.append(
-            '<div class="col"><div class="card h-100">'
-            '<div class="card-header d-flex align-items-center gap-2 flex-wrap">'
-            f'<span class="swatch" style="background:{color}"></span>'
-            f'<h3 class="h6 mb-0">{_label(adapter, results)}</h3>'
-            f'{badge}</div><div class="card-body">{rows}</div></div></div>'
+    sections = []
+    for group, members in _by_group(adapters, libraries):
+        cards = "".join(_score_card(a, scores[a], libraries, results) for a in members)
+        sections.append(
+            _group_heading(group, "scores")
+            + f'<div class="row row-cols-1 row-cols-md-2 row-cols-xxl-3 g-3">{cards}</div>'
         )
     return (
         _h2("Scores") + "<p>Each score runs from 0 to 100. The Method page gives the formula of each category. "
         f"Score version {library_score.SCORE_VERSION}. A category with no input in this run shows n/a. "
-        "Variants and native harness runs have their own cards. The as-is library runs are the headline results.</p>"
-        f'<div class="row row-cols-1 row-cols-md-2 row-cols-xxl-3 g-3">{"".join(cards)}</div>'
+        "Harness variants and compiled runs have their own cards. The as-is library runs are the headline results.</p>"
+        + "".join(sections)
     )
 
 
-def _overview(results: dict, libraries: dict, adapters: list[str], scores: dict | None = None) -> str:
+def _score_card(adapter: str, entry: dict, libraries: dict, results: dict) -> str:
+    color = libraries.get(adapter, {}).get("color", FALLBACK_COLOR)
+    badge = (
+        f' <span class="badge text-bg-secondary fw-normal text-wrap">{escape(entry["variant"])}</span>'
+        if entry["variant"]
+        else ""
+    )
+    rows = "".join(
+        _score_row(library_score.CATEGORY_LABELS[c], entry["categories"][c], color) for c in library_score.CATEGORIES
+    )
+    return (
+        '<div class="col"><div class="card h-100">'
+        '<div class="card-header d-flex align-items-center gap-2 flex-wrap">'
+        f'<span class="swatch" style="background:{color}"></span>'
+        f'<h4 class="h6 mb-0">{_label(adapter, results)}</h4>'
+        f'{badge}</div><div class="card-body">{rows}</div></div></div>'
+    )
+
+
+def _libraries_table(adapters: list[str], results: dict, libraries: dict) -> str:
     rows = []
     for adapter in adapters:
         meta = libraries.get(adapter, {})
@@ -373,6 +404,7 @@ def _overview(results: dict, libraries: dict, adapters: list[str], scores: dict 
             if meta.get("homepage")
             else escape(adapter)
         )
+        link += _group_tag(meta)
         if meta.get("variant_of"):
             link += f' <span class="note">(variant of {escape(meta["variant_of"])})</span>'
         rows.append(
@@ -385,6 +417,11 @@ def _overview(results: dict, libraries: dict, adapters: list[str], scores: dict 
                 *_release_cells(adapter, libraries, results),
             ]
         )
+    header = ["Library", "Version", "License", "Language", "Implementation", "Latest release", "Days since release"]
+    return _table(header, rows)
+
+
+def _overview(results: dict, libraries: dict, adapters: list[str], scores: dict | None = None) -> str:
     machine = tool = None
     for reports in results["perf"].values():
         for report in reports.values():
@@ -400,14 +437,15 @@ def _overview(results: dict, libraries: dict, adapters: list[str], scores: dict 
         "<p>This site compares AIS parsing libraries on performance, accuracy, robustness, and capability. "
         "It reports each metric separately. The scores below summarize each category, and no single score "
         "combines them.</p>"
+        f"<p>{escape(GROUPS_SENTENCE)}</p>"
         + _crash_notes(results, adapters)
         + (_score_cards(scores, libraries, results, adapters) if scores else "")
         + _h2("Headline numbers")
         + _readouts(adapters, results)
         + _h2("Libraries")
-        + _table(
-            ["Library", "Version", "License", "Language", "Implementation", "Latest release", "Days since release"],
-            rows,
+        + "".join(
+            _group_heading(group, "libraries") + _libraries_table(members, results, libraries)
+            for group, members in _by_group(adapters, libraries)
         )
         + _maintenance_note(results)
         + _variant_notes(libraries, adapters)
@@ -942,7 +980,7 @@ def _performance(results: dict, libraries: dict, charts: ChartSet, order: list[s
             none = '<span class="text-body-secondary">none decoded</span>'
             rows.append(
                 [
-                    _label(adapter, {"perf": {dataset: reports}}),
+                    _label(adapter, {"perf": {dataset: reports}}) + _group_tag(libraries.get(adapter, {})),
                     none if nothing else f"{r['parse']['messages_per_second']['median']:,.0f}",
                     none if nothing else f"{r['extract']['messages_per_second']['median']:,.0f}",
                     none if nothing else f"{r['parse']['messages']:,}",
@@ -1080,7 +1118,7 @@ def _method() -> str:
         "<li><b>Performance</b>: for each dataset and each of parse and extract, "
         f"100 times the clamp to 0 to 1 of 1 + log10(rate / fastest rate) / {scoring.PERFORMANCE_DECADES}. The "
         f"fastest rate "
-        "is the best run on the same dataset, native harnesses included. A run at 1/"
+        "is the best run on the same dataset, compiled runs included. A run at 1/"
         f"{10**scoring.PERFORMANCE_DECADES:,} of the fastest rate or slower gets 0, and so does a run that "
         f"decoded nothing. "
         "The score is the mean over the modes and datasets.</li>"
@@ -1091,13 +1129,17 @@ def _method() -> str:
         f"{scoring.MAINTENANCE_POINTS_PER_RELEASE_BEHIND} points off.</li></ul>"
         "<p>The why line of a category states the numbers behind its score. The line that says what would "
         "raise a score "
-        f"names the {scoring.LISTED_CONTRIBUTORS} largest losses. Variants and native harness runs have their "
+        f"names the {scoring.LISTED_CONTRIBUTORS} largest losses. Variants and compiled runs have their "
         f"own scores and "
         "are marked. The as-is library runs are the headline results.</p>"
+        + _h2("Groups")
+        + f"<p>Each library belongs to one group: {', '.join(GROUP_ORDER)}. {escape(GROUPS_SENTENCE)} "
+        "The groups come first in the order of the pages. Inside a group, the order follows the internal overall "
+        "score.</p>"
         + _h2("Order and links")
         + "<p>The site also computes an internal overall score for each run: the mean of the available category "
         "scores, "
-        "with equal weights. The site never shows it. It only sets the order of the libraries on every page, highest "
+        "with equal weights. The site never shows it. It only sets the order of the libraries inside a group, highest "
         "first, with ties in alphabetical order. The color of a library does not depend on that order.</p>"
         "<p>Message type numbers link to the USCG Navigation Center (navcen.uscg.gov). The Navigation Center has one "
         "page for each of a few message groups, so several types share a link. The other types link to its list of "
@@ -1109,7 +1151,7 @@ _METHOD_INTRO = (
     "<p>The benchmark runs by hand on one machine each quarter, with the latest version of each library. "
     "Each Python library runs in its own environment through a small adapter that uses its Python bindings. "
     "Each Node library runs through a Node harness that follows the same contract: it reads the same dataset and "
-    "writes the same records.</p>"
+    "writes the same records. The compiled runs use a small C++ or Rust harness that calls the library directly.</p>"
     "<ul><li><b>Performance</b>: a fresh process pinned to one CPU. Parse uses the bulk path. Extract adds conversion. "
     "Latency is per line.</li>"
     "<li><b>Accuracy</b>: decoded fields against the exact values of a synthetic dataset.</li>"
@@ -1145,7 +1187,7 @@ def build_site(results_dir: Path, libraries_dir: Path, out_dir: Path) -> list[Pa
     results = load_results(results_dir)
     libraries = load_libraries(libraries_dir)
     scores = library_score.score_all(results, libraries, _adapters(results, libraries))
-    adapters = library_score.order_adapters(scores)
+    adapters = library_score.order_adapters(scores, libraries)
     charts = {href: ChartSet() for href, _ in PAGES}
     bodies = {
         "index.html": _overview(results, libraries, adapters, scores),

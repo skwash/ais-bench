@@ -112,9 +112,25 @@ def test_ordering_is_descending_with_alphabetical_ties_and_n_a_last():
     assert ls.order_adapters(scores) == ["c", "a", "b", "none"]
 
 
+def test_ordering_groups_come_first_then_score():
+    scores = {
+        "low-py": {"overall": 10.0},
+        "top-compiled": {"overall": 99.0},
+        "js": {"overall": 50.0},
+        "py": {"overall": 20.0},
+    }
+    libraries = {
+        "low-py": {"group": "Python"},
+        "py": {"group": "Python"},
+        "js": {"group": "JavaScript"},
+        "top-compiled": {"group": "Compiled"},
+    }
+    assert ls.order_adapters(scores, libraries) == ["py", "low-py", "js", "top-compiled"]
+
+
 def test_score_library_never_crashes_on_missing_inputs():
     results = {"accuracy": {}, "robustness": {}, "perf": {}, "completeness": {}, "maintenance": {}, "describe": {}}
-    card = ls.score_all(results, {"x-native": {}}, ["x-native"])["x-native"]
+    card = ls.score_all(results, {"x": {"group": "Compiled"}}, ["x"])["x"]
     assert card["overall"] is None
-    assert card["variant"] == "native harness"
+    assert card["variant"] == "compiled harness"
     assert all(card["categories"][c]["score"] is None and card["categories"][c]["why"] for c in ls.CATEGORIES)

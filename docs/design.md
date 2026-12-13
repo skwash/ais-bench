@@ -109,9 +109,21 @@ Record sources. The command reads plain JSONL or zstd records and scans them onc
 
 The Binary messages page reads these keys, the per-field results, and the completeness results. A table with no input shows a "not in this run" note. The synthetic dataset has a grid of pairs, not real traffic, so the page makes no statement about a pair that the dataset lacks. The private dataset adds no DAC and FI table.
 
+## Run names and groups
+
+Each run has one name. It is the adapter name, the harness name, or the library name, and it is the stem of every result file (`<run>.accuracy.json`) and of the `libraries/<run>.toml` file. A library can have a Python run and a compiled run, so the names show the difference:
+
+- Python runs: `pyais`, `libais-py`, `marlin-py`. The suffix `-py` marks a Python binding of a library whose core is not Python.
+- Compiled runs: `libais` (the C++ library) and `marlin` (the Rust crate). They have no binding and no suffix.
+- JavaScript runs keep the names of their libraries (`ais-nmea-decoder`, `aisparser`, `aisparser-checksum`), with `-notags` or the other variant suffixes.
+
+The `group` key of each library file (`Python`, `JavaScript`, or `Compiled`) sets the headings of the site and the order of the pages. The constants are in `src/ais_bench/groups.py`. The site orders the groups as in that file, and the internal overall score orders the libraries inside a group.
+
+The first run to use these names is `2026-q4-r4`. Before that, the names were `libais` and `marlin` for the Python runs and `libais-native` and `marlin-native` for the compiled runs. `scripts/rename-run-files.py <results dir>` converts a directory of the old layout: it renames the files, rewrites the `adapter` field and the keys of `maintenance.json`, and does nothing on a directory that already has the new names (`--dry-run` shows the plan). The runs `2026-q4` and `2026-q4-r3` keep the old names, and the site builds only the newest run.
+
 ## Native harnesses
 
-A native harness decodes with the core of a library and has no Python bindings. Compare its results with the adapter results to separate the effect of a binding from the effect of the library.
+A native harness decodes with the core of a library and has no Python bindings. Its run is in the Compiled group and has the bare library name (`libais`, `marlin`). Compare its results with the adapter results (`libais-py`, `marlin-py`) to separate the effect of a binding from the effect of the library.
 
 - `native/libais/` is a C++ program. `native/libais/build.sh` downloads the pinned libais sdist from PyPI, checks its SHA-256, and compiles the library sources (not `ais_py.cpp`) with the harness.
 - `native/marlin/` is a Rust program that uses the `marlin-ais` crate. `Cargo.lock` pins the crate version and checksum. The crate needs no Python bindings.
@@ -120,7 +132,7 @@ A native harness decodes with the core of a library and has no Python bindings. 
 Method:
 
 - A harness reads the dataset (`zstd -dc`), reassembles fragments, decodes each message, and writes records in the same JSONL schema as `ais-bench decode`. `ais-bench score` scores them unchanged.
-- The field names and conversions are the same as in the adapter of the library (`libais_adapter.py`, `marlin_adapter.py`). A difference to the adapter result comes from the binding or the queue.
+- The field names and conversions are the same as in the adapter of the library (`libais_py_adapter.py`, `marlin_py_adapter.py`). A difference to the adapter result comes from the binding or the queue.
 - The timing covers decode only. File load and record writing are outside the timer. The report has two modes with the same meaning as in `perf.py`: `parse` (reassemble and decode) and `extract` (parse and build the canonical record). The build block of the report holds the compiler, the flags, the library version, and the source checksum.
 - marlin has a second mode, `--assembler crate`. It uses `AisFragmentParser`, the pipeline that the Python binding calls.
 
@@ -187,7 +199,7 @@ The `-notags` runs exist to show what each library does on clean input. The libr
 
 `src/ais_bench/maintenance.py` measures the time since the last release of each library. It reads only the release lists of the package registries. It does not read commit dates or the GitHub API.
 
-- `libraries/<adapter>.toml` has `registry` (`pypi`, `crates`, or `npm`) and `package` for each base library. A variant (`variant_of`) has neither field and uses the entry of its base library. `marlin` records `marlin-py` on PyPI, the package that the Python adapter uses. The native harness uses the `marlin-ais` crate on crates.io.
+- `libraries/<adapter>.toml` has `registry` (`pypi`, `crates`, or `npm`) and `package` for each base library. A variant (`variant_of`) has neither field and uses the entry of its base library. `marlin-py` records `marlin-py` on PyPI, the package that the Python adapter uses. `marlin` records the `marlin-ais` crate on crates.io. `libais` and `libais-py` both record the PyPI package `libais` (the compiled run builds from its sdist), and the command fetches that package once.
 - `ais-bench maintenance --libraries libraries --out <run>/maintenance.json` fetches PyPI JSON, crates.io, and npm metadata with `urllib` and the User-Agent `ais-bench`. It sends no other data. `scripts/run-benchmark.sh` runs it after the benchmarks.
 - The command ignores yanked versions and pre-releases. The release date of a PyPI version is the earliest file upload. The latest release is the stable release with the newest date.
 - Each entry has `package`, `registry`, `benchmarked_version`, `benchmarked_release_date`, `latest_version`, `latest_release_date`, `releases_behind`, `days_since_latest_release`, `days_since_benchmarked_release`, and `retrieved_at`. The file has `as_of`, a UTC date. Both day counts use this date.

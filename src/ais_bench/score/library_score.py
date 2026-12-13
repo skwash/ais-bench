@@ -11,6 +11,8 @@ from __future__ import annotations
 import math
 from collections import Counter
 
+from ais_bench.groups import COMPILED_GROUP, group_rank
+
 SCORE_VERSION = 2
 
 CATEGORIES = ("accuracy", "completeness", "robustness", "capability", "performance", "maintenance")
@@ -299,11 +301,11 @@ def score_library(adapter: str, results: dict, libraries: dict, performance: dic
 
 
 def variant_label(adapter: str, meta: dict) -> str:
-    """Empty for an as-is library run. Otherwise a label for a harness variant or a native harness run."""
+    """Empty for an as-is library run. Otherwise a label for a harness variant or a compiled harness run."""
     if meta.get("variant_of"):
         return f"variant of {meta['variant_of']}"
-    if adapter.endswith("-native"):
-        return "native harness"
+    if meta.get("group") == COMPILED_GROUP:
+        return "compiled harness"
     return ""
 
 
@@ -312,6 +314,15 @@ def score_all(results: dict, libraries: dict, adapters: list[str]) -> dict[str, 
     return {a: score_library(a, results, libraries, performance) for a in adapters}
 
 
-def order_adapters(scores: dict[str, dict]) -> list[str]:
-    """Descending by overall score. A library with no score comes last. Ties break alphabetically."""
-    return sorted(scores, key=lambda a: (-(scores[a]["overall"] if scores[a]["overall"] is not None else -1.0), a))
+def order_adapters(scores: dict[str, dict], libraries: dict | None = None) -> list[str]:
+    """By group (`GROUP_ORDER`), then descending by overall score. A library with no score comes last in its group.
+
+    Ties break alphabetically.
+    """
+    libraries = libraries or {}
+
+    def key(adapter: str) -> tuple:
+        overall = scores[adapter]["overall"]
+        return (group_rank(libraries.get(adapter, {})), -(overall if overall is not None else -1.0), adapter)
+
+    return sorted(scores, key=key)

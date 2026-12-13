@@ -225,19 +225,19 @@ def test_native_harness_results_appear_on_the_site(tmp_path):
         "kind": "performance",
         "tool": {},
         "machine": {},
-        "adapter": "marlin-native",
+        "adapter": "marlin",
         "library_version": "0.1.0",
         "dataset": {"id": "synthetic-v1"},
         "parse": {"messages": 10, "messages_per_second": {"median": 5.0}},
         "extract": {"messages_per_second": {"median": 4.0}},
         "memory": {"peak_rss_after_parse_mb": 1.0},
     }
-    (results / "marlin-native.accuracy.json").write_text(accuracy)
-    (results / "marlin-native.perf.synthetic-v1.json").write_text(json.dumps(perf))
+    (results / "marlin.accuracy.json").write_text(accuracy)
+    (results / "marlin.perf.synthetic-v1.json").write_text(json.dumps(perf))
     assert validate_results(results) == []
     build_site(results, LIBRARIES, out)
-    assert "marlin-native 0.1.0" in (out / "performance.html").read_text()
-    assert "marlin-native" in (out / "index.html").read_text()
+    assert "marlin 0.1.0" in (out / "performance.html").read_text()
+    assert "marlin" in (out / "index.html").read_text()
 
 
 def _perf_report(dataset: dict, repeats: int) -> dict:
@@ -246,7 +246,7 @@ def _perf_report(dataset: dict, repeats: int) -> dict:
         "kind": "performance",
         "tool": {},
         "machine": {},
-        "adapter": "marlin-native",
+        "adapter": "marlin",
         "library_version": "0.1.0",
         "dataset": dataset,
         "config": {"repeats": repeats},
@@ -260,13 +260,13 @@ def test_private_dataset_is_shown_with_aggregates_only(tmp_path):
     results, out = tmp_path / "results", tmp_path / "site"
     results.mkdir()
     _write_results(results)
-    (results / "marlin-native.accuracy.json").write_text((results / "pyais.accuracy.json").read_text())
+    (results / "marlin.accuracy.json").write_text((results / "pyais.accuracy.json").read_text())
     for name, dataset, repeats in (
         ("synthetic-v1", {"id": "synthetic-v1", "visibility": "synthetic"}, 5),
         ("vernon-2016", {"id": "vernon-2016", "visibility": "public"}, 5),
         ("private-a", {"id": "private-a", "visibility": "private"}, 3),
     ):
-        (results / f"marlin-native.perf.{name}.json").write_text(json.dumps(_perf_report(dataset, repeats)))
+        (results / f"marlin.perf.{name}.json").write_text(json.dumps(_perf_report(dataset, repeats)))
         (results / f"{name}.describe.json").write_text(
             json.dumps({"lines": 3, "messages": 1, "message_counts": {"1": 12, "5": "<10"}})
         )
@@ -470,10 +470,25 @@ def test_private_aggregates_do_not_reach_the_chart_data(tmp_path):
     results, out = tmp_path / "results", tmp_path / "site"
     results.mkdir()
     _write_results(results)
-    (results / "marlin-native.accuracy.json").write_text((results / "pyais.accuracy.json").read_text())
-    (results / "marlin-native.perf.private-a.json").write_text(
+    (results / "marlin.accuracy.json").write_text((results / "pyais.accuracy.json").read_text())
+    (results / "marlin.perf.private-a.json").write_text(
         json.dumps(_perf_report({"id": "private-a", "visibility": "private", "source": "SECRET-SOURCE"}, 3))
     )
     build_site(results, LIBRARIES, out)
     for page in out.glob("*.html"):
         assert "SECRET-SOURCE" not in page.read_text()
+
+
+def test_overview_groups_libraries_in_order(tmp_path):
+    results, out = tmp_path / "results", tmp_path / "site"
+    results.mkdir()
+    _write_results(results)
+    (results / "marlin.accuracy.json").write_text((results / "pyais.accuracy.json").read_text())
+    build_site(results, LIBRARIES, out)
+    index = (out / "index.html").read_text()
+    assert (
+        index.index('id="libraries-python"')
+        < index.index('id="libraries-javascript"')
+        < index.index('id="libraries-compiled"')
+    )
+    assert "same kind of API surface" in (out / "method.html").read_text()

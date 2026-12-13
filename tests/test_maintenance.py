@@ -97,3 +97,25 @@ def test_every_base_library_names_a_registry_package():
         if not meta.get("variant_of"):
             assert meta["registry"] in ("pypi", "crates", "npm"), path.name
             assert meta["package"], path.name
+
+
+def test_python_and_compiled_libais_share_one_pypi_fetch():
+    urls = []
+
+    def fetch(url: str) -> dict:
+        urls.append(url)
+        return PYPI
+
+    libraries = Path(__file__).parent.parent / "libraries"
+    report = collect(libraries, None, fetch, NOW)
+    assert {"libais", "libais-py"} <= set(report["libraries"])
+    assert urls.count("https://pypi.org/pypi/libais/json") == 1
+
+
+def test_every_library_names_a_known_group():
+    import tomllib
+
+    from ais_bench.groups import GROUP_ORDER
+
+    for path in Path(__file__).parent.parent.joinpath("libraries").glob("*.toml"):
+        assert tomllib.loads(path.read_text())["group"] in GROUP_ORDER, path.name
