@@ -218,8 +218,8 @@ TYPE_BY_TAG = {
 }
 
 
-class MarlinAdapter(Adapter):
-    name = "marlin"
+class MarlinPyAdapter(Adapter):
+    name = "marlin-py"
     package = "marlin-py"
 
     def parse(self, lines: Sequence[bytes]) -> Iterator[tuple[int, object]]:

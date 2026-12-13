@@ -25,7 +25,7 @@ set -euo pipefail
 RUN="${1:?usage: run-benchmark.sh <run-id> [adapter ...]}"
 shift || true
 ADAPTERS=("$@")
-[ ${#ADAPTERS[@]} -gt 0 ] || ADAPTERS=(pyais libais marlin)
+[ ${#ADAPTERS[@]} -gt 0 ] || ADAPTERS=(pyais libais-py marlin-py)
 NATIVE_HARNESSES=(libais marlin)
 NODE_LIBRARIES=(
   ais-nmea-decoder aisparser aisparser-checksum
@@ -103,12 +103,12 @@ for harness in "${NATIVE_HARNESSES[@]}"; do
     work="$DATA/records/native/${name}"
     extra=()
     [ "$name" = "synthetic-v1" ] || [ "$name" = "vernon-2016" ] || extra=(--no-records)
-    [ "$name" = "synthetic-v1" ] || extra+=(--completeness "$OUT/${harness}-native.completeness.${name}.json" --accuracy "$OUT/${harness}-native.accuracy.json")
+    [ "$name" = "synthetic-v1" ] || extra+=(--completeness "$OUT/${harness}.completeness.${name}.json" --accuracy "$OUT/${harness}.accuracy.json")
     uv run python scripts/run-native.py "$harness" "$dataset" "$work" --cpu 1 --repeats "$(repeats_for "$dataset")" "${extra[@]}"
-    mv "$work/${harness}-native.perf.json" "$OUT/${harness}-native.perf.${name}.json"
+    mv "$work/${harness}.perf.json" "$OUT/${harness}.perf.${name}.json"
     # The accuracy result of the run must exist before the completeness pass of the next dataset.
     if [ "$name" = "synthetic-v1" ]; then
-      ais score --dataset "$SYNTHETIC" --records "$work/${harness}-native.zst" --out "$OUT/${harness}-native.accuracy.json" > /dev/null
+      ais score --dataset "$SYNTHETIC" --records "$work/${harness}.zst" --out "$OUT/${harness}.accuracy.json" > /dev/null
     fi
   done
 done

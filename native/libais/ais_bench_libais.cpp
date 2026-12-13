@@ -6,7 +6,7 @@
 //
 // Pipeline per line: harness reassembler -> libais CreateAisMsg -> field extraction.
 //
-// Field names and units follow src/ais_bench/adapters/libais_adapter.py. The tables below
+// Field names and units follow src/ais_bench/adapters/libais_py_adapter.py. The tables below
 // (RENAME, PER_TYPE_RENAME, the dropped keys, the type 21 name split, the type 27 gnss
 // inversion) mirror that adapter, so a difference to the Python results comes from the
 // binding or the queue, and not from the harness.

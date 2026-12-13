@@ -113,8 +113,8 @@ DROPPED = {
 logging.getLogger("ais").setLevel(logging.CRITICAL)  # libais logs every decode error to stderr.
 
 
-class LibaisAdapter(Adapter):
-    name = "libais"
+class LibaisPyAdapter(Adapter):
+    name = "libais-py"
     package = "libais"
 
     def parse(self, lines: Sequence[bytes]) -> Iterator[tuple[int, object]]:

@@ -1,10 +1,11 @@
-name = "libais-native"
+name = "libais"
 homepage = "https://github.com/schwehr/libais"
 license = "Apache-2.0"
 language = "C++"
+group = "Compiled"
 implementation = "C++ harness that links the libais sources, with no Python binding"
 api_style = "Harness with its own reassembler: it checks checksums, skips tag blocks, and calls the libais decoder (CreateAisMsg)."
-note = "Harness build, not a library feature. It shows the library core without the Python binding. It has no robustness run."
+note = "Harness build, not a library feature. It calls the C++ library directly, with no language binding. It has no robustness run."
 color = "#e76624"
 
 registry = "pypi"

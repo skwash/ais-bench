@@ -249,7 +249,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     com.add_argument("--dataset", required=True, help="Dataset path without the extension.")
     com.add_argument("--records", required=True, help="Records file, plain JSONL or zstd.")
-    com.add_argument("--adapter", required=True, help="Run name, for example libais or marlin-native.")
+    com.add_argument("--adapter", required=True, help="Run name, for example libais-py or marlin.")
     com.add_argument("--accuracy", help="The accuracy result of the run. It sets the message types out of scope.")
     com.add_argument("--cache", help="Directory that keeps the reference between runs. It holds no line content.")
     com.add_argument("--out", required=True)

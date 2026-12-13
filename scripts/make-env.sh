@@ -2,15 +2,15 @@
 # Create or update the virtual environment of one library under envs/<adapter>.
 # Each library gets its own environment, so versions cannot conflict.
 #
-# Usage: scripts/make-env.sh <pyais|libais|marlin> [version]
+# Usage: scripts/make-env.sh <pyais|libais-py|marlin-py> [version]
 set -euo pipefail
 
 adapter=$1
 version=${2:-}
 case "$adapter" in
   pyais) package=pyais ;;
-  libais) package=libais ;;
-  marlin) package=marlin-py ;;
+  libais-py) package=libais ;;
+  marlin-py) package=marlin-py ;;
   *) echo "unknown adapter: $adapter" >&2; exit 2 ;;
 esac
 

@@ -13,7 +13,7 @@ The repository holds the design, the message schema, the encoder, and the synthe
 - `src/ais_bench/generator/schema.py` holds the bit layouts of message types 1-27.
 - `src/ais_bench/generator/encode.py` encodes and decodes messages from the schema.
 - `src/ais_bench/generator/dataset.py` writes a synthetic dataset and its golden file from a profile in `profiles/`.
-- `src/ais_bench/adapters/` has one adapter for each Python library: pyais, libais, and marlin-ais.
+- `src/ais_bench/adapters/` has one adapter for each Python library: pyais, libais-py, and marlin-py.
 - `harnesses/node/` has the Node harness and one adapter for each JavaScript library: ais-nmea-decoder and aisparser.
 - `src/ais_bench/score/accuracy.py` scores adapter records against a golden file.
 - `src/ais_bench/score/completeness.py` counts how many messages a library decodes on a dataset with no golden file (`ais-bench completeness`).
@@ -41,8 +41,8 @@ Each library gets its own environment, so versions cannot conflict.
 
 ```
 scripts/make-env.sh pyais
-scripts/make-env.sh libais
-scripts/make-env.sh marlin
+scripts/make-env.sh libais-py
+scripts/make-env.sh marlin-py
 envs/pyais/bin/python -m ais_bench.cli decode --adapter pyais --dataset datasets/synthetic-v1/synthetic-v1 --out results/pyais.records.jsonl.zst
 uv run ais-bench score --dataset datasets/synthetic-v1/synthetic-v1 --records results/pyais.records.jsonl.zst
 ```
@@ -71,7 +71,7 @@ uv run ais-bench robustness --adapter pyais --python envs/pyais/bin/python --dat
 ## Run the performance benchmark
 
 ```
-uv run ais-bench perf --adapter marlin --python envs/marlin/bin/python --dataset datasets/synthetic-v1/synthetic-v1 --repeats 5 --out results/marlin.perf.json
+uv run ais-bench perf --adapter marlin-py --python envs/marlin-py/bin/python --dataset datasets/synthetic-v1/synthetic-v1 --repeats 5 --out results/marlin-py.perf.json
 ```
 
 Run it on a quiet machine. Each measurement uses a fresh process that is pinned to one CPU.

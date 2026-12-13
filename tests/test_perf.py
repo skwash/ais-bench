@@ -9,7 +9,7 @@ from ais_bench.generator.profile import load_profile
 from ais_bench.perf import run_perf, summarize
 
 PROFILE = Path(__file__).parent.parent / "profiles" / "realistic-v1.toml"
-IMPORTS = {"pyais": "pyais", "libais": "ais", "marlin": "marlin"}
+IMPORTS = {"pyais": "pyais", "libais-py": "ais", "marlin-py": "marlin"}
 
 
 def test_summarize():

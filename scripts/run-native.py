@@ -5,10 +5,10 @@ Usage: uv run python scripts/run-native.py <libais|marlin> <dataset prefix> <out
        [--completeness OUT.json --accuracy ACCURACY.json]
 
 Outputs in <out dir>:
-  <harness>-native.zst         records for `ais-bench score --records` (not with --no-records)
-  <harness>-native.completeness.json   with --completeness: counts for a dataset with no golden file (see
+  <harness>.zst         records for `ais-bench score --records` (not with --no-records)
+  <harness>.completeness.json   with --completeness: counts for a dataset with no golden file (see
                                docs/design.md). The records file is not kept unless it is also asked for.
-  <harness>-native.perf.json   timing in the shape of `ais-bench perf` (parse, extract), plus the build
+  <harness>.perf.json   timing in the shape of `ais-bench perf` (parse, extract), plus the build
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ def main() -> None:
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    stem = out / f"{args.harness}-native"
+    stem = out / args.harness
     records, timing = stem.with_suffix(".jsonl"), stem.with_suffix(".timing.json")
     command = [str(BINARIES[args.harness]), "--dataset", args.dataset]
     keep_records = not args.no_records
@@ -60,7 +60,7 @@ def main() -> None:
         report = run_report(
             Path(args.dataset),
             records,
-            f"{args.harness}-native",
+            args.harness,
             Path(args.accuracy) if args.accuracy else None,
             Path(args.dataset).parent,
         )
@@ -74,7 +74,7 @@ def main() -> None:
     sidecar = json.loads(Path(f"{args.dataset}.json").read_text())
     report = harness_report(
         mode="native",
-        adapter=f"{args.harness}-native",
+        adapter=args.harness,
         library_version=raw["library_version"],
         build=raw["build"],
         sidecar=sidecar,

@@ -14,12 +14,12 @@ from ais_bench.generator.profile import load_profile
 from ais_bench.score.accuracy import score
 
 PROFILE = Path(__file__).parent.parent / "profiles" / "realistic-v1.toml"
-IMPORTS = {"pyais": "pyais", "libais": "ais", "marlin": "marlin"}
+IMPORTS = {"pyais": "pyais", "libais-py": "ais", "marlin-py": "marlin"}
 # Types that each library decodes completely. The others are known gaps, see docs/findings.md.
 FULLY_DECODED = {
     "pyais": set(range(1, 28)),
-    "libais": {1, 2, 3, 4, 5, 7, 9, 10, 11, 12, 13, 14, 16, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27},
-    "marlin": {1, 2, 3, 5, 9, 18, 19, 21, 24},
+    "libais-py": {1, 2, 3, 4, 5, 7, 9, 10, 11, 12, 13, 14, 16, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27},
+    "marlin-py": {1, 2, 3, 5, 9, 18, 19, 21, 24},
 }
 
 

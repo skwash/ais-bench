@@ -10,7 +10,7 @@
 //! - `crate`: the crate's own pipeline, `AisFragmentParser<Streaming>`. This is the path that
 //!   the Python binding calls.
 //!
-//! Field names and units follow src/ais_bench/adapters/marlin_adapter.py.
+//! Field names and units follow src/ais_bench/adapters/marlin_py_adapter.py.
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -248,7 +248,7 @@ fn dimensions(d: &Dimensions, record: &mut Record) {
     record.push(("dim_starboard", int(d.to_starboard_m)));
 }
 
-/// Port of `convert` in marlin_adapter.py. `None` for a body that the adapter reports as unsupported.
+/// Port of `convert` in marlin_py_adapter.py. `None` for a body that the adapter reports as unsupported.
 fn to_record(message: &AisMessage) -> Record {
     use AisMessageBody::*;
     let mut r: Record = Vec::with_capacity(24);

@@ -6,12 +6,12 @@ from ais_bench.adapters.base import Adapter
 
 REGISTRY = {
     "pyais": ("ais_bench.adapters.pyais_adapter", "PyaisAdapter"),
-    "libais": ("ais_bench.adapters.libais_adapter", "LibaisAdapter"),
-    "marlin": ("ais_bench.adapters.marlin_adapter", "MarlinAdapter"),
+    "libais-py": ("ais_bench.adapters.libais_py_adapter", "LibaisPyAdapter"),
+    "marlin-py": ("ais_bench.adapters.marlin_py_adapter", "MarlinPyAdapter"),
 }
 
 # Distribution name to install for each adapter.
-PACKAGES = {"pyais": "pyais", "libais": "libais", "marlin": "marlin-py"}
+PACKAGES = {"pyais": "pyais", "libais-py": "libais", "marlin-py": "marlin-py"}
 
 
 def load_adapter(name: str) -> Adapter:
