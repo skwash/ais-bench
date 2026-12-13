@@ -1,0 +1,30 @@
+{
+  "bootstrap.min.css": {
+    "package": "bootstrap",
+    "version": "5.3.9",
+    "license": "MIT",
+    "npm_file": "dist/css/bootstrap.min.css",
+    "sha256": "9caac977a0af0c2229abd397eee3345899c4020da2a1a0b711c1cc543fe3719d"
+  },
+  "bootstrap.bundle.min.js": {
+    "package": "bootstrap",
+    "version": "5.3.9",
+    "license": "MIT",
+    "npm_file": "dist/js/bootstrap.bundle.min.js",
+    "sha256": "4ad2ad30a7df1fa0a615c4cfeb1aeffbe92019a8dff0262c99464acbd56dca5c"
+  },
+  "d3.min.js": {
+    "package": "d3",
+    "version": "7.9.2",
+    "license": "ISC",
+    "npm_file": "dist/d3.min.js",
+    "sha256": "912111098ea99503a6f4967361d2bbdc9dbf58cf9c678c8e27e5b02d1a07f0c1"
+  },
+  "plot.umd.min.js": {
+    "package": "@observablehq/plot",
+    "version": "0.6.19",
+    "license": "ISC",
+    "npm_file": "dist/plot.umd.min.js",
+    "sha256": "0c1f1a0f0ea13cc8fc143bf014dd14ca90abb92d06f9e22a28bb76e42000d131"
+  }
+}

@@ -1,0 +1,8 @@
+These files are third-party software. The site build copies them unchanged to the output folder, so the pages load
+them from the same origin and make no external request. The file MANIFEST.json lists the version, license, and
+SHA-256 of each file.
+
+- bootstrap.min.css and bootstrap.bundle.min.js: Bootstrap 5.3.9, MIT License (LICENSE-bootstrap.txt).
+  The bundle includes Popper 2.11.8, MIT License (LICENSE-popper.txt).
+- d3.min.js: D3 7.9.2, ISC License (LICENSE-d3.txt).
+- plot.umd.min.js: Observable Plot 0.6.19, ISC License (LICENSE-plot.txt).
