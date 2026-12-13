@@ -64,19 +64,16 @@ def test_capability_counts_decoded_types():
     assert result["raise"].startswith("Decode types 10")
 
 
-def _perf(rate, messages=10):
+def _perf(rate):
     block = {"messages_per_second": {"median": rate}}
-    return {"parse": {**block, "messages": messages}, "extract": block}
+    return {"parse": {**block, "messages": 10}, "extract": block}
 
 
 def test_performance_is_log_scaled_against_the_fastest_run():
-    scores = ls.performance_scores(
-        {"d": {"fast": _perf(1000.0), "tenth": _perf(100.0), "floor": _perf(1.0), "none": _perf(500.0, messages=0)}}
-    )
+    scores = ls.performance_scores({"d": {"fast": _perf(1000.0), "tenth": _perf(100.0), "floor": _perf(1.0)}})
     assert scores["fast"]["score"] == 100.0
     assert math.isclose(scores["tenth"]["score"], 100 * (1 - 1 / ls.PERFORMANCE_DECADES), abs_tol=0.1)
     assert scores["floor"]["score"] == 0.0
-    assert scores["none"]["score"] == 0.0
     assert scores["tenth"]["raise"] == ""
 
 
@@ -130,7 +127,7 @@ def test_ordering_groups_come_first_then_score():
 
 def test_score_library_never_crashes_on_missing_inputs():
     results = {"accuracy": {}, "robustness": {}, "perf": {}, "completeness": {}, "maintenance": {}, "describe": {}}
-    card = ls.score_all(results, {"x": {"group": "Compiled"}}, ["x"])["x"]
+    card = ls.score_all(results, ["x"])["x"]
     assert card["overall"] is None
-    assert card["variant"] == "compiled harness"
+    assert "variant" not in card
     assert all(card["categories"][c]["score"] is None and card["categories"][c]["why"] for c in ls.CATEGORIES)

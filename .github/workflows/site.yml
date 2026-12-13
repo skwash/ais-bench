@@ -3,7 +3,7 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: ["results/**", "libraries/**", "src/ais_bench/site.py", "src/ais_bench/charts.py", "src/ais_bench/site_assets/**", ".github/workflows/site.yml"]
+    paths: ["results/**", "libraries/**", "src/ais_bench/**", ".github/workflows/site.yml"]
   workflow_dispatch:
 
 permissions:

@@ -22,7 +22,7 @@ Each public dataset has a recipe in `datasets/<id>/` that fetches the source and
 
 A `private` dataset is local to the run machine. `scripts/make-private-dataset.py` builds it from a private source into `data/<id>.nmea.zst`, `data/<id>.json`, and `data/<id>.recipe.json`. The recipe names the source and stays local. Git ignores `data/`, so the data, the sidecar, and the recipe are never committed or published.
 
-`scripts/run-benchmark.sh` treats `private-a` as an optional, performance-only dataset. If `data/private-a.json` exists and `ais-bench verify --dataset data/private-a` passes, every run (Python adapters, native harnesses, and all Node runs, including `-notags`) writes `<run>.perf.private-a.json`, and the script writes `private-a.describe.json`. If the dataset is absent, the script prints a message and skips it. The dataset has no golden file, so it has no accuracy result and no kept records file (`--no-records` in `run-native.py` and `run-node.py`). Each run gets a completeness result instead (see Completeness method).
+`scripts/run-benchmark.sh` treats `private-a` as an optional, performance-only dataset. If `data/private-a.json` exists and `ais-bench verify --dataset data/private-a` passes, every library (Python adapters, native harnesses, and Node libraries) writes `<library>.perf.private-a.json`, and each extra configuration of the run matrix writes its own file (see Run matrix), and the script writes `private-a.describe.json`. If the dataset is absent, the script prints a message and skips it. The dataset has no golden file, so it has no accuracy result and no kept records file (`--no-records` in `run-native.py` and `run-node.py`). Each run gets a completeness result instead (see Completeness method).
 
 The run uses 3 timing repeats on `private-a` and 5 on the other datasets, because one pass over 33M lines takes minutes. The method is the same in all other respects: a fresh process, one pinned CPU, and the same warm-up. Node runs set `--max-old-space-size` so the heap holds all lines. A Python measurement child gets a time limit that grows with the line count (`child_timeout` in `src/ais_bench/perf.py`).
 
@@ -111,11 +111,11 @@ The Binary messages page reads these keys, the per-field results, and the comple
 
 ## Run names and groups
 
-Each run has one name. It is the adapter name, the harness name, or the library name, and it is the stem of every result file (`<run>.accuracy.json`) and of the `libraries/<run>.toml` file. A library can have a Python run and a compiled run, so the names show the difference:
+Each library has one name. It is the adapter name, the harness name, or the library name, and it is the stem of every result file (`<library>.accuracy.json`) and of the `libraries/<library>.toml` file. The site lists 7 libraries. Tags and checksum are input choices of a run, not libraries (see Run matrix). A library can have a Python run and a compiled run, so the names show the difference:
 
 - Python runs: `pyais`, `libais-py`, `marlin-py`. The suffix `-py` marks a Python binding of a library whose core is not Python.
 - Compiled runs: `libais` (the C++ library) and `marlin` (the Rust crate). They have no binding and no suffix.
-- JavaScript runs keep the names of their libraries (`ais-nmea-decoder`, `aisparser`, `aisparser-checksum`), with `-notags` or the other variant suffixes.
+- JavaScript runs keep the names of their libraries (`ais-nmea-decoder`, `aisparser`).
 
 The `group` key of each library file (`Python`, `JavaScript`, or `Compiled`) sets the headings of the site and the order of the pages. The constants are in `src/ais_bench/groups.py`. The site orders the groups as in that file, and the internal overall score orders the libraries inside a group.
 
@@ -149,8 +149,7 @@ Two JavaScript libraries run through a Node harness in `harnesses/node/`. A Node
 
 - `ais-nmea-decoder` (npm, TypeScript): `new AisDecoder().parse(line)`. The decoder joins two-part messages.
 - `aisparser` (npm, JavaScript): `new AisParser({ checksum }).parse(line)`. The result decodes each field when code reads its getter. The parser joins multipart messages, so the harness needs no reassembler.
-- Two named runs use `aisparser`: `aisparser` with the default `checksum: false`, and `aisparser-checksum` with `checksum: true`.
-- Three more named runs are harness variants, with the `-notags` suffix: `ais-nmea-decoder-notags`, `aisparser-notags`, and `aisparser-checksum-notags`. The harness removes the NMEA tag block from each line before it calls the library. See "Tag-block variants" below.
+- `harness.mjs` takes `--tags as-is|stripped` and `--checksum default|enforce|ignore` in every mode. `aisparser` maps `enforce` to its option `checksum: true`. `ais-nmea-decoder` has no checksum option, so its adapter rejects every mode but `default`.
 - `harnesses/node/package.json` and `package-lock.json` pin the exact versions. `scripts/make-node.sh` runs `npm ci` into `harnesses/node/node_modules`, which Git ignores. Both libraries share this one directory, instead of one environment for each library.
 - `scripts/run-node.py` runs one library, pins each process to one CPU, and writes the files that the site reads.
 
@@ -178,28 +177,72 @@ Caveats:
 
 - The adapter converts a value only where the library documents the unit or meaning. The libraries document degrees, knots, and meters, so the adapter converts no number. `aisparser` documents `offPosInd` as `IN_POS`, `OFF_POS`, or `NA`, so the adapter converts it to true, false, or null.
 - An exception from a getter or from `parse` is a library error. The error record has `error_module` `builtins` when the exception is a JavaScript runtime error (`TypeError`, `RangeError`, and so on). The scorer reports it as an internal error. Any other error has the package name.
-- Neither library reads NMEA tag blocks. A line with a tag block gives an error. About 30 % of the lines in `synthetic-v1` have a tag block, so both libraries decode fewer messages than the libraries that read tag blocks. The as-is runs do not remove tag blocks, and they are the headline results. Compare the accuracy of the decoded messages and the decoded counts, and do not compare the counts alone. The `-notags` variants show the behavior of each library on input without tag blocks.
+- Neither library reads NMEA tag blocks. A line with a tag block gives an error. About 30 % of the lines in `synthetic-v1` have a tag block, so both libraries would decode fewer messages than the libraries that read tag blocks. For this reason the headline run of both libraries uses `--tags stripped` (see Input choices below).
 - `ais-nmea-decoder` keeps one open first part. A new first part replaces it. A multipart message that interleaves with another one is lost. The decoder rejects a part 2 that arrives more than 3 seconds after part 1, by the wall clock of the machine. A fast run does not reach that limit.
 - `ais-nmea-decoder` returns an error for each type that it does not decode. `aisparser` returns an `UNSUPPORTED` status, and the harness writes an `unsupported` record for it.
 - The libraries return the type [21](https://navcen.uscg.gov/ais-aton-report) name in different ways. `ais-nmea-decoder` joins the name and the name extension and drops the boundary, so the adapter cannot split them. `aisparser` has `nameExt`.
 - `aisparser` caches only some values, and each other read decodes the field again. The `extract` timing includes all reads.
 
-### Tag-block variants
+## Run matrix
 
-The `-notags` runs exist to show what each library does on clean input. The library does not do the stripping. The harness does it (`harnesses/node/lib/tagblock.mjs`), so these runs are not a feature of the library.
+A run is one library with two input choices (`src/ais_bench/runs.py`):
 
-- The harness uses the tag-block rule of the native reassemblers (`native/libais`, `native/marlin`). A line that starts with a backslash loses everything up to the next backslash. The sentence after it is not changed, so it keeps its own checksum.
-- A line with no closing backslash is not changed. The library gets it as it is and returns an error.
-- The harness removes nothing else. It does not trim the line end, and it does not change the sentence.
-- The variant is part of the timed `parse` and `extract` passes, because the harness does it on each line. The stripping adds a small cost to the timing of a `-notags` run.
-- The as-is runs (`ais-nmea-decoder`, `aisparser`, `aisparser-checksum`) stay the headline. They show what a user gets when a feed has tag blocks. The `-notags` runs are secondary. Do not rank a variant above the library that reads tag blocks itself.
-- The site marks each variant in the overview and keeps it as a separate adapter name. `libraries/<variant>.toml` has `variant_of` and `note`.
+- Tags: `as-is` (the line keeps its NMEA tag block) or `stripped` (the harness removes the tag block).
+- Checksum: `default` (the library as it ships), `enforce`, or `ignore`.
+
+Three keys of `libraries/<library>.toml` define which runs exist:
+
+| Key                | Meaning                                                                                                 |
+|--------------------|---------------------------------------------------------------------------------------------------------|
+| `tags_supported`   | `true` when the library reads tag blocks. Default `false`.                                              |
+| `checksum_options` | The modes that the harness can set, a subset of `default`, `enforce`, and `ignore`. Default `["default"]`. |
+| `default_checksum` | `enforce` or `ignore`: what the library does without an option. Default `enforce`.                       |
+
+The headline run of a library has tags `as-is` when the library reads tag blocks, and `stripped` when it does not. Its checksum is `default`. The accuracy, completeness, robustness, capability, and performance scores and charts come from the headline run only. The extra runs give performance only:
+
+- A library that reads tag blocks also runs `stripped`.
+- A library with a checksum option runs once for each other mode, with the tags of the headline run. The mode that equals `default_checksum` is the headline run (so `--checksum ignore` on `aisparser` is the headline run).
+
+| Library            | Headline          | Extra runs                          |
+|--------------------|-------------------|-------------------------------------|
+| `pyais`            | as-is, default    | stripped-default, as-is-enforce     |
+| `libais-py`        | as-is, default    | stripped-default                    |
+| `marlin-py`        | as-is, default    | stripped-default                    |
+| `libais`           | as-is, default    | stripped-default                    |
+| `marlin`           | as-is, default    | stripped-default                    |
+| `ais-nmea-decoder` | stripped, default | none                                |
+| `aisparser`        | stripped, default | stripped-enforce                    |
+
+`ais-bench run-matrix --library <library>` prints the extra runs, and `scripts/run-benchmark.sh` loops over them. `ais-bench validate-results --results <dir> --libraries libraries` also reports extra files that the matrix expects and the directory lacks.
+
+File names:
+
+| Result                    | Headline run                          | Extra run                                       |
+|---------------------------|---------------------------------------|-------------------------------------------------|
+| Accuracy, robustness      | `<library>.<kind>.json`               | none                                            |
+| Completeness              | `<library>.completeness.<dataset>.json` | none                                          |
+| Performance               | `<library>.perf.<dataset>.json`       | `<library>.perf.<dataset>.<tags>-<checksum>.json` |
+
+An extra performance file records `config.tags` and `config.checksum`, and `validate-results` checks that they match the name. Every performance file has `config.tags`, `config.checksum`, and `config.harness_strips_tags`. A file that exists but is not in the matrix (for example the as-is run of a library that does not read tag blocks) stays valid, and the Input handling page uses it to show the decoded counts.
+
+`scripts/migrate-run-dimensions.py <dir> [--dry-run]` converts a results directory of the old layout (11 runs with `-notags` and `-checksum` names). The `-notags` runs of `ais-nmea-decoder` and `aisparser` become the headline files. The old as-is runs and the checksum runs become extra performance files. The script removes the accuracy, completeness, and robustness files of the runs that are no longer headline runs, and it is safe to run again. The old runs timed the stripping inside the pass, and the migrated files say so in `config.tag_stripping`.
+
+### Input choices
+
+The harness does the stripping, not the library. All harnesses use the rule of the native reassemblers: a line that starts with a backslash loses everything up to the next backslash. The sentence after the tag block is not changed, so it keeps its own checksum. A line with no closing backslash is not changed.
+
+- The Node harness strips once after it loads the dataset (`harnesses/node/lib/tagblock.mjs`). The Python runner strips after it loads the dataset (`ais_bench/tagblock.py`). `run-native.py` writes a stripped copy of the dataset for the native harness. In every case the stripping is outside the timer, and the report says `config.tag_stripping: "before the timed passes"`.
+- The Python adapters accept `checksum` (`load_adapter(name, checksum)`). `pyais` honors `enforce`: it raises `InvalidNMEAChecksum` for a message whose `is_valid` flag is false, as `decode(error_if_checksum_invalid=True)` documents. The other adapters and both native harnesses always check the checksum, so only `default` exists for them.
+- The scripts take the options `--tags` and `--checksum`. The tags default is the headline value of the library. A run that is not the headline run writes performance only (`--no-records` and no `--adversarial` or `--completeness`).
+- A library that does not read tag blocks has an `as-is` perf run in old results only. A new run does not measure it.
+
+Run time: one extra run costs the same as the headline performance run of the same library, dataset, and repeat count. Repeats stay at 5 for `synthetic-v1` and `vernon-2016`, and 3 for `private-a`. The seven extra runs add about 10 to 20 minutes on the two small datasets, and several hours on `private-a`, where `pyais` and `libais-py` dominate.
 
 ## Maintenance metric
 
 `src/ais_bench/maintenance.py` measures the time since the last release of each library. It reads only the release lists of the package registries. It does not read commit dates or the GitHub API.
 
-- `libraries/<adapter>.toml` has `registry` (`pypi`, `crates`, or `npm`) and `package` for each base library. A variant (`variant_of`) has neither field and uses the entry of its base library. `marlin-py` records `marlin-py` on PyPI, the package that the Python adapter uses. `marlin` records the `marlin-ais` crate on crates.io. `libais` and `libais-py` both record the PyPI package `libais` (the compiled run builds from its sdist), and the command fetches that package once.
+- `libraries/<adapter>.toml` has `registry` (`pypi`, `crates`, or `npm`) and `package` for each base library. `marlin-py` records `marlin-py` on PyPI, the package that the Python adapter uses. `marlin` records the `marlin-ais` crate on crates.io. `libais` and `libais-py` both record the PyPI package `libais` (the compiled run builds from its sdist), and the command fetches that package once.
 - `ais-bench maintenance --libraries libraries --out <run>/maintenance.json` fetches PyPI JSON, crates.io, and npm metadata with `urllib` and the User-Agent `ais-bench`. It sends no other data. `scripts/run-benchmark.sh` runs it after the benchmarks.
 - The command ignores yanked versions and pre-releases. The release date of a PyPI version is the earliest file upload. The latest release is the stable release with the newest date.
 - Each entry has `package`, `registry`, `benchmarked_version`, `benchmarked_release_date`, `latest_version`, `latest_release_date`, `releases_behind`, `days_since_latest_release`, `days_since_benchmarked_release`, and `retrieved_at`. The file has `as_of`, a UTC date. Both day counts use this date.
@@ -221,7 +264,7 @@ The `-notags` runs exist to show what each library does on clean input. The libr
 | Performance  | Per dataset and mode (parse, extract): `clamp(1 + log10(rate / fastest rate) / 3, 0, 1)`. The fastest rate is the best run on the same dataset. A run that decoded nothing gets 0. The mean over modes and datasets, times 100. |
 | Maintenance  | 100 at 180 days or fewer since the latest release, a straight line to 0 at 730 days. Minus 10 points for each release behind the benchmarked version. |
 
-Each category gives a why sentence that quotes the numbers. Accuracy, completeness, robustness, and capability also give a sentence that names the 3 largest losses (fields, types, or cases). A variant run and a native harness run get their own scores and a label. The as-is runs are the headline.
+Each category gives a why sentence that quotes the numbers. Accuracy, completeness, robustness, and capability also give a sentence that names the 3 largest losses (fields, types, or cases).  Each score comes from the headline run of the library.
 
 The module also computes an internal overall score: the mean of the available category scores, with equal weights (`CATEGORY_WEIGHTS`). The site never shows it. It orders the libraries on every page that lists them, highest first, with ties in alphabetical order. A library with no score comes last. The color of a library does not change with the order.
 
@@ -233,11 +276,15 @@ The samples and the library outputs come from `type-samples.json` in the results
 
 ## Site
 
-`src/ais_bench/site.py` turns the result files of one run into static pages: overview, capability, accuracy, binary messages, robustness, performance, datasets, and method. It adds no numbers of its own. It also writes the message type pages (see Message type pages).
+`src/ais_bench/site.py` turns the result files of one run into static pages: overview, capability, accuracy, binary messages, robustness, performance, input handling, datasets, and method. It adds no numbers of its own. It also writes the message type pages (see Message type pages).
 
 The overview has a score card for each library (see Library scores) and a matrix view of the same scores. The Overview and the Capability page have a filter bar (see Filters). Message type numbers on the site link to the page of that type (`type-<n>.html`) through the one table in `src/ais_bench/message_types.py`. Its only external links are the references on the type pages, the library homepages, and the package registries. Each external link has `rel="noopener"`.
 
-The overview table lists the language of each library (`language` in `libraries/<adapter>.toml`) and, when the run has `maintenance.json`, the latest release and the days since it. A variant shows the values of its base library. The site build makes no network request. The performance and robustness pages show Node libraries next to the Python libraries. They use the same result file names, so the run name is the adapter name (`aisparser`, `aisparser-checksum`, `ais-nmea-decoder`, and the `-notags` variants). A variant uses the color of its base library, so a library has one color in every chart. The chart labels name each variant. The overview table marks it with `variant of <base>`, and a note under the table explains the harness change.
+The overview table lists the language of each library (`language` in `libraries/<adapter>.toml`) and, when the run has `maintenance.json`, the latest release and the days since it. The site build makes no network request. The performance and robustness pages show Node libraries next to the Python libraries. A library has one color in every chart. The overview table has a Tag blocks column (`read` or `stripped by harness`). One caveat line, "The harness strips tag blocks for libraries that do not read them.", appears on the Overview, Capability, Accuracy, Robustness, Performance, and Input handling pages (`tag_caveat` in `site_ui.py`), and the card of such a library carries an Input note.
+
+### Input handling page
+
+`src/ais_bench/input_page.py` builds `input.html`. It shows (a) a matrix of libraries and input aspects (tag blocks, checksum default, checksum option, invalid data, repair and tolerance) from the optional `[input_handling]` table of each library file, with the notes in popovers and the sources below the table; a missing table gives n/a cells; (b) the performance impact: for each dataset a chart of parse throughput and a table with parse and extract throughput for tags as-is, tags stripped, checksum enforced, and checksum ignored, with the change from the headline run (a configuration that does not exist for a library is a dash); (c) why the harness strips tag blocks, with the decoded counts of the libraries that do not read tag blocks; and (d) the outcomes of the checksum cases of the robustness results (`bad_checksum`, `missing_checksum`, `lowercase_checksum`, `tag_block_bad_checksum`). The Performance page keeps the headline charts and links here.
 
 ### Page layout
 
@@ -274,7 +321,7 @@ A library column table (`library_columns_table`) has a header row with the group
 - A chart that is narrower than 560 px puts the library name above its bar. A wide chart puts the name at the left. The charts draw again when the width changes and when the theme changes.
 - Each chart has `role="img"` and an `aria-label` that holds a text summary. An outcome chart has a "Table view" `details` element with the counts. A throughput chart links to the results table of its dataset.
 
-A library color must have a contrast ratio of at least 3 to 1 on both chart surfaces (`#ffffff` and `#191919`). `tests/test_site.py` checks this and checks that a variant has the color of its base library. Check a new palette with `scripts/validate_palette.js` of the data visualization skill, for both modes.
+A library color must have a contrast ratio of at least 3 to 1 on both chart surfaces (`#ffffff` and `#191919`). `tests/test_site.py` checks this. Check a new palette with `scripts/validate_palette.js` of the data visualization skill, for both modes.
 
 ### Vendored files
 
@@ -290,7 +337,7 @@ The capability matrix comes from measured results. A message type is `full` when
 
 ## Runs
 
-A maintainer runs the benchmark by hand on a fixed machine, with `scripts/run-benchmark.sh <run-id>`. One run covers the Python adapters, the native harnesses, and the Node libraries (with the `-notags` variants). Every run measures performance on `synthetic-v1` and `vernon-2016`, and on `private-a` when the run machine has it (see Private dataset). Vernon has no golden file, so it has no accuracy result, and its decoded counts are in `parse.messages` of each perf report. The native harnesses have no robustness mode, so they have no robustness result. The result file records the machine profile, the library versions, the tool's git SHA, and the dataset checksums. CI validates the result schema and builds the site. CI does not run the benchmark. Set `ONLY=node` (for example `ONLY=node scripts/run-benchmark.sh <run-id>`) to run only the Node libraries, `maintenance`, and `validate-results` into the output directory of that run id. The setup, verify, and describe steps still run.
+A maintainer runs the benchmark by hand on a fixed machine, with `scripts/run-benchmark.sh <run-id>`. One run covers the Python adapters, the native harnesses, and the Node libraries (each with its extra input configurations, see Run matrix). Every run measures performance on `synthetic-v1` and `vernon-2016`, and on `private-a` when the run machine has it (see Private dataset). Vernon has no golden file, so it has no accuracy result, and its decoded counts are in `parse.messages` of each perf report. The native harnesses have no robustness mode, so they have no robustness result. The result file records the machine profile, the library versions, the tool's git SHA, and the dataset checksums. CI validates the result schema and builds the site. CI does not run the benchmark. Set `ONLY=node` (for example `ONLY=node scripts/run-benchmark.sh <run-id>`) to run only the Node libraries, `maintenance`, and `validate-results` into the output directory of that run id. The setup, verify, and describe steps still run.
 
 ## Build order
 

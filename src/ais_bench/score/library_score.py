@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 from collections import Counter
 
-from ais_bench.groups import COMPILED_GROUP, group_rank
+from ais_bench.groups import group_rank
 
 SCORE_VERSION = 2
 
@@ -217,17 +217,15 @@ def _performance_points(rate: float, fastest: float) -> float:
 
 
 def _rate(report: dict, mode: str) -> float:
-    if report["parse"].get("messages", 1) == 0:
-        return 0.0
     return report[mode]["messages_per_second"]["median"]
 
 
 def performance_scores(perf: dict[str, dict[str, dict]]) -> dict[str, dict]:
-    """Score every adapter. `perf` maps a dataset ID to {adapter: perf report}.
+    """Score every adapter. `perf` maps a dataset ID to {adapter: headline perf report}.
 
-    Points for one dataset and mode: 100 * clamp(1 + log10(rate / fastest rate) / PERFORMANCE_DECADES, 0, 1). The
-    fastest run on the dataset is the reference. A run that decoded nothing gets 0. The score is the mean over modes
-    and datasets.
+    Only the headline run of each library counts (see `ais_bench.runs`). Points for one dataset and mode:
+    100 * clamp(1 + log10(rate / fastest rate) / PERFORMANCE_DECADES, 0, 1). The fastest run on the dataset is the
+    reference. The score is the mean over modes and datasets.
     """
     points: dict[str, list[float]] = {}
     notes: dict[str, list[str]] = {}
@@ -280,9 +278,8 @@ def overall_score(scores: dict[str, dict]) -> float | None:
     return sum(weight * value for weight, value in weighted) / total if total else None
 
 
-def score_library(adapter: str, results: dict, libraries: dict, performance: dict[str, dict] | None = None) -> dict:
-    """Return {category: {score, why, raise}} for one adapter, plus `overall` (internal) and `variant`."""
-    meta = libraries.get(adapter, {})
+def score_library(adapter: str, results: dict, performance: dict[str, dict] | None = None) -> dict:
+    """Return {category: {score, why, raise}} for one adapter, plus `overall` (internal)."""
     accuracy = results["accuracy"].get(adapter)
     completeness = {d: reports[adapter] for d, reports in results["completeness"].items() if adapter in reports}
     entries = results["maintenance"].get("libraries", {}) if results["maintenance"] else {}
@@ -295,23 +292,14 @@ def score_library(adapter: str, results: dict, libraries: dict, performance: dic
         "robustness": robustness_score(results["robustness"].get(adapter)),
         "capability": capability_score(accuracy),
         "performance": perf,
-        "maintenance": maintenance_score(entries.get(meta.get("variant_of", adapter))),
+        "maintenance": maintenance_score(entries.get(adapter)),
     }
-    return {"categories": categories, "overall": overall_score(categories), "variant": variant_label(adapter, meta)}
+    return {"categories": categories, "overall": overall_score(categories)}
 
 
-def variant_label(adapter: str, meta: dict) -> str:
-    """Empty for an as-is library run. Otherwise a label for a harness variant or a compiled harness run."""
-    if meta.get("variant_of"):
-        return f"variant of {meta['variant_of']}"
-    if meta.get("group") == COMPILED_GROUP:
-        return "compiled harness"
-    return ""
-
-
-def score_all(results: dict, libraries: dict, adapters: list[str]) -> dict[str, dict]:
+def score_all(results: dict, adapters: list[str]) -> dict[str, dict]:
     performance = performance_scores(results["perf"])
-    return {a: score_library(a, results, libraries, performance) for a in adapters}
+    return {a: score_library(a, results, performance) for a in adapters}
 
 
 def order_adapters(scores: dict[str, dict], libraries: dict | None = None) -> list[str]:
