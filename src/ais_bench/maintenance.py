@@ -1,6 +1,6 @@
 """Release-date maintenance metrics from the package registries.
 
-The data comes only from the registry release lists (PyPI, crates.io, npm). The command needs the network.
+The data comes only from the registry release lists (PyPI, crates.io, npm, RubyGems). The command needs the network.
 The site build does not: it reads the `maintenance.json` file that this module writes.
 """
 
@@ -21,9 +21,10 @@ REGISTRY_URLS = {
     "pypi": "https://pypi.org/pypi/{package}/json",
     "crates": "https://crates.io/api/v1/crates/{package}",
     "npm": "https://registry.npmjs.org/{package}",
+    "rubygems": "https://rubygems.org/api/v1/versions/{package}.json",
 }
 
-FetchJson = Callable[[str], dict]
+FetchJson = Callable[[str], dict | list]  # RubyGems answers with a list.
 
 
 def fetch_json(url: str) -> dict:
@@ -41,6 +42,8 @@ def _is_prerelease(registry: str, version: str) -> bool:
     if registry == "pypi":
         stripped = re.sub(r"post\d*|\+.*$", "", version, flags=re.IGNORECASE)
         return bool(re.search(r"[a-z]", stripped, flags=re.IGNORECASE))
+    if registry == "rubygems":
+        return bool(re.search(r"[a-z]", version, flags=re.IGNORECASE))
     return "-" in version.split("+")[0]
 
 
@@ -61,6 +64,12 @@ def stable_releases(registry: str, payload: dict) -> dict[str, datetime]:
         for version, text in payload["time"].items():
             if version not in ("created", "modified") and (not published or version in published):
                 found[version] = _parse_time(text)
+    elif registry == "rubygems":
+        # The list holds no yanked versions. A version has one entry for each platform.
+        for entry in payload:
+            if not entry.get("prerelease"):
+                time = _parse_time(entry["created_at"])
+                found[entry["number"]] = min(time, found.get(entry["number"], time))
     else:
         raise ValueError(f"unknown registry {registry}")
     return {v: t for v, t in found.items() if not _is_prerelease(registry, v)}

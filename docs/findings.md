@@ -17,6 +17,18 @@ Versions seen: pyais 3.3.1, libais 0.17, marlin-py 0.3.0.
 - It does not check the checksum by default. It returned a message for all 60 sentences with a wrong checksum.
 - It returns a message for a payload with a character outside the armor alphabet, for a NUL byte in the payload, and for a payload that is too short for its message type.
 
+## nmea_plus
+
+Version seen: 1.1.1. `scripts/run-harness.py nmea_plus` reproduces these on `synthetic-v1`.
+
+- `SourceDecoder#each_complete_message` matches the parts of a multipart message by the sentence type only. It does not read the sequence ID or the channel. When two messages interleave, it joins the first part of one to the second part of the other and returns the result with no error.
+- It never returns a message of three or more parts.
+- It skips a line that it cannot parse with no error.
+- It does not check the checksum. The caller reads `all_checksums_ok?`.
+- It returns the raw not-available code of `nav_status` and `maneuver`, and of some positions, speeds, and courses.
+- It does not read the radio status, `altitude_sensor` of type 9, `reserved_regional` of types 18 and 19, or `regional` of type 21.
+- It returns types [22](https://navcen.uscg.gov/ais-messages), 23, 25, and 26 as undefined. Its README does not list type 17, but it decodes the position of type 17.
+
 ## libais
 
 - It rejects a type [17](https://navcen.uscg.gov/ais-messages) message of exactly 80 bits, which the spec allows.

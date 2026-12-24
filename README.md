@@ -2,13 +2,14 @@
 
 A benchmark of AIS parsing libraries. It measures accuracy, completeness, robustness, capability, performance, and maintenance. A quarterly run uses the latest release of each library. A static site shows the results: <https://skwash.github.io/ais-bench/>.
 
-The benchmark covers five libraries in seven runs:
+The benchmark covers six libraries in eight runs:
 
 | Group      | Runs                                    |
 |------------|-----------------------------------------|
 | Python     | `pyais`, `libais-py`, `marlin-py`       |
 | Compiled   | `libais` (C++), `marlin` (Rust)         |
 | JavaScript | `ais-nmea-decoder`, `aisparser`         |
+| Ruby       | `nmea_plus`                             |
 
 ## Status
 
@@ -22,6 +23,7 @@ The dataset generator, the adapters and harnesses, the scorers, the performance 
 - `src/ais_bench/adapters/` has one adapter for each Python library: pyais, libais-py, and marlin-py.
 - `native/` has the C++ and Rust harnesses.
 - `harnesses/node/` has the Node harness and one adapter for each JavaScript library: ais-nmea-decoder and aisparser.
+- `harnesses/ruby/` has the Ruby harness and the adapter for nmea_plus.
 - `src/ais_bench/score/accuracy.py` scores adapter records against a golden file.
 - `src/ais_bench/score/completeness.py` counts how many messages a library decodes on a dataset with no golden file (`ais-bench completeness`).
 - `src/ais_bench/generator/adversarial.py` makes the adversarial cases. `src/ais_bench/robustness.py` runs and scores them.
@@ -39,6 +41,7 @@ The dataset generator, the adapters and harnesses, the scorers, the performance 
 
 - [uv](https://docs.astral.sh/uv/) for Python.
 - Node 22 or newer for the JavaScript libraries.
+- Ruby 3.1 or newer with Bundler 2.6 or newer for the Ruby library.
 - A C++ compiler, Rust, and the `zstd` command for the compiled harnesses.
 - Linux for the performance measurements. They read `/proc` and pin each process to a CPU.
 
@@ -50,6 +53,7 @@ scripts/make-env.sh libais-py
 scripts/make-env.sh marlin-py
 scripts/make-native.sh
 scripts/make-node.sh
+scripts/make-ruby.sh
 scripts/run-benchmark.sh <run-id>
 ```
 
@@ -83,11 +87,20 @@ The Node harness needs Node 22 or newer. Install the pinned libraries once, then
 
 ```
 scripts/make-node.sh
-uv run python scripts/run-node.py aisparser results/run --dataset datasets/synthetic-v1/synthetic-v1 --adversarial datasets/adversarial-v1/adversarial-v1 --cpu 1
+uv run python scripts/run-harness.py aisparser results/run --dataset datasets/synthetic-v1/synthetic-v1 --adversarial datasets/adversarial-v1/adversarial-v1 --cpu 1
 uv run ais-bench score --dataset datasets/synthetic-v1/synthetic-v1 --records results/run/aisparser.records.zst --out results/run/aisparser.accuracy.json
 ```
 
 The script writes the records, `<library>.perf.<dataset>.json`, and `<library>.robustness.json`. Each timing repeat is a fresh Node process. See `docs/design.md` ("Node harnesses") for the method and the caveats.
+
+## Run the Ruby library
+
+Install the pinned library once, then run it. nmea_plus reads no tag blocks, so its headline run also uses `--tags stripped`.
+
+```
+scripts/make-ruby.sh
+uv run python scripts/run-harness.py nmea_plus results/run --dataset datasets/synthetic-v1/synthetic-v1 --adversarial datasets/adversarial-v1/adversarial-v1 --cpu 1
+```
 
 ## Run the robustness check
 

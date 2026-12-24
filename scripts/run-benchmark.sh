@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Run the whole benchmark and write the result files to results/<run-id>/.
-# One run covers the Python adapters, the native harnesses, and the Node libraries.
+# One run covers the Python adapters, the native harnesses, and the Node and Ruby libraries.
 #
 # Each library has one headline run (tags as-is when the library reads tag blocks, stripped when it does not, and the
 # checksum default). The headline run gives accuracy, robustness, completeness, and performance results. Every other
 # configuration of the run matrix (`ais-bench run-matrix --library <library>`, from the keys `tags_supported` and
 # `checksum_options` of libraries/<library>.toml) gives a performance file only:
 # `<library>.perf.<dataset>.<tags>-<checksum>.json`. See docs/design.md, "Run matrix".
-# Run it with Node 22 or newer on the PATH, after `make-env.sh`, `make-native.sh`, and `make-node.sh`.
+# Run it with Node 22 or newer on the PATH, after `make-env.sh`, `make-native.sh`, `make-node.sh`, and
+# `make-ruby.sh`, with Ruby 3.1 or newer on the PATH.
 # Every output is rewritten on each run, so a repeated run with the same run id gives the same file set.
 #
 # The private dataset `private-a` is optional and local. When data/private-a.json exists and verifies, every run also
@@ -23,10 +24,10 @@
 # `ais score` also writes `binary_pairs` (outcome of each DAC and FI pair of types 6 and 8) and `name_extension` (type 21)
 # into each accuracy result. The Binary messages page reads them. No extra step is needed.
 #
-# Usage: [ONLY=node] scripts/run-benchmark.sh <run-id> [adapter ...]
-#   ONLY=node runs the Node libraries, then maintenance and validate-results. Use the run id of an earlier run to add the
-#   Node results to its output directory. The default runs everything.
-#   An adapter list limits the Python adapters. The native and Node runs always happen.
+# Usage: [ONLY=node|ruby] scripts/run-benchmark.sh <run-id> [adapter ...]
+#   ONLY=node or ONLY=ruby runs the libraries of that harness, then maintenance and validate-results. Use the run id of an
+#   earlier run to add the results to its output directory. The default runs everything.
+#   An adapter list limits the Python adapters. The native, Node, and Ruby runs always happen.
 set -euo pipefail
 
 RUN="${1:?usage: run-benchmark.sh <run-id> [adapter ...]}"
@@ -35,8 +36,14 @@ ADAPTERS=("$@")
 [ ${#ADAPTERS[@]} -gt 0 ] || ADAPTERS=(pyais libais-py marlin-py)
 NATIVE_HARNESSES=(libais marlin)
 NODE_LIBRARIES=(ais-nmea-decoder aisparser)
+RUBY_LIBRARIES=(nmea_plus)
 ONLY="${ONLY:-}"
-[ -z "$ONLY" ] || [ "$ONLY" = node ] || { echo "run-benchmark: ONLY must be empty or node" >&2; exit 1; }
+case "$ONLY" in
+  "") SCRIPT_LIBRARIES=("${NODE_LIBRARIES[@]}" "${RUBY_LIBRARIES[@]}") ;;
+  node) SCRIPT_LIBRARIES=("${NODE_LIBRARIES[@]}") ;;
+  ruby) SCRIPT_LIBRARIES=("${RUBY_LIBRARIES[@]}") ;;
+  *) echo "run-benchmark: ONLY must be empty, node, or ruby" >&2; exit 1 ;;
+esac
 OUT="results/${RUN}"
 DATA=data
 mkdir -p "$OUT" "$DATA/records"
@@ -56,8 +63,13 @@ for harness in "${NATIVE_HARNESSES[@]}"; do
   [ -x "native/${harness}/build/ais-bench-${harness}" ] || [ -x "native/${harness}/target/release/ais-bench-${harness}" ] \
     || die "the ${harness} native harness is not built. Run scripts/make-native.sh."
 done
-[ -d harnesses/node/node_modules ] || die "Node libraries are missing. Run scripts/make-node.sh."
-node -e 'process.exit(parseInt(process.versions.node) >= 22 ? 0 : 1)' || die "Node 22 or newer is required."
+if [ "$ONLY" != ruby ]; then
+  [ -d harnesses/node/node_modules ] || die "Node libraries are missing. Run scripts/make-node.sh."
+  node -e 'process.exit(parseInt(process.versions.node) >= 22 ? 0 : 1)' || die "Node 22 or newer is required."
+fi
+if [ "$ONLY" != node ]; then
+  [ -d harnesses/ruby/vendor/bundle ] || die "Ruby libraries are missing. Run scripts/make-ruby.sh."
+fi
 
 ais verify --dataset "$SYNTHETIC"
 ais verify --dataset "$ADVERSARIAL"
@@ -85,7 +97,7 @@ if [[ " ${PERF_DATASETS[*]} " == *" $PRIVATE "* ]]; then
   ais describe --dataset "$PRIVATE" --out "$OUT/private-a.describe.json" > /dev/null
 fi
 
-if [ "$ONLY" != node ]; then
+if [ -z "$ONLY" ]; then
 
 # Python adapters. Vernon has no golden file, so it gets performance results and decoded counts only.
 for adapter in "${ADAPTERS[@]}"; do
@@ -130,17 +142,17 @@ done
 
 fi
 
-# Node libraries. Each library runs its headline configuration, then the extra performance configurations.
-for library in "${NODE_LIBRARIES[@]}"; do
-  work="$DATA/records/node"
-  uv run python scripts/run-node.py "$library" "$work" --dataset "$SYNTHETIC" --adversarial "$ADVERSARIAL" --cpu 1
+# Node and Ruby libraries. Each library runs its headline configuration, then the extra performance configurations.
+for library in "${SCRIPT_LIBRARIES[@]}"; do
+  work="$DATA/records/node" # Ruby records go here too. The sample and consensus scripts read this directory.
+  uv run python scripts/run-harness.py "$library" "$work" --dataset "$SYNTHETIC" --adversarial "$ADVERSARIAL" --cpu 1
   mv "$work/${library}.perf.synthetic-v1.json" "$work/${library}.robustness.json" "$OUT/"
   ais score --dataset "$SYNTHETIC" --records "$work/${library}.records.zst" --out "$OUT/${library}.accuracy.json" > /dev/null
-  uv run python scripts/run-node.py "$library" "$work/vernon" --dataset "$VERNON" --cpu 1 \
+  uv run python scripts/run-harness.py "$library" "$work/vernon" --dataset "$VERNON" --cpu 1 \
     --completeness "$OUT/${library}.completeness.vernon-2016.json" --accuracy "$OUT/${library}.accuracy.json"
   mv "$work/vernon/${library}.perf.vernon-2016.json" "$OUT/"
   if [[ " ${PERF_DATASETS[*]} " == *" $PRIVATE "* ]]; then
-    NODE_OPTIONS="$PRIVATE_NODE_OPTIONS" uv run python scripts/run-node.py "$library" "$work/private-a" --dataset "$PRIVATE" --cpu 1 --repeats "$PRIVATE_REPEATS" --no-records \
+    NODE_OPTIONS="$PRIVATE_NODE_OPTIONS" uv run python scripts/run-harness.py "$library" "$work/private-a" --dataset "$PRIVATE" --cpu 1 --repeats "$PRIVATE_REPEATS" --no-records \
       --completeness "$OUT/${library}.completeness.private-a.json" --accuracy "$OUT/${library}.accuracy.json"
     mv "$work/private-a/${library}.perf.private-a.json" "$OUT/"
   fi
@@ -149,7 +161,7 @@ for library in "${NODE_LIBRARIES[@]}"; do
       name="$(basename "$dataset")"
       options=""
       [ "$name" != "private-a" ] || options="$PRIVATE_NODE_OPTIONS"
-      NODE_OPTIONS="$options" uv run python scripts/run-node.py "$library" "$work/extra" --dataset "$dataset" --cpu 1 \
+      NODE_OPTIONS="$options" uv run python scripts/run-harness.py "$library" "$work/extra" --dataset "$dataset" --cpu 1 \
         --repeats "$(repeats_for "$dataset")" --tags "$tags" --checksum "$checksum" --no-records
       mv "$work/extra/${library}.perf.${name}.${tags}-${checksum}.json" "$OUT/"
     done

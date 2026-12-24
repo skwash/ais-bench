@@ -1,0 +1,31 @@
+name = "nmea_plus"
+homepage = "https://github.com/ianfixes/nmea_plus"
+license = "Apache-2.0"
+language = "Ruby"
+group = "Ruby"
+implementation = "Pure Ruby, except the racc parser runtime. Fields decode on demand."
+api_style = "Stream reader that yields each complete message to a block (SourceDecoder#each_complete_message)"
+color = "#8a63d2"
+# Run matrix (see docs/design.md, "Run matrix"). The library does not check the checksum by default. The harness sets the check through `all_checksums_ok?` of the message.
+tags_supported = false
+checksum_options = ["default", "enforce"]
+default_checksum = "ignore"
+
+registry = "rubygems"
+package = "nmea_plus"
+
+[input_handling]
+tag_blocks = "error"
+tag_blocks_note = "No tag block support. A line that starts with a backslash raises a parse error, which the stream reader skips by default."
+checksum_default = "reported"
+checksum_configurable = true
+checksum_option = "all_checksums_ok?"
+checksum_note = "A bad checksum still gives a message. checksum_ok? and all_checksums_ok? report it. A sentence with no checksum is a parse error."
+invalid_data = "The stream reader skips a line it cannot parse, with no error (throw_on_parse_fail is false). A truncated payload or a bad armor character still gives a message. An empty payload raises NoMethodError."
+repair = "none"
+repair_note = "None. throw_on_parse_fail only chooses between an exception and a silent skip."
+sources = [
+  "https://github.com/ianfixes/nmea_plus",
+  "nmea_plus 1.1.1: lib/nmea_plus.rb (SourceDecoder), lib/nmea_plus/message/base.rb, lib/nmea_plus/message/ais/vdm.rb",
+  "docs/input-handling.md#nmea_plus",
+]

@@ -195,7 +195,7 @@ def test_pinned_to():
 def test_run_node_completeness_writes_counts_and_removes_records(dataset, tmp_path):
     out, report_path = tmp_path / "out", tmp_path / "completeness.json"
     command = [
-        sys.executable, str(ROOT / "scripts/run-node.py"), "aisparser", str(out),
+        sys.executable, str(ROOT / "scripts/run-harness.py"), "aisparser", str(out),
         "--dataset", str(dataset), "--repeats", "1", "--warmup", "0", "--no-records",
         "--completeness", str(report_path),
     ]  # fmt: skip
@@ -211,7 +211,7 @@ def test_run_node_completeness_writes_counts_and_removes_records(dataset, tmp_pa
 def test_run_node_writes_an_extra_configuration_as_a_named_perf_file(dataset, tmp_path):
     out = tmp_path / "out"
     command = [
-        sys.executable, str(ROOT / "scripts/run-node.py"), "aisparser", str(out),
+        sys.executable, str(ROOT / "scripts/run-harness.py"), "aisparser", str(out),
         "--dataset", str(dataset), "--repeats", "1", "--warmup", "0", "--no-records", "--checksum", "enforce",
     ]  # fmt: skip
     env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}

@@ -1181,15 +1181,16 @@ _METHOD_DISCLOSURE = (
     "<p>The maintainer of this benchmark (GitHub user skwash) also contributes to two of the libraries that it "
     "measures. As of 2026-12-23, the maintainer has open pull requests to marlin (jkr78/marlin) and to libais "
     "(schwehr/libais), and keeps a fork of marlin with merged changes of their own. None of the pull requests is "
-    "merged upstream. The benchmark measures released packages from PyPI, crates.io, and npm, so no result includes "
-    "this work.</p>"
+    "merged upstream. The benchmark measures released packages from PyPI, crates.io, npm, and RubyGems, so no "
+    "result includes this work.</p>"
 )
 
 _METHOD_INTRO = (
     "<p>The benchmark runs by hand on one machine each quarter, with the latest version of each library. "
     "Each Python library runs in its own environment through a small adapter that uses its Python bindings. "
     "Each Node library runs through a Node harness that follows the same contract: it reads the same dataset and "
-    "writes the same records. The compiled runs use a small C++ or Rust harness that calls the library directly.</p>"
+    "writes the same records. Each Ruby library runs through a Ruby harness with the same contract. "
+    "The compiled runs use a small C++ or Rust harness that calls the library directly.</p>"
     "<ul><li><b>Performance</b>: a fresh process pinned to one CPU. Parse uses the bulk path. Extract adds conversion. "
     "Latency is per line.</li>"
     "<li><b>Accuracy</b>: decoded fields against the exact values of a synthetic dataset.</li>"
@@ -1207,8 +1208,9 @@ _METHOD_INTRO = (
     "capability tables, and the performance charts come from the headline runs. Performance for the other "
     'configurations is on the <a href="input.html">Input handling page</a>.</p>'
     "<p>Maintenance: the overview shows the latest stable release of each library and the days since that release. "
-    "The data comes from the package registries (PyPI, crates.io, npm) at the run date. It ignores yanked and "
-    "pre-releases. A release date reflects release practice as well as activity, so a library with no recent release "
+    "The data comes from the package registries (PyPI, crates.io, npm, RubyGems) at the run date. "
+    "It ignores yanked and pre-releases. A release date reflects release practice as well as "
+    "activity, so a library with no recent release "
     "can still be maintained.</p>"
 )
 _METHOD_SOFTWARE = (

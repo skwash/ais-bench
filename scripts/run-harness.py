@@ -1,17 +1,19 @@
-"""Run a Node harness over a dataset and write scorer-ready records, a timing report, and robustness results.
+"""Run a Node or Ruby harness over a dataset and write scorer-ready records, a timing report, and robustness results.
 
-Usage: uv run python scripts/run-node.py <run name> <out dir>
+Usage: uv run python scripts/run-harness.py <run name> <out dir>
        --dataset PREFIX [--adversarial PREFIX] [--cpu N] [--repeats N] [--warmup N] [--no-records]
        [--tags as-is|stripped] [--checksum default|enforce|ignore]
        [--completeness OUT.json --accuracy ACCURACY.json]
 
-Run it with the Node version that CI uses, for example
-`bash -lc 'source ~/.nvm/nvm.sh; nvm use 22 >/dev/null; uv run python scripts/run-node.py ...'`.
+The library names the harness: harnesses/node (run it with the Node version that CI uses, for example
+`bash -lc 'source ~/.nvm/nvm.sh; nvm use 22 >/dev/null; uv run python scripts/run-harness.py ...'`) or
+harnesses/ruby.
 `--tags stripped` removes the NMEA tag block from each line in the harness, before the timer starts. The default
 tags value is the headline of the library (`stripped` for a library that does not read tag blocks). A run with a
 non-headline configuration writes a performance file only, named `<library>.perf.<dataset>.<tags>-<checksum>.json`
 (see docs/design.md, "Run matrix").
-Set NODE to use another binary. Install the libraries first with `scripts/make-node.sh`.
+Set NODE or RUBY to use another binary. Install the libraries first with `scripts/make-node.sh` or
+`scripts/make-ruby.sh`.
 
 Outputs in <out dir>:
   <library>.records.zst                 records for `ais-bench score --records` (not with --no-records)
@@ -19,7 +21,7 @@ Outputs in <out dir>:
   <library>.perf.<dataset id>.<tags>-<checksum>.json   the same for a non-headline configuration
   <library>.robustness.json             with --adversarial: the outcome of each adversarial case
 
-Each repeat of the timing is a fresh Node process. The process loads the dataset, runs the warm-up passes, then
+Each repeat of the timing is a fresh process. The process loads the dataset, runs the warm-up passes, then
 times one parse pass and one extract pass. The first repeat also measures per-message latency.
 """
 
@@ -39,20 +41,23 @@ from ais_bench.robustness import DEFAULT_TIMEOUT_SECONDS, score_cases, supervise
 from ais_bench.score.completeness import run_report
 
 ROOT = Path(__file__).resolve().parents[1]
-HARNESS_DIR = ROOT / "harnesses/node"
-LIBRARIES = ("ais-nmea-decoder", "aisparser")
+# The runtime of each library that runs through a script harness.
+LIBRARIES = {"ais-nmea-decoder": "node", "aisparser": "node", "nmea_plus": "ruby"}
 NODE_FLAGS = ["--expose-gc"]  # The harness collects garbage before each timed pass.
 
 
-def node_command(library: str, mode: str, config: runs.Configuration, *args: str) -> list[str]:
-    node = os.environ.get("NODE", "node")
+def harness_command(library: str, mode: str, config: runs.Configuration, *args: str) -> list[str]:
+    if LIBRARIES[library] == "node":
+        program = [os.environ.get("NODE", "node"), *NODE_FLAGS, str(ROOT / "harnesses/node/harness.mjs")]
+    else:
+        program = [os.environ.get("RUBY", "ruby"), str(ROOT / "harnesses/ruby/harness.rb")]
     options = ["--tags", config.tags, "--checksum", config.checksum]
-    return [node, *NODE_FLAGS, str(HARNESS_DIR / "harness.mjs"), library, mode, *options, *args]
+    return [*program, library, mode, *options, *args]
 
 
 def run_json(library: str, mode: str, config: runs.Configuration, cpu: int | None, *args: str) -> dict:
     result = subprocess.run(
-        node_command(library, mode, config, *args),
+        harness_command(library, mode, config, *args),
         check=True,
         capture_output=True,
         text=True,
@@ -64,7 +69,7 @@ def run_json(library: str, mode: str, config: runs.Configuration, cpu: int | Non
 def write_records(library: str, dataset: str, out: Path, config: runs.Configuration, cpu: int | None) -> Path:
     raw, target = out / f"{library}.records.jsonl", out / f"{library}.records.zst"
     subprocess.run(
-        node_command(library, "records", config, "--dataset", dataset, "--out", str(raw)),
+        harness_command(library, "records", config, "--dataset", dataset, "--out", str(raw)),
         check=True,
         preexec_fn=pinned_to(cpu),
     )
@@ -90,7 +95,7 @@ def time_dataset(
     info = run_json(library, "info", config, None)
     sidecar = read_sidecar(Path(dataset))
     report = harness_report(
-        mode="node",
+        mode=LIBRARIES[library],
         adapter=library,
         library_version=info["library_version"],
         build=info["build"],
@@ -126,7 +131,7 @@ def robustness(library: str, adversarial: str, out: Path, timeout: float, config
     cases, lines = read_cases(prefix), read_lines(prefix)
 
     def command_for(start: int) -> list[str]:
-        return node_command(library, "cases", config, "--dataset", adversarial, "--start", str(start))
+        return harness_command(library, "cases", config, "--dataset", adversarial, "--start", str(start))
 
     report = score_cases(cases, supervise(command_for, len(cases), timeout), lines)
     target = out / f"{library}.robustness.json"

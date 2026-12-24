@@ -7,14 +7,16 @@ from __future__ import annotations
 
 PYTHON_GROUP = "Python"
 JAVASCRIPT_GROUP = "JavaScript"
+RUBY_GROUP = "Ruby"
 # Runs that call a C++ or Rust library directly, with no language binding. Rename the group here only.
 COMPILED_GROUP = "Compiled"
 
-GROUP_ORDER = (PYTHON_GROUP, JAVASCRIPT_GROUP, COMPILED_GROUP)
+GROUP_ORDER = (PYTHON_GROUP, JAVASCRIPT_GROUP, RUBY_GROUP, COMPILED_GROUP)
 
 GROUP_EXPLANATIONS = {
     PYTHON_GROUP: "Python libraries, called through their Python API.",
     JAVASCRIPT_GROUP: "JavaScript and TypeScript libraries, run on Node.js.",
+    RUBY_GROUP: "Ruby libraries, called through their Ruby API.",
     COMPILED_GROUP: (
         "C++ and Rust libraries, called directly with no language binding. "
         "These runs show what each library does without interpreter overhead or binding code."

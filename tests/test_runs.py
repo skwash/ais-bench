@@ -98,7 +98,7 @@ def test_missing_extras_lists_the_expected_files(tmp_path):
 
 def test_the_library_files_define_a_consistent_matrix():
     libraries = _libraries()
-    assert len(libraries) == 7
+    assert len(libraries) == 8
     for name, meta in libraries.items():
         assert isinstance(meta.get("tags_supported"), bool), name
         assert runs.checksum_options(meta)[0] == "default", name

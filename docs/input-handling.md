@@ -15,13 +15,14 @@ The same facts are in the `[input_handling]` table of each `libraries/<name>.tom
 | marlin           | 0.3.0   | crates `marlin-ais` and `marlin-nmea-envelope` 0.3.0 (crates.io) |
 | ais-nmea-decoder | 2.1.3   | `harnesses/node/node_modules/ais-nmea-decoder`                    |
 | aisparser        | 0.1.2   | `harnesses/node/node_modules/aisparser`                           |
+| nmea_plus        | 1.1.1   | `harnesses/ruby/vendor/bundle`                                    |
 
 ## Layers
 
 A result depends on the layer that does the work. Three layers exist.
 
 - The library itself: a parser, an assembler or queue, and a decoder.
-- The benchmark adapter. It feeds lines to the library and does not change them. The Python and Node adapters add no checks.
+- The benchmark adapter. It feeds lines to the library and does not change them. The Python, Node, and Ruby adapters add no checks in the default run.
 - The harness reassembler. The compiled harnesses `libais` and `marlin` (`native/`) have their own small reassembler. It strips tag blocks, checks the checksum, joins fragments, and calls the decoder. For these two runs, the behavior in the benchmark is the behavior of the harness, not of the library. The library assemblers (libais `VdmStream`, marlin `AisFragmentParser`) behave differently where this page says so.
 
 ## How the experiments were done
@@ -170,6 +171,24 @@ Version 0.1.2. `new AisParser(options).parse(line)` returns a result. `result.va
 | Fragments               | Joined by sequence ID. An orphan, a skipped part, or a repeated part 1 gives `INVALID`. A part other than the last with a non-zero pad is `UNSUPPORTED`.                         | `AisParser.js` lines 105-150. Test: `orphan 2`, `out of order`                                   |
 | Repair or tolerance     | The checksum switch only. No padding, no length policy.                                                                                                                          |                                                                                                   |
 
+## nmea_plus
+
+Version 1.1.1. `NMEAPlus::SourceDecoder#each_complete_message` reads a stream and yields each complete message. `message.ais` gives the payload object, and each reader decodes its field when the code calls it.
+
+| Aspect              | Behavior                                                                                                                                                      | Evidence                                  |
+|---------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------|
+| Tag block           | Not supported. The line is a parse error, and the stream reader skips it.                                                                                      | Test: `tag block` gives no message         |
+| Checksum default    | Parsed and reported. A bad checksum still gives a message. `checksum_ok?` and `all_checksums_ok?` are false.                                                   | `message/base.rb`. Test: `bad checksum`    |
+| Checksum option     | None on the reader. The caller checks `all_checksums_ok?`. The `enforce` run of the harness does this.                                                         |                                           |
+| Checksum, missing   | Parse error, so no message.                                                                                                                                    | Test: `no checksum`                        |
+| Checksum, lowercase | Accepted.                                                                                                                                                      | Test: `lowercase checksum`                 |
+| Damaged line        | Text after the checksum, leading noise, an empty line, and garbage give no message and no error. `throw_on_parse_fail` (default false) makes them raise.       | `nmea_plus.rb`, `each_message`             |
+| Truncated payload   | A message with wrong or nil fields.                                                                                                                            | Test: `truncated payload`                  |
+| Fill bits, armor    | A fill count of 9 and a character outside the armor alphabet give a message.                                                                                   | Tests: `fill bits 9`, `bad armor char`     |
+| Empty payload       | `message.ais` raises `NoMethodError`.                                                                                                                          | Test: `empty payload`                      |
+| Fragments           | Matched by the sentence type (`AIVDM`) only, not by sequence ID or channel. Interleaved messages are spliced. A message of 3 or more parts is never complete. | `each_complete_message`, `add_message_part` |
+| Repair or tolerance | None.                                                                                                                                                          |                                           |
+
 ## Unmerged proposal: payload length policy for marlin
 
 This section describes work that is not released and not merged. The pull request is [jkr78/marlin#10](https://github.com/jkr78/marlin/pull/10), "Add a payload length policy and per-message corrections to marlin-ais". The maintainer of this benchmark wrote it (see Disclosure in `README.md`). It was open on 2026-12-23. It depends on [#2](https://github.com/jkr78/marlin/pull/2) and [#4](https://github.com/jkr78/marlin/pull/4), which were also open. The benchmark does not use this code. marlin 0.3.0 does not have these options.
@@ -202,30 +221,31 @@ A floor and ceiling table sets the limits for each type (for example type 5: 420
 | marlin (Rust)    | Ignored (harness)         | Enforced (harness, crate) | None                                       | Harness drops lines. Crate returns typed `AisError`.      | None released. Unreleased: PR 10 length policy.     |
 | ais-nmea-decoder | Error                     | Enforced, error result  | None                                         | `status: 'error'` with a text. Truncated data decodes.    | None                                               |
 | aisparser        | Error                     | Ignored (default)       | `checksum` (default false)                   | `valid` of `INVALID` or `UNSUPPORTED`. Getters can throw. | Checksum switch only                               |
+| nmea_plus        | Error, silent             | Reported (`checksum_ok?`) | None (the caller checks)                   | Silent skip for bad lines. Truncated data decodes.        | None                                               |
 
 ### Outcome per case
 
 Each cell is the outcome for one input. "msg" means a decoded message. "drop" means no result and no error. "undec." means an entry with no decoded message. "err" means an error object or exception. The `aisparser` column shows the default, then the `checksum: true` result after a slash where it differs.
 
-| Case                              | pyais        | libais-py    | marlin-py  | ais-nmea-decoder | aisparser          | libais harness | marlin harness | marlin crate |
-|-----------------------------------|--------------|--------------|------------|------------------|--------------------|----------------|----------------|--------------|
-| Valid sentence                    | msg          | msg          | msg        | msg              | msg                | msg            | msg            | msg          |
-| Bad checksum                      | msg          | undec.       | err        | err              | msg / err          | drop           | drop           | err          |
-| Missing checksum                  | msg          | undec.       | drop (1)   | err              | msg / err          | drop           | drop           | drop (1)     |
-| Lowercase checksum                | msg          | undec.       | msg        | msg              | msg / err          | msg            | msg            | msg          |
-| Text after checksum (`,x`)        | msg          | msg (2)      | msg        | msg              | err                | msg            | msg            | msg          |
-| Leading junk before `!`           | drop         | undec.       | msg        | err              | err                | drop           | drop           | msg          |
-| Tag block                         | msg + fields | msg + fields | msg        | err              | err                | msg            | msg            | msg          |
-| Tag block, bad tag checksum       | msg          | undec.       | msg        | err              | err                | msg            | msg            | msg          |
-| Multipart, tag block with `g`     | msg          | msg          | msg        | err              | err                | msg            | msg            | msg          |
-| Multipart, tag block without `g`  | msg          | undec. (3)   | msg        | err              | err                | msg            | msg            | msg          |
-| Truncated payload                 | msg (empty fields) | drop   | err        | msg (zero bits)  | err                | err            | err            | err          |
-| Fill bits 6                       | drop         | drop         | err        | msg              | msg                | drop           | drop           | err          |
-| Bad armor character               | msg          | undec.       | err        | err              | msg (4)            | err            | err            | err          |
-| Non-AIS NMEA line                 | drop         | undec.       | err        | err              | err                | drop           | drop           | err          |
-| Text or empty line                | drop         | undec.       | drop       | err              | err                | drop           | drop           | drop         |
-| Orphan fragment 2                 | drop         | drop         | err        | err              | err                | drop           | drop           | err          |
-| Fragments out of order            | drop         | drop         | err        | err, then pending | err, then incomplete | drop         | drop           | err          |
+| Case                              | pyais        | libais-py    | marlin-py  | ais-nmea-decoder | aisparser          | libais harness | marlin harness | marlin crate | nmea_plus          |
+|-----------------------------------|--------------|--------------|------------|------------------|--------------------|----------------|----------------|--------------|--------------------|
+| Valid sentence                    | msg          | msg          | msg        | msg              | msg                | msg            | msg            | msg          | msg                |
+| Bad checksum                      | msg          | undec.       | err        | err              | msg / err          | drop           | drop           | err          | msg                |
+| Missing checksum                  | msg          | undec.       | drop (1)   | err              | msg / err          | drop           | drop           | drop (1)     | drop               |
+| Lowercase checksum                | msg          | undec.       | msg        | msg              | msg / err          | msg            | msg            | msg          | msg                |
+| Text after checksum (`,x`)        | msg          | msg (2)      | msg        | msg              | err                | msg            | msg            | msg          | drop               |
+| Leading junk before `!`           | drop         | undec.       | msg        | err              | err                | drop           | drop           | msg          | drop               |
+| Tag block                         | msg + fields | msg + fields | msg        | err              | err                | msg            | msg            | msg          | drop               |
+| Tag block, bad tag checksum       | msg          | undec.       | msg        | err              | err                | msg            | msg            | msg          | drop               |
+| Multipart, tag block with `g`     | msg          | msg          | msg        | err              | err                | msg            | msg            | msg          | drop               |
+| Multipart, tag block without `g`  | msg          | undec. (3)   | msg        | err              | err                | msg            | msg            | msg          | drop               |
+| Truncated payload                 | msg (empty fields) | drop   | err        | msg (zero bits)  | err                | err            | err            | err          | msg (wrong fields) |
+| Fill bits 6                       | drop         | drop         | err        | msg              | msg                | drop           | drop           | err          | msg                |
+| Bad armor character               | msg          | undec.       | err        | err              | msg (4)            | err            | err            | err          | msg                |
+| Non-AIS NMEA line                 | drop         | undec.       | err        | err              | err                | drop           | drop           | err          | drop               |
+| Text or empty line                | drop         | undec.       | drop       | err              | err                | drop           | drop           | drop         | drop               |
+| Orphan fragment 2                 | drop         | drop         | err        | err              | err                | drop           | drop           | err          | drop               |
+| Fragments out of order            | drop         | drop         | err        | err, then pending | err, then incomplete | drop         | drop           | err          | drop               |
 
 1. The unfinished line fuses with the next line. The next good line then fails with a checksum error.
 2. `NmeaQueue` reads `...*5F,x` as the USCG metadata format and decodes it.
@@ -246,13 +266,13 @@ The measured outcomes below come from `results/2026-q4-r4/*.robustness.json` (10
 | `truncated_then_valid` (recover)  | recovers | recovers | 93 lost | recovers | recovers |
 | `other_talker` (recover)          | recovers | recovers | recovers | 93 lost | 63 lost |
 
-The `aisparser-checksum` run rejects all 100 `bad_checksum` cases and has the same results as the default for the other mutations. The compiled harnesses have no robustness run.
+The `aisparser-checksum` run rejects all 100 `bad_checksum` cases and has the same results as the default for the other mutations. The compiled harnesses have no robustness run. `nmea_plus` was added after this run, so the table has no column for it.
 
 ## What is not configurable
 
 - No library lets the caller ask for repair of a damaged checksum, fragment, or armor character.
 - No released library has a padding or length policy. The only one is the unmerged marlin proposal above.
-- libais (C++) and ais-nmea-decoder have no option that changes how they treat damaged input.
+- libais (C++), ais-nmea-decoder, and nmea_plus have no option that changes how they treat damaged input.
 - Only aisparser (`checksum`), pyais (`error_if_checksum_invalid` in `decode()`), and the deprecated libais `ais.stream` module (`validate_checksum`, `pass_invalid_checksums`) let the caller change checksum handling.
 
 ## What was not verified

@@ -22,7 +22,7 @@ Each public dataset has a recipe in `datasets/<id>/` that fetches the source and
 
 A `private` dataset is local to the run machine. `scripts/make-private-dataset.py` builds it from a private source into `data/<id>.nmea.zst`, `data/<id>.json`, and `data/<id>.recipe.json`. The recipe names the source and stays local. Git ignores `data/`, so the data, the sidecar, and the recipe are never committed or published.
 
-`scripts/run-benchmark.sh` treats `private-a` as an optional, performance-only dataset. If `data/private-a.json` exists and `ais-bench verify --dataset data/private-a` passes, every library (Python adapters, native harnesses, and Node libraries) writes `<library>.perf.private-a.json`, and each extra configuration of the run matrix writes its own file (see Run matrix), and the script writes `private-a.describe.json`. If the dataset is absent, the script prints a message and skips it. The dataset has no golden file, so it has no accuracy result and no kept records file (`--no-records` in `run-native.py` and `run-node.py`). Each run gets a completeness result instead (see Completeness method).
+`scripts/run-benchmark.sh` treats `private-a` as an optional, performance-only dataset. If `data/private-a.json` exists and `ais-bench verify --dataset data/private-a` passes, every library (Python adapters, native harnesses, and Node libraries) writes `<library>.perf.private-a.json`, and each extra configuration of the run matrix writes its own file (see Run matrix), and the script writes `private-a.describe.json`. If the dataset is absent, the script prints a message and skips it. The dataset has no golden file, so it has no accuracy result and no kept records file (`--no-records` in `run-native.py` and `run-harness.py`). Each run gets a completeness result instead (see Completeness method).
 
 The run uses 3 timing repeats on `private-a` and 5 on the other datasets, because one pass over 33M lines takes minutes. The method is the same in all other respects: a fresh process, one pinned CPU, and the same warm-up. Node runs set `--max-old-space-size` so the heap holds all lines. A Python measurement child gets a time limit that grows with the line count (`child_timeout` in `src/ais_bench/perf.py`).
 
@@ -103,7 +103,7 @@ Record sources. The command reads plain JSONL or zstd records and scans them onc
 
 - Python adapters: `ais-bench decode --completeness OUT --accuracy FILE` (without `--out`, the records are not kept).
 - Native harnesses: `scripts/run-native.py --completeness OUT --accuracy FILE`.
-- Node libraries: `scripts/run-node.py --completeness OUT --accuracy FILE`. The `records` mode writes in batches, because 33M records do not fit in one JavaScript string.
+- Node libraries: `scripts/run-harness.py --completeness OUT --accuracy FILE`. The `records` mode writes in batches, because 33M records do not fit in one JavaScript string.
 
 `scripts/run-benchmark.sh` runs the pass for `vernon-2016` and for `private-a`. It adds the time of one records pass for each run and dataset. For `private-a` the pass needs about 7 GB of temporary disk space.
 
@@ -174,13 +174,13 @@ The Binary messages page reads these keys, the per-field results, and the comple
 
 ## Run names and groups
 
-Each library has one name. It is the adapter name, the harness name, or the library name, and it is the stem of every result file (`<library>.accuracy.json`) and of the `libraries/<library>.toml` file. The site lists 7 libraries. Tags and checksum are input choices of a run, not libraries (see Run matrix). A library can have a Python run and a compiled run, so the names show the difference:
+Each library has one name. It is the adapter name, the harness name, or the library name, and it is the stem of every result file (`<library>.accuracy.json`) and of the `libraries/<library>.toml` file. The site lists 8 libraries. Tags and checksum are input choices of a run, not libraries (see Run matrix). A library can have a Python run and a compiled run, so the names show the difference:
 
 - Python runs: `pyais`, `libais-py`, `marlin-py`. The suffix `-py` marks a Python binding of a library whose core is not Python.
 - Compiled runs: `libais` (the C++ library) and `marlin` (the Rust crate). They have no binding and no suffix.
-- JavaScript runs keep the names of their libraries (`ais-nmea-decoder`, `aisparser`).
+- JavaScript and Ruby runs keep the names of their libraries (`ais-nmea-decoder`, `aisparser`, `nmea_plus`).
 
-The `group` key of each library file (`Python`, `JavaScript`, or `Compiled`) sets the headings of the site and the order of the pages. The constants are in `src/ais_bench/groups.py`. The site orders the groups as in that file, and the libraries inside a group alphabetically by name.
+The `group` key of each library file (`Python`, `JavaScript`, `Ruby`, or `Compiled`) sets the headings of the site and the order of the pages. The constants are in `src/ais_bench/groups.py`. The site orders the groups as in that file, and the libraries inside a group alphabetically by name.
 
 The first run to use these names is `2026-q4-r4`. Before that, the names were `libais` and `marlin` for the Python runs and `libais-native` and `marlin-native` for the compiled runs. `scripts/rename-run-files.py <results dir>` converts a directory of the old layout: it renames the files, rewrites the `adapter` field and the keys of `maintenance.json`, and does nothing on a directory that already has the new names (`--dry-run` shows the plan). The runs `2026-q4` and `2026-q4-r3` keep the old names, and the site builds only the newest run.
 
@@ -215,7 +215,7 @@ Two JavaScript libraries run through a Node harness in `harnesses/node/`. A Node
 - `aisparser` (npm, JavaScript): `new AisParser({ checksum }).parse(line)`. The result decodes each field when code reads its getter. The parser joins multipart messages, so the harness needs no reassembler.
 - `harness.mjs` takes `--tags as-is|stripped` and `--checksum default|enforce|ignore` in every mode. `aisparser` maps `enforce` to its option `checksum: true`. `ais-nmea-decoder` has no checksum option, so its adapter rejects every mode but `default`.
 - `harnesses/node/package.json` and `package-lock.json` pin the exact versions. `scripts/make-node.sh` runs `npm ci` into `harnesses/node/node_modules`, which Git ignores. Both libraries share this one directory, instead of one environment for each library.
-- `scripts/run-node.py` runs one library, pins each process to one CPU, and writes the files that the site reads.
+- `scripts/run-harness.py` runs one library, pins each process to one CPU, and writes the files that the site reads.
 
 Files:
 
@@ -233,9 +233,9 @@ Method:
 - `bench` is one fresh Node process for each repeat. It loads the dataset, runs the warm-up passes, and then times one pass. The default is 2 warm-up passes before the `parse` timing and 2 before the `extract` timing (`--warmup`). The report records the number in `config.warmup`. The timer starts after `global.gc()`. Wall time uses `process.hrtime`, and CPU time uses `process.cpuUsage` (all threads). File load and record writing are outside the timer.
 - `parse` is the library call for each line. `extract` is the library call plus the conversion to the common fields (the adapter's `convert`). The record is built and not serialized. For `aisparser`, `parse` does almost no decoding, because the result decodes on demand. Compare `extract` for equal work.
 - The first repeat also measures the latency of each message (the time between two messages that the library returns). Each repeat measures the import time of the library inside the process, without the start of the Node runtime.
-- `run-node.py` pins every Node process to one CPU. The V8 compiler and garbage collector threads share that CPU with the main thread.
+- `run-harness.py` pins every Node process to one CPU. The V8 compiler and garbage collector threads share that CPU with the main thread.
 - The report has the shape of `ais-bench perf` with a `build` block: the Node version, the V8 version, the Node flags (`--expose-gc`), the package, its integrity hash from the lockfile, and the SHA-256 of the lockfile.
-- `cases` runs adversarial cases through the same contract as `ais-bench run-cases`. A fresh decoder handles each case. `ais_bench.robustness.supervise` starts the Node process, records a crash or a hang, and restarts it after the case. `run-node.py --adversarial` scores the results with `score_cases`.
+- `cases` runs adversarial cases through the same contract as `ais-bench run-cases`. A fresh decoder handles each case. `ais_bench.robustness.supervise` starts the Node process, records a crash or a hang, and restarts it after the case. `run-harness.py --adversarial` scores the results with `score_cases`.
 
 Caveats:
 
@@ -246,6 +246,17 @@ Caveats:
 - `ais-nmea-decoder` returns an error for each type that it does not decode. `aisparser` returns an `UNSUPPORTED` status, and the harness writes an `unsupported` record for it.
 - The libraries return the type [21](https://navcen.uscg.gov/ais-aton-report) name in different ways. `ais-nmea-decoder` joins the name and the name extension and drops the boundary, so the adapter cannot split them. `aisparser` has `nameExt`.
 - `aisparser` caches only some values, and each other read decodes the field again. The `extract` timing includes all reads.
+
+## Ruby harness
+
+`nmea_plus` (RubyGems, Ruby) runs through `harnesses/ruby/harness.rb`. It has the modes, options, record format, and report shape of the Node harness, and `scripts/run-harness.py` runs both.
+
+- `harnesses/ruby/Gemfile` and `Gemfile.lock` pin the versions and checksums. `scripts/make-ruby.sh` installs them into `harnesses/ruby/vendor/bundle`, which Git ignores.
+- The harness gives the lines, with their line ends, to `SourceDecoder#each_complete_message` through an object with `each_line`, so the library joins multipart messages itself. When the reader raises, the harness writes an error record and starts a new reader at the next line.
+- `parse` counts the messages for which `message.ais` gives a supported payload object. The fields decode on demand, so compare `extract` for equal work.
+- `checksum: enforce` rejects a message whose `all_checksums_ok?` is false.
+- Ruby runs as it ships, so YJIT is off. The build block records this.
+- Peak memory comes from `VmHWM` in `/proc`. Without `/proc`, it is the current size from `ps`.
 
 ## Run matrix
 
@@ -276,6 +287,7 @@ The headline run of a library has tags `as-is` when the library reads tag blocks
 | `marlin`           | as-is, default    | stripped-default                    |
 | `ais-nmea-decoder` | stripped, default | none                                |
 | `aisparser`        | stripped, default | stripped-enforce                    |
+| `nmea_plus`        | stripped, default | stripped-enforce                    |
 
 `ais-bench run-matrix --library <library>` prints the extra runs, and `scripts/run-benchmark.sh` loops over them. `ais-bench validate-results --results <dir> --libraries libraries` also reports extra files that the matrix expects and the directory lacks.
 
@@ -306,8 +318,8 @@ Run time: one extra run costs the same as the headline performance run of the sa
 
 `src/ais_bench/maintenance.py` measures the time since the last release of each library. It reads only the release lists of the package registries. It does not read commit dates or the GitHub API.
 
-- `libraries/<adapter>.toml` has `registry` (`pypi`, `crates`, or `npm`) and `package` for each base library. `marlin-py` records `marlin-py` on PyPI, the package that the Python adapter uses. `marlin` records the `marlin-ais` crate on crates.io. `libais` and `libais-py` both record the PyPI package `libais` (the compiled run builds from its sdist), and the command fetches that package once.
-- `ais-bench maintenance --libraries libraries --out <run>/maintenance.json` fetches PyPI JSON, crates.io, and npm metadata with `urllib` and the User-Agent `ais-bench`. It sends no other data. `scripts/run-benchmark.sh` runs it after the benchmarks.
+- `libraries/<adapter>.toml` has `registry` (`pypi`, `crates`, `npm`, or `rubygems`) and `package` for each base library. `marlin-py` records `marlin-py` on PyPI, the package that the Python adapter uses. `marlin` records the `marlin-ais` crate on crates.io. `libais` and `libais-py` both record the PyPI package `libais` (the compiled run builds from its sdist), and the command fetches that package once.
+- `ais-bench maintenance --libraries libraries --out <run>/maintenance.json` fetches PyPI JSON, crates.io, npm, and RubyGems metadata with `urllib` and the User-Agent `ais-bench`. It sends no other data. `scripts/run-benchmark.sh` runs it after the benchmarks.
 - The command ignores yanked versions and pre-releases. The release date of a PyPI version is the earliest file upload. The latest release is the stable release with the newest date.
 - Each entry has `package`, `registry`, `benchmarked_version`, `benchmarked_release_date`, `latest_version`, `latest_release_date`, `releases_behind`, `days_since_latest_release`, `days_since_benchmarked_release`, and `retrieved_at`. The file has `as_of`, a UTC date. Both day counts use this date.
 - The benchmarked version is the `library_version` of the `<adapter>.perf.*.json` reports of the run. These reports take it from the adapter environment or from the Node harness `info` mode. `releases_behind` counts stable releases with a later date than the benchmarked release. A backport release counts too.
@@ -403,7 +415,7 @@ The capability matrix comes from measured results. A message type is `full` when
 
 ## Runs
 
-A maintainer runs the benchmark by hand on a fixed machine, with `scripts/run-benchmark.sh <run-id>`. One run covers the Python adapters, the native harnesses, and the Node libraries (each with its extra input configurations, see Run matrix). Every run measures performance on `synthetic-v1` and `vernon-2016`, and on `private-a` when the run machine has it (see Private dataset). Vernon has no golden file, so it has no accuracy result, and its decoded counts are in `parse.messages` of each perf report. The native harnesses have no robustness mode, so they have no robustness result. The result file records the machine profile, the library versions, the tool's git SHA, and the dataset checksums. CI validates the result schema and builds the site. CI does not run the benchmark. Set `ONLY=node` (for example `ONLY=node scripts/run-benchmark.sh <run-id>`) to run only the Node libraries, `maintenance`, and `validate-results` into the output directory of that run id. The setup, verify, and describe steps still run.
+A maintainer runs the benchmark by hand on a fixed machine, with `scripts/run-benchmark.sh <run-id>`. One run covers the Python adapters, the native harnesses, and the Node and Ruby libraries (each with its extra input configurations, see Run matrix). Every run measures performance on `synthetic-v1` and `vernon-2016`, and on `private-a` when the run machine has it (see Private dataset). Vernon has no golden file, so it has no accuracy result, and its decoded counts are in `parse.messages` of each perf report. The native harnesses have no robustness mode, so they have no robustness result. The result file records the machine profile, the library versions, the tool's git SHA, and the dataset checksums. CI validates the result schema and builds the site. CI does not run the benchmark. Set `ONLY=node` (for example `ONLY=node scripts/run-benchmark.sh <run-id>`) or `ONLY=ruby` to run only the libraries of that harness, `maintenance`, and `validate-results` into the output directory of that run id. The setup, verify, and describe steps still run.
 
 ## Build order
 
