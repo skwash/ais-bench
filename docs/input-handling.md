@@ -170,9 +170,9 @@ Version 0.1.2. `new AisParser(options).parse(line)` returns a result. `result.va
 | Fragments               | Joined by sequence ID. An orphan, a skipped part, or a repeated part 1 gives `INVALID`. A part other than the last with a non-zero pad is `UNSUPPORTED`.                         | `AisParser.js` lines 105-150. Test: `orphan 2`, `out of order`                                   |
 | Repair or tolerance     | The checksum switch only. No padding, no length policy.                                                                                                                          |                                                                                                   |
 
-## Unmerged proposal: payload length policy in the marlin fork
+## Unmerged proposal: payload length policy for marlin
 
-This section describes work that is not released and not merged. The pull request is [skwash/marlin#5](https://github.com/skwash/marlin/pull/5), "Add a payload length policy and per-message corrections to marlin-ais" (open, head `josh/claude/decode-options`). It is stacked on [#1](https://github.com/skwash/marlin/pull/1), [#2](https://github.com/skwash/marlin/pull/2), [#3](https://github.com/skwash/marlin/pull/3), and [#4](https://github.com/skwash/marlin/pull/4), which are also open. The benchmark does not use this code. marlin 0.3.0 does not have these options.
+This section describes work that is not released and not merged. The pull request is [jkr78/marlin#10](https://github.com/jkr78/marlin/pull/10), "Add a payload length policy and per-message corrections to marlin-ais". The maintainer of this benchmark wrote it (see Disclosure in `README.md`). It was open on 2026-12-23. It depends on [#2](https://github.com/jkr78/marlin/pull/2) and [#4](https://github.com/jkr78/marlin/pull/4), which were also open. The benchmark does not use this code. marlin 0.3.0 does not have these options.
 
 Why it exists: marlin rejects a payload shorter than the minimum of its type, and it ignores extra bits with no signal. The caller cannot choose, and cannot see what the decoder did.
 
@@ -183,13 +183,11 @@ Why it exists: marlin rejects a payload shorter than the minimum of its type, an
 | `ShortPayload::Pad { max_bits }`           | Appends zero bits up to the floor when at most `max_bits` are missing (for example 6 for one lost armor character). It never pads below the 38 identity bits (40 for type 24).                                                                |
 | `LongPayload::Accept` (default)            | Decodes and ignores the bits past the ceiling of the type.                                                                                                                                                                                    |
 | `LongPayload::Reject`                      | Fails with the new `AisError::PayloadAboveCeiling { msg_type, ceiling_bits, total_bits }`.                                                                                                                                                    |
-| `AisMessage::corrections`                  | A list on every message, under every policy: `PaddedShort { floor_bits, total_bits }` and `IgnoredTrailing { ceiling_bits, total_bits }`. An empty list does not allocate. This is a breaking change (a new public field).                      |
+| `AisMessage::corrections`                  | A list on every message, under every policy: `PaddedShort { floor_bits, total_bits }` and `IgnoredTrailing { ceiling_bits, total_bits }`. An empty list does not allocate. `AisMessage` is `#[non_exhaustive]`, so the new field is not a breaking change.                      |
 | `AisError::PayloadBelowFloor`              | A structured error with `msg_type`, `floor_bits`, and `total_bits`, in place of the generic `PayloadTooShort` where the type is known.                                                                                                         |
 | Python                                     | `AisDecodeOptions(short_payload=ShortPayload.Pad(6), long_payload=LongPayload.REJECT)` as `options=` of `AisParser.one_shot` and `AisParser.streaming`. `msg.corrections`. `AisError.variant`, `msg_type`, `total_bits`, `floor_bits`, `ceiling_bits`. |
 
 A floor and ceiling table sets the limits for each type (for example type 5: 420 to 424 bits, type 21: 272 to 360 bits). The pull request reports that a 162-bit type 18 payload decodes under `Pad { max_bits: 6 }`.
-
-Related open proposals in the same fork: [#3](https://github.com/skwash/marlin/pull/3) adds a typed tag block view (`s`, `c`, `g`, `n`, `r`, `d`, `t`), and [#4](https://github.com/skwash/marlin/pull/4) joins multipart messages by the `g` group and adds `AisMessage.tag_block`. Neither changes checksum handling. The tag block checksum stays advisory.
 
 ## Comparison
 
@@ -199,9 +197,9 @@ Related open proposals in the same fork: [#3](https://github.com/skwash/marlin/p
 |------------------|---------------------------|-------------------------|----------------------------------------------|-----------------------------------------------------------|----------------------------------------------------|
 | pyais            | Parsed (lazy)             | Reported (`is_valid`)   | `error_if_checksum_invalid` (`decode()` only) | Silent skip for bad lines. Truncated data decodes.        | Checksum option only                               |
 | libais-py        | Parsed (`NmeaQueue`)      | Enforced, silent        | None (deprecated `ais.stream` has options)   | Undecoded entry or silent drop. No exception.             | Deprecated `ais.stream` only                       |
-| marlin-py        | Ignored                   | Enforced, raises        | None                                         | `AisError` or `ReassemblyError`. Iteration skips them.    | `iter(strict)`. Unreleased: PR 5 length policy.    |
+| marlin-py        | Ignored                   | Enforced, raises        | None                                         | `AisError` or `ReassemblyError`. Iteration skips them.    | `iter(strict)`. Unreleased: PR 10 length policy.    |
 | libais (C++)     | Ignored (harness)         | Enforced (harness)      | None                                         | Harness drops lines. Decoder gives error status.          | None                                               |
-| marlin (Rust)    | Ignored (harness)         | Enforced (harness, crate) | None                                       | Harness drops lines. Crate returns typed `AisError`.      | None released. Unreleased: PR 5 length policy.     |
+| marlin (Rust)    | Ignored (harness)         | Enforced (harness, crate) | None                                       | Harness drops lines. Crate returns typed `AisError`.      | None released. Unreleased: PR 10 length policy.     |
 | ais-nmea-decoder | Error                     | Enforced, error result  | None                                         | `status: 'error'` with a text. Truncated data decodes.    | None                                               |
 | aisparser        | Error                     | Ignored (default)       | `checksum` (default false)                   | `valid` of `INVALID` or `UNSUPPORTED`. Getters can throw. | Checksum switch only                               |
 
