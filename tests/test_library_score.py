@@ -30,11 +30,32 @@ def test_accuracy_without_input_is_n_a():
 
 def test_completeness_mixes_synthetic_and_reference_with_overdecode_penalty():
     accuracy = _accuracy(golden=100, decoded=80, types={"8": {"golden": 100, "decoded": 80, "fields": {}}})
-    report = {"reference_count": 1000, "completeness": 0.9, "missed": 100, "overdecode": {"total": 500}}
+    report = {"reference_count": 1000, "correct_decoded": 900, "overdecode": {"total": 500}}
     result = ls.completeness_score(accuracy, {"vernon-2016": report})
     penalty = min(ls.OVERDECODE_PENALTY_CAP, 0.5)
     assert math.isclose(result["score"], (80 + (0.9 - penalty) * 100) / 2, abs_tol=0.1)
     assert "vernon-2016" in result["why"] and "type 8 (20 missed)" in result["raise"]
+
+
+def test_unsupported_types_count_as_missed_on_a_dataset_without_a_golden_file():
+    report = {
+        "reference_total": 1000,
+        "reference_count": 800,
+        "out_of_scope_count": 200,
+        "correct_decoded": 800,
+        "completeness": 1.0,
+        "missed": 0,
+        "overdecode": {"total": 0},
+    }
+    result = ls.completeness_score(None, {"vernon-2016": report})
+    assert result["score"] == 80.0
+    assert "missed 200 (200 are of types that the library does not decode)" in result["why"]
+
+
+def test_accuracy_why_shows_coverage_and_the_score_ignores_it():
+    full, half = ls.accuracy_score(_accuracy()), ls.accuracy_score(_accuracy(decoded=50))
+    assert full["score"] == half["score"] == 90.0
+    assert "Coverage: 50.0% of 100 messages decoded" in half["why"]
 
 
 def test_completeness_n_a_without_inputs():

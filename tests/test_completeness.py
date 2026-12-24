@@ -2,6 +2,7 @@ import json
 
 from ais_bench.score.completeness import (
     BAD_CHECKSUM,
+    all_reference,
     build_reference,
     completeness,
     iter_record_outcomes,
@@ -99,6 +100,18 @@ def test_record_outcomes_read_the_key_after_the_line_number(tmp_path):
     assert list(iter_record_outcomes(path)) == [(1, "decoded"), (2, "error"), (3, "unsupported"), (4, "decoded")]
 
 
+def test_all_reference_counts_unsupported_types_as_missed():
+    reference = build_reference(LINES, len(LINES))
+    out_of_scope = [reference[1]]
+    report = completeness(reference, [], out_of_scope=out_of_scope)
+    counts = all_reference(report)
+    assert counts["total"] == report["reference_total"] == report["reference_count"] + report["out_of_scope_count"]
+    assert counts["missed"] == counts["total"] and counts["unsupported"] == report["out_of_scope_count"] > 0
+    decoded = completeness(reference, [(1, "decoded"), (1, "decoded")], out_of_scope=out_of_scope)
+    assert decoded["decoded_out_of_scope"] == 1
+    assert all_reference(decoded)["decoded"] == 1
+
+
 def test_unsupported_types_come_from_the_accuracy_result():
     accuracy = {"types": {"1": {"golden": 5, "decoded": 5}, "4": {"golden": 5, "decoded": 0}}}
     assert unsupported_types(accuracy) == [4]
@@ -144,7 +157,7 @@ def test_validate_results_accepts_completeness(tmp_path):
 
 
 def test_site_shows_completeness_on_the_accuracy_page(tmp_path):
-    from ais_bench.site import build_site
+    from ais_bench.site import COMPLETENESS_RULE, build_site
     from test_site import LIBRARIES, _write_results
 
     results, out = tmp_path / "results", tmp_path / "site"
@@ -159,10 +172,15 @@ def test_site_shows_completeness_on_the_accuracy_page(tmp_path):
         "completeness": 0.99,
         "missed": 1,
         "overdecode": {"total": 7, "bad_checksum": 5, "other": 2},
-        "out_of_scope_count": 0,
+        "out_of_scope_count": 25,
         "records": 106,
     }
     (results / "pyais.completeness.vernon-2016.json").write_text(json.dumps(report))
     build_site(results, LIBRARIES, out)
     page = (out / "accuracy.html").read_text()
-    assert "Completeness" in page and "99.00%" in page and "<td>106</td>" in page
+    assert "Completeness" in page and "<td>106</td>" in page
+    assert "79.20%" in page and "99.00%" in page  # 99 of 125 counted, 99 of 100 supported shown as information
+    assert COMPLETENESS_RULE in page and "Coverage" in page
+    for name in ("binary.html", "method.html"):
+        assert COMPLETENESS_RULE in (out / name).read_text()
+    assert '<th scope="col">Coverage</th>' in (out / "index.html").read_text()

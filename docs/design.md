@@ -78,9 +78,12 @@ Definitions, for one run and one dataset:
 
 - Reference: each message that the reader finds. A message has valid checksums on all fragments, complete fragments, and a payload that holds every field except spare bits (see the length rule below). The line number of its last fragment identifies it (1-based, the `line` of a record).
 - Decoded: a record with no `error` and no `unsupported`. A record with `adapter_error` counts as decoded, because the library returned a message.
-- `reference_count`: reference messages in scope (see below).
+- `reference_total`: all reference messages.
+- `reference_count`: reference messages in scope (see Unsupported types).
 - `correct_decoded`: reference lines in scope that have at least one decoded record.
-- `completeness` is `correct_decoded / reference_count`. `missed` is `reference_count - correct_decoded`.
+- `decoded_out_of_scope`: reference lines out of scope that have at least one decoded record.
+- Completeness, as the scores and the site show it, is `(correct_decoded + decoded_out_of_scope) / reference_total`. Missed is the rest of the reference (`all_reference` in `completeness.py`).
+- The keys `completeness` (`correct_decoded / reference_count`) and `missed` (`reference_count - correct_decoded`) of a result file are the in-scope figures. The site shows the first as "Supported types only", for information. No score uses them.
 - `overdecode`: decoded records at lines that are not a reference message. `overdecode.bad_checksum` counts those at a line that fails its checksum. `overdecode.other` counts the rest (a short payload, a fragment, or a line that is not AIS).
 - `records`: all records of the run, with `decoded_records`, `error_records`, and `unsupported_records`. It is not a quality measure.
 
@@ -88,7 +91,9 @@ Length rule: a payload can lack the trailing spare bits of its message type and 
 
 Completeness and overdecode stay separate. The tool never combines them into one ratio. A library that decodes bad input gets a high `overdecode`, and its `completeness` does not change.
 
-Scope: a library gets no credit or penalty for a message type that it does not claim to decode. A message type is out of scope for a run when the run decoded none of the golden messages of that type in `synthetic-v1`. This includes the `unsupported` types of marlin and aisparser, and the types that `ais-nmea-decoder` rejects. `--accuracy` gives the accuracy result of the same run, and the tool reads the types from it. Without `--accuracy`, no type is out of scope. The result lists `out_of_scope_types` and `out_of_scope_count`. A type that a library decodes only in part (libais type 6 with an unknown DAC and FI, for example) stays in scope, so the gap shows as `missed`.
+Unsupported types: a message of a type that a library does not decode counts as missed, on every dataset. The synthetic dataset follows the same rule, so one library cannot look complete on real data and incomplete on synthetic data. This covers the `unsupported` types of marlin and aisparser and the types that `ais-nmea-decoder` rejects. A type that a library decodes only in part (libais type 6 with an unknown DAC and FI, for example) is treated the same way: the gap shows as missed.
+
+The result file also splits the reference, so the site can show how much of the gap comes from unsupported types. A type is out of scope for a run when the run decoded none of the golden messages of that type in `synthetic-v1`. `--accuracy` gives the accuracy result of the same run, and the tool reads the types from it. Without `--accuracy`, no type is out of scope. The result lists `out_of_scope_types` and `out_of_scope_count`. `reference_count + out_of_scope_count` equals `reference_total`, so the rule is applied when the site scores a result, and older result files need no new run.
 
 The result holds counts only. It has no line, MMSI, or position. The reference is cached as one byte for each line number, in `data/` (Git ignores it), so a second run on the same dataset is fast.
 
@@ -309,16 +314,18 @@ Run time: one extra run costs the same as the headline performance run of the sa
 
 ## Library scores
 
-`src/ais_bench/score/library_score.py` turns the result files of a run into six scores from 0 to 100 for each library. The functions are pure. Every constant is at the top of the module. A change to a formula or a constant raises `SCORE_VERSION` (now 1). A category with no input gives n/a, and its why line says what is missing.
+`src/ais_bench/score/library_score.py` turns the result files of a run into six scores from 0 to 100 for each library. The functions are pure. Every constant is at the top of the module. A change to a formula or a constant raises `SCORE_VERSION` (now 3). A category with no input gives n/a, and its why line says what is missing.
 
 | Category     | Formula                                                                                                                              |
 |--------------|--------------------------------------------------------------------------------------------------------------------------------------|
 | Accuracy     | `field_correct / (field_correct + field_wrong + field_absent)` of the synthetic accuracy result, times 100.                           |
-| Completeness | Mean over datasets. Synthetic: `decoded / golden`. Each dataset with no golden file: `completeness - min(0.2, overdecode / reference)`. |
+| Completeness | Mean over datasets. Synthetic: `decoded / golden`. Each dataset with no golden file: `decoded / reference_total - min(0.2, overdecode / reference_total)`. Unsupported types count as missed. |
 | Robustness   | Cases with the outcome `ok` divided by scored cases. Cases with the outcome `unsupported` are not scored. Every other outcome counts against. |
 | Capability   | Message types with at least 1 decoded golden message, divided by 27.                                                                  |
 | Performance  | Per dataset and mode (parse, extract): `clamp(1 + log10(rate / fastest rate) / 3, 0, 1)`. The fastest rate is the best run on the same dataset. A run that decoded nothing gets 0. The mean over modes and datasets, times 100. |
 | Maintenance  | 100 at 180 days or fewer since the latest release, a straight line to 0 at 730 days. Minus 10 points for each release behind the benchmarked version. |
+
+Coverage is the share of messages that a library decodes. Accuracy counts the fields of decoded messages only, so the site shows coverage next to each accuracy number: in the why text of the Accuracy score, in the Headline numbers table, and in the tables of the Accuracy page. On a consensus table, coverage is the decoded share of the messages that the run is scored on. Coverage is not part of the accuracy score.
 
 Each category gives a why sentence that quotes the numbers. Accuracy, completeness, robustness, and capability also give a sentence that names the 3 largest losses (fields, types, or cases).  Each score comes from the headline run of the library.
 

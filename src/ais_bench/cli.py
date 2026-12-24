@@ -20,7 +20,7 @@ from ais_bench.ingest import verify
 from ais_bench.maintenance import collect
 from ais_bench.robustness import DEFAULT_TIMEOUT_SECONDS, OUTCOMES, run_cases, run_robustness, score_cases
 from ais_bench.score.accuracy import score
-from ais_bench.score.completeness import run_report
+from ais_bench.score.completeness import all_reference, run_report
 from ais_bench.site import build_site, validate_results
 
 
@@ -72,10 +72,11 @@ def _completeness(args: argparse.Namespace) -> None:
         Path(args.cache) if args.cache else None,
     )
     Path(args.out).write_text(json.dumps(report, indent=2) + "\n")
+    counts = all_reference(report)
     print(
-        f"{args.adapter} on {report['dataset']}: {report['correct_decoded']} of {report['reference_count']} "
-        f"({report['completeness']:.2%}), missed {report['missed']}, overdecode {report['overdecode']['total']}, "
-        f"records {report['records']}"
+        f"{args.adapter} on {report['dataset']}: {counts['decoded']} of {counts['total']} "
+        f"({counts['share']:.2%}), missed {counts['missed']} ({counts['unsupported']} of types it does not decode), "
+        f"overdecode {report['overdecode']['total']}, records {report['records']}"
     )
 
 

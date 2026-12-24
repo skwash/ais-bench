@@ -12,8 +12,9 @@ from collections import Counter
 from collections.abc import Iterable
 
 from ais_bench.groups import group_rank
+from ais_bench.score.completeness import all_reference
 
-SCORE_VERSION = 2
+SCORE_VERSION = 3
 
 CATEGORIES = ("accuracy", "completeness", "robustness", "capability", "performance", "maintenance")
 CATEGORY_LABELS = {
@@ -86,6 +87,16 @@ def _field_losses(accuracy: dict) -> Counter:
     return losses
 
 
+def coverage(totals: dict) -> float | None:
+    """Share of the golden messages that the library decoded. None when the totals name no golden message.
+
+    It is shown next to each accuracy number, because accuracy covers decoded messages only. It is not part of the
+    accuracy score.
+    """
+    golden = totals.get("golden", 0)
+    return totals.get("decoded", 0) / golden if golden else None
+
+
 def accuracy_score(accuracy: dict | None) -> dict:
     """Share of scored fields that are correct. A scored field is correct, wrong, or absent."""
     if not accuracy or "totals" not in accuracy:
@@ -100,6 +111,12 @@ def accuracy_score(accuracy: dict | None) -> dict:
     why = (
         f"{_percent(share)} of {_count(scored)} scored fields correct; {_count(wrong)} wrong, {_count(absent)} absent."
     )
+    covered = coverage(totals)
+    if covered is not None:
+        why += (
+            f" Coverage: {_percent(covered)} of {_count(totals['golden'])} messages decoded on {SYNTHETIC_DATASET}. "
+            "Accuracy counts decoded messages only."
+        )
     losses = _field_losses(accuracy)
     top = losses.most_common(LISTED_CONTRIBUTORS)
     if not top:
@@ -117,7 +134,8 @@ def _synthetic_gaps(accuracy: dict | None) -> list[tuple[str, int]]:
 
 
 def completeness_score(accuracy: dict | None, completeness: dict[str, dict]) -> dict:
-    """Mean over datasets. Synthetic: decoded share of golden. Others: completeness minus an overdecode penalty.
+    """Mean over datasets. Synthetic: decoded share of golden. Others: decoded share of the whole reference, minus an
+    overdecode penalty. A message of a type that the library does not decode counts as missed on every dataset.
 
     `completeness` maps a dataset ID to the completeness report of the run on it.
     """
@@ -135,13 +153,15 @@ def completeness_score(accuracy: dict | None, completeness: dict[str, dict]) -> 
         )
     for dataset in sorted(completeness):
         report = completeness[dataset]
-        reference = report["reference_count"]
-        penalty = min(OVERDECODE_PENALTY_CAP, report["overdecode"]["total"] / reference) if reference else 0.0
-        share = max(0.0, report["completeness"] - penalty)
+        counts = all_reference(report)
+        total = counts["total"]
+        penalty = min(OVERDECODE_PENALTY_CAP, report["overdecode"]["total"] / total) if total else 0.0
+        share = max(0.0, counts["share"] - penalty)
         text = (
-            f"decoded {_percent(report['completeness'])} of reference messages on {dataset}; "
-            f"missed {_count(report['missed'])}"
+            f"decoded {_percent(counts['share'])} of reference messages on {dataset}; missed {_count(counts['missed'])}"
         )
+        if counts["unsupported"]:
+            text += f" ({_count(counts['unsupported'])} are of types that the library does not decode)"
         if penalty:
             text += f", overdecode costs {penalty * 100:.1f} points"
         parts.append((dataset, share, text))
