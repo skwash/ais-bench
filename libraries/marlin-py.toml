@@ -17,18 +17,18 @@ package = "marlin-py"
 
 [input_handling]
 tag_blocks = "ignored"
-tag_blocks_note = "AisParser accepts a tag block before a sentence and exposes no field. A bad tag checksum is ignored. The envelope module keeps the raw bytes. Unmerged proposals PR 3 and PR 4 add typed fields and group joining."
+tag_blocks_note = "AisParser accepts a tag block before a sentence and exposes no field. A bad tag checksum is ignored. The envelope module keeps the raw bytes."
 checksum_default = "enforced"
 checksum_configurable = false
 checksum_option = ""
 checksum_note = "A mismatch raises AisError from next_message(). Lowercase hex is accepted. A line with no checksum waits in the buffer and fuses with the next line, which then also fails."
 invalid_data = "next_message() raises AisError or ReassemblyError (one per bad item). Plain iteration skips the errors. iter(strict=True) raises. Junk lines are skipped silently. A truncated sentence can swallow the next good one."
 repair = "option"
-repair_note = "Released: iter(strict) and the streaming() arguments max_size and timeout_ms. Unreleased proposal, fork PR 5: AisDecodeOptions with ShortPayload.Pad and LongPayload.Reject, and AisMessage.corrections."
+repair_note = "Released: iter(strict) and the streaming() arguments max_size and timeout_ms. Unreleased proposal, jkr78/marlin pull request 10: AisDecodeOptions with ShortPayload.Pad and LongPayload.Reject, and AisMessage.corrections."
 sources = [
   "https://github.com/jkr78/marlin",
   "marlin-py 0.3.0 package, README and stubs: marlin/ais/__init__.pyi",
   "marlin-ais 0.3.0 and marlin-nmea-envelope 0.3.0 source: src/error.rs, src/parser.rs lines 120-160",
-  "https://github.com/skwash/marlin/pull/5 (unmerged proposal)",
+  "https://github.com/jkr78/marlin/pull/10 (unmerged proposal by the benchmark maintainer)",
   "docs/input-handling.md#marlin-py",
 ]

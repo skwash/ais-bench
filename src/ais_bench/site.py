@@ -1178,9 +1178,17 @@ def _method() -> str:
         "first, with ties in alphabetical order. The color of a library does not depend on that order.</p>"
         "<p>Message type numbers link to the page of that type on this site. Each type page links to the matching "
         "section of the gpsd AIVDM page, to the ITU-R M.1371 page, and, for a few types, to the USCG Navigation "
-        "Center.</p>" + _h2("Software on this site") + _METHOD_SOFTWARE
+        "Center.</p>" + _h2("Disclosure") + _METHOD_DISCLOSURE + _h2("Software on this site") + _METHOD_SOFTWARE
     )
 
+
+_METHOD_DISCLOSURE = (
+    "<p>The maintainer of this benchmark (GitHub user skwash) also contributes to two of the libraries that it "
+    "measures. As of 2026-12-23, the maintainer has open pull requests to marlin (jkr78/marlin) and to libais "
+    "(schwehr/libais), and keeps a fork of marlin with merged changes of their own. None of the pull requests is "
+    "merged upstream. The benchmark measures released packages from PyPI, crates.io, and npm, so no result includes "
+    "this work.</p>"
+)
 
 _METHOD_INTRO = (
     "<p>The benchmark runs by hand on one machine each quarter, with the latest version of each library. "
