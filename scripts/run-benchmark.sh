@@ -17,7 +17,8 @@
 # Datasets with no golden file (`vernon-2016` and `private-a`) also get a completeness result for each run:
 # `<run>.completeness.<dataset>.json` (see docs/design.md). It needs a records pass. The pass writes plain records, counts
 # them against the reference of the neutral reader, and deletes them. For `private-a` the pass adds 5 to 15 minutes
-# and 7 GB of temporary disk space for each run. Each run reads its accuracy result to set the types out of scope.
+# and 7 GB of temporary disk space for each run. Each run reads its accuracy result to
+# list the types that it does not decode.
 #
 # `ais score` also writes `binary_pairs` (outcome of each DAC and FI pair of types 6 and 8) and `name_extension` (type 21)
 # into each accuracy result. The Binary messages page reads them. No extra step is needed.

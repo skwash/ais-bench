@@ -5,13 +5,16 @@ checksums, all fragments, and a payload that lacks at most trailing spare bits, 
 identified by the line number of its last fragment. A record counts as decoded when it has no error and is not
 marked unsupported. The scorer then reports, for one run:
 
-- completeness: decoded messages at reference lines, divided by the reference messages in scope.
-- missed: reference messages in scope with no decoded record.
+- completeness: decoded messages at reference lines, divided by all reference messages (see `all_reference`).
+- missed: reference messages with no decoded record.
 - overdecode: decoded records at lines that are not a reference message. Completeness and overdecode stay separate.
 
-A message type is out of scope for a library when the library decoded none of the golden messages of that type in
-`synthetic-v1` (see `unsupported_types`). The scorer does not ask for messages that the library does not claim
-to decode.
+A message of a type that a library does not decode counts as missed, the same as on a dataset with a golden file.
+
+The report also splits the reference by the types that the library decodes. A type is out of scope when the library
+decoded none of the golden messages of that type in `synthetic-v1` (see `unsupported_types`). The keys
+`reference_count`, `completeness`, and `missed` of the report hold the in-scope figures. They are information only:
+no score uses them.
 The scorer reads and writes counts only. It never writes a line.
 """
 
@@ -129,6 +132,24 @@ def unsupported_types(accuracy: dict) -> list[int]:
     return sorted(int(t) for t, stats in accuracy["types"].items() if stats["golden"] and not stats["decoded"])
 
 
+def all_reference(report: dict) -> dict:
+    """Return the figures of a report over every reference message, whatever its type. The scores use these.
+
+    `decoded`, `total`, `missed`, and `share`, plus `unsupported`: the reference messages of the types that the
+    library does not decode. A report file holds the two parts of the reference apart, so this needs no new run.
+    """
+    unsupported = report.get("out_of_scope_count", 0)
+    total = report.get("reference_total", report["reference_count"] + unsupported)
+    decoded = report["correct_decoded"] + report.get("decoded_out_of_scope", 0)
+    return {
+        "decoded": decoded,
+        "total": total,
+        "missed": total - decoded,
+        "share": decoded / total if total else 0.0,
+        "unsupported": unsupported,
+    }
+
+
 def completeness(reference: bytearray, outcomes: Iterable[tuple[int, str]], out_of_scope: Iterable[int] = ()) -> dict:
     """Return the counts of one run on one dataset."""
     skipped = set(out_of_scope)
@@ -144,11 +165,12 @@ def completeness(reference: bytearray, outcomes: Iterable[tuple[int, str]], out_
         kind = reference[line] if 0 < line < len(reference) else NOT_REFERENCE
         if kind >= BAD_CHECKSUM:
             overdecode["bad_checksum" if kind == BAD_CHECKSUM else "other"] += 1
-        elif kind in skipped:
-            out_of_scope_decoded += 1
         elif not seen[line]:
             seen[line] = 1
-            correct += 1
+            if kind in skipped:
+                out_of_scope_decoded += 1
+            else:
+                correct += 1
     in_scope = out_of_scope_count = 0
     for kind in reference:
         if kind < BAD_CHECKSUM:

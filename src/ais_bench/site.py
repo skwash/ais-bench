@@ -30,7 +30,12 @@ from ais_bench.generator.schema import MESSAGE_SCHEMAS
 from ais_bench.groups import GROUP_EXPLANATIONS, GROUP_ORDER, GROUPS_SENTENCE, group_of
 from ais_bench.message_types import message_type_link
 from ais_bench.score import library_score
-from ais_bench.score.completeness import MIN_BITS, TYPE_24_PART_A_MIN_BITS, TYPE_24_PART_B_MIN_BITS
+from ais_bench.score.completeness import (
+    MIN_BITS,
+    TYPE_24_PART_A_MIN_BITS,
+    TYPE_24_PART_B_MIN_BITS,
+    all_reference,
+)
 from ais_bench.site_consensus import consensus_section
 
 OUTCOME_ORDER = [
@@ -60,6 +65,19 @@ PAGES = [
 ASSETS_DIR = Path(__file__).parent / "site_assets"
 VENDOR_DIR = ASSETS_DIR / "vendor"
 OWN_ASSETS = ("site.css", "site.js")
+# The one statement of the rule. Every page that shows completeness holds it.
+COMPLETENESS_RULE = (
+    "Completeness counts every reference message. A message of a type that a library does not decode counts as "
+    "missed, on every dataset."
+)
+COVERAGE_NOTE = (
+    "Coverage is the share of messages that the library decodes. Fields correct counts decoded messages only, so read "
+    "the two together. Coverage is not part of the accuracy score."
+)
+IN_SCOPE_NOTE = (
+    "The column Supported types only leaves out the types that the library decoded none of in the synthetic dataset. "
+    "It is information only, and no score uses it."
+)
 REPOSITORY_URL = "https://github.com/skwash/ais-bench"
 TOOLTIPS = {
     "Days since release": "Days from the latest release to the date of the release check.",
@@ -282,13 +300,14 @@ def _readouts(adapters: list[str], results: dict, libraries: dict) -> str:
         perf = next((results["perf"][d][adapter] for d in datasets if adapter in results["perf"][d]), None)
         accuracy = results["accuracy"].get(adapter, {}).get("totals")
         robustness = results["robustness"].get(adapter, {}).get("totals")
-        parse = fields = crashes = failures = ""
+        parse = fields = covered = crashes = failures = ""
         if perf:
             speed = perf["parse"]["messages_per_second"]["median"]
             parse = f"{speed / 1000:,.0f} k msg/s on {escape(str(perf['dataset']['id']))}"
         if accuracy:
             scored = accuracy["field_correct"] + accuracy["field_wrong"] + accuracy["field_absent"]
             fields = f"{accuracy['field_correct'] / scored:.1%}" if scored else ""
+            covered = _coverage_cell(accuracy)
             count = accuracy.get("crashes", 0)
             crashes = f'<span class="badge text-bg-danger">{count}</span>' if count else "0"
         if robustness:
@@ -296,20 +315,26 @@ def _readouts(adapters: list[str], results: dict, libraries: dict) -> str:
             bad = sum(n for o, n in robustness.items() if o in BAD_OUTCOMES)
             failures = f"{bad} of {total:,}"
         if perf or accuracy or robustness:
-            rows.append([_label(adapter, results), parse, fields, crashes, failures])
+            rows.append([_label(adapter, results), parse, fields, covered, crashes, failures])
             shown.append(adapter)
     if not rows:
         return ""
     groups = (
         [group_of(libraries.get(a, {})) for a in shown] if any(group_of(libraries.get(a, {})) for a in shown) else None
     )
-    return _table(
-        ["Library", "Parse", "Fields correct", "Crashes", "Robustness failures"],
+    table = _table(
+        ["Library", "Parse", "Fields correct", "Coverage", "Crashes", "Robustness failures"],
         rows,
         numeric=True,
         row_libraries=shown,
         row_groups=groups,
     )
+    return table + f'<p class="note">{COVERAGE_NOTE}</p>'
+
+
+def _coverage_cell(totals: dict) -> str:
+    covered = library_score.coverage(totals)
+    return "" if covered is None else f"{covered:.1%}"
 
 
 def _by_group(adapters: list[str], libraries: dict) -> list[tuple[str, list[str]]]:
@@ -526,6 +551,7 @@ def _accuracy(results: dict, adapters: list[str], charts: ChartSet, libraries: d
                 f"{totals['unsupported']:,}",
                 f"{totals['errors']:,}",
                 f"{totals.get('crashes', 0):,}",
+                _coverage_cell(totals),
                 f"{totals['field_correct'] / scored:.2%}" if scored else "",
                 f"{totals['field_wrong']:,}",
                 f"{totals['field_absent']:,}",
@@ -554,9 +580,20 @@ def _accuracy(results: dict, adapters: list[str], charts: ChartSet, libraries: d
         + chart
         + "<p>Each decoded field is compared with the exact value that the generator encoded. "
         "A value is correct within a quarter of the wire resolution. "
-        'The "absent" column counts fields that the library does not return.</p>'
+        'The "absent" column counts fields that the library does not return. '
+        f"{COVERAGE_NOTE}</p>"
         + _table(
-            ["Library", "Messages decoded", "Unsupported", "Errors", "Crashes", "Fields correct", "Wrong", "Absent"],
+            [
+                "Library",
+                "Messages decoded",
+                "Unsupported",
+                "Errors",
+                "Crashes",
+                "Coverage",
+                "Fields correct",
+                "Wrong",
+                "Absent",
+            ],
             rows,
             numeric=True,
         )
@@ -572,17 +609,18 @@ def _completeness(results: dict, adapters: list[str]) -> str:
         rows = []
         for adapter in (a for a in adapters if a in reports):
             report = reports[a := adapter]
-            skipped = report["out_of_scope_count"]
+            counts = all_reference(report)
             rows.append(
                 [
                     _label(a, results),
-                    f"{report['reference_count']:,}",
-                    f"{report['correct_decoded']:,}",
+                    f"{counts['total']:,}",
+                    f"{counts['decoded']:,}",
+                    f"{counts['share']:.2%}",
+                    f"{counts['missed']:,}",
+                    f"{counts['unsupported']:,}",
                     f"{report['completeness']:.2%}",
-                    f"{report['missed']:,}",
                     f"{report['overdecode']['total']:,}",
                     f"{report['overdecode']['bad_checksum']:,}",
-                    f"{skipped:,}",
                     f"{report['records']:,}",
                 ]
             )
@@ -596,9 +634,10 @@ def _completeness(results: dict, adapters: list[str]) -> str:
                         "Decoded correctly",
                         "Completeness",
                         "Missed",
+                        "of which unsupported types",
+                        "Supported types only",
                         "Overdecode",
                         "of which bad checksum",
-                        "Out of scope",
                         "Raw records",
                     ],
                     rows,
@@ -612,10 +651,10 @@ def _completeness(results: dict, adapters: list[str]) -> str:
         + "<p>These datasets have no golden file. A neutral reader finds the reference: the messages with a valid "
         "checksum and all fragments. A library decodes a message correctly when it returns a message at the line "
         "of the last fragment. Completeness is the decoded share of the reference. "
+        f"{COMPLETENESS_RULE} "
         "Overdecode counts the messages that a library returns for lines that are not in the reference. "
         "The two values are separate. Overdecode does not raise or lower completeness.</p>"
-        "<p>A message type is out of scope for a library when the library decoded none of that type in the "
-        "synthetic dataset. The reference column does not count these messages. "
+        f"<p>{IN_SCOPE_NOTE} "
         "Raw records is the number of records that the library returned, errors and unsupported types included. "
         "It is not a quality measure. The site shows counts only.</p>" + "".join(out)
     )
@@ -871,12 +910,14 @@ def _short_payload_section(results: dict, present: list[str]) -> str:
     for dataset in sorted(results["completeness"]):
         for adapter in (a for a in present if a in results["completeness"][dataset]):
             report = results["completeness"][dataset][adapter]
+            counts = all_reference(report)
             completeness_rows.append(
                 [
                     _label(adapter, results),
                     escape(dataset),
+                    f"{counts['share']:.2%}",
+                    f"{counts['missed']:,}",
                     f"{report['completeness']:.2%}",
-                    f"{report['missed']:,}",
                     f"{report['overdecode']['other']:,}" if "other" in report["overdecode"] else "",
                 ]
             )
@@ -907,9 +948,12 @@ def _short_payload_section(results: dict, present: list[str]) -> str:
     out.append(_h3("Completeness on datasets with no golden file"))
     if completeness_rows:
         out.append(
-            "<p>Completeness is the share of reference messages that the library decodes. Other overdecode counts "
+            f"<p>{COMPLETENESS_RULE} {IN_SCOPE_NOTE} Other overdecode counts "
             "the messages that the library returns for a line with a payload shorter than the rule allows.</p>"
-            + _table(["Library", "Dataset", "Completeness", "Missed", "Overdecode (other)"], completeness_rows)
+            + _table(
+                ["Library", "Dataset", "Completeness", "Missed", "Supported types only", "Overdecode (other)"],
+                completeness_rows,
+            )
         )
     else:
         out.append('<p class="note">Not in this run: no completeness result for the public or private datasets.</p>')
@@ -1093,9 +1137,11 @@ def _method() -> str:
         "score version.</p><ul>"
         "<li><b>Accuracy</b>: correct fields divided by the scored fields (correct, wrong, and absent) of the "
         "synthetic "
-        "dataset, times 100. A field of a message that the library did not decode is not scored here.</li>"
-        "<li><b>Completeness</b>: the mean over datasets. For the synthetic dataset: decoded messages divided "
-        "by golden "
+        "dataset, times 100. A field of a message that the library did not decode is not scored here. Each accuracy "
+        "number is shown with coverage, the share of messages that the library decodes. Coverage is not part of the "
+        "score.</li>"
+        f"<li><b>Completeness</b>: the mean over datasets. {COMPLETENESS_RULE} For the synthetic dataset: "
+        "decoded messages divided by golden "
         "messages. For each dataset with no golden file: completeness minus the overdecode penalty, where the "
         "penalty is "
         f"the overdecode count divided by the reference count, at most {scoring.OVERDECODE_PENALTY_CAP:.0%}.</li>"
@@ -1145,7 +1191,8 @@ _METHOD_INTRO = (
     "Latency is per line.</li>"
     "<li><b>Accuracy</b>: decoded fields against the exact values of a synthetic dataset.</li>"
     "<li><b>Completeness</b>: on datasets with no golden file, the share of the messages of a neutral reader that a "
-    "library decodes, with the messages that it returns for invalid input counted separately.</li>"
+    "library decodes, with the messages that it returns for invalid input counted separately. A message of a type "
+    "that the library does not decode counts as missed.</li>"
     "<li><b>Robustness</b>: adversarial cases, each in a fresh parser, compared with the library's own result "
     "for the unbroken message.</li>"
     "<li><b>Capability</b>: derived from the accuracy and robustness results, plus library metadata.</li></ul>"

@@ -93,6 +93,7 @@ def _run_row(run: str, report: dict, label: str) -> list[str]:
         label,
         escape(report["family"]),
         _count(totals.get("golden", 0)),
+        _share(totals.get("decoded") or 0, totals.get("golden") or 0),
         _count(scored),
         _count(correct),
         _count(wrong),
@@ -130,6 +131,7 @@ def consensus_section(results: dict, adapters: list[str], label) -> str:
                     "Library",
                     "Decoder family",
                     "Messages",
+                    "Coverage",
                     "Fields scored",
                     "Correct",
                     "Wrong",
@@ -147,6 +149,8 @@ def consensus_section(results: dict, adapters: list[str], label) -> str:
         'A "raw not-available code" is a library that returns the code of the standard (for example 511 for '
         "course) where the others return no value. The vote reads the code and no value as the same, and the score "
         "counts the code apart from a wrong value. "
+        "Coverage is the share of the Messages column that the library decodes. The correct share counts decoded "
+        "messages only. "
         "The message counts differ between families, because each library is scored against the reference "
         "without its own family. A library is not scored on fields where the other families do not agree. "
         "The site shows counts only.</p>"
