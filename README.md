@@ -150,3 +150,12 @@ Each library in `libraries/<adapter>.toml` has `registry` and `package`. The sit
 - `.github/workflows/ci.yml` runs lint, tests, and result validation on each push and pull request.
 - `.github/workflows/site.yml` builds the newest `results/<run>/` directory and publishes it to GitHub Pages from `main`.
 - `.github/workflows/quarterly-reminder.yml` opens a benchmark issue on the first day of each quarter.
+
+## Disclosure
+
+The maintainer of this benchmark ([skwash](https://github.com/skwash)) also contributes to two of the libraries that it measures. As of 2026-12-23:
+
+- marlin ([jkr78/marlin](https://github.com/jkr78/marlin)): open pull requests [#2](https://github.com/jkr78/marlin/pull/2), [#4](https://github.com/jkr78/marlin/pull/4), and [#10](https://github.com/jkr78/marlin/pull/10), and one open [issue](https://github.com/jkr78/marlin/issues/7). The maintainer also keeps a [fork](https://github.com/skwash/marlin) that has merged changes of their own.
+- libais ([schwehr/libais](https://github.com/schwehr/libais)): open pull requests [#274 to #281](https://github.com/schwehr/libais/pulls?q=is%3Apr+author%3Askwash).
+
+None of these pull requests is merged upstream. The benchmark measures released packages from PyPI, crates.io, and npm, so no result includes this work.
