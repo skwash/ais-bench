@@ -456,23 +456,30 @@ def test_overview_has_score_cards_and_no_overall_score(tmp_path):
     assert "n/a" in index
     assert "To raise it:" in index
     for page in out.glob("*.html"):
-        if page.name != "method.html":
-            assert "overall" not in page.read_text().lower()
+        assert "overall" not in page.read_text().lower()
     method = (out / "method.html").read_text()
-    assert "Score version" in method and "internal overall score" in method
+    assert "Score version" in method and "libraries are in alphabetical order" in method
 
 
-def test_libraries_are_ordered_by_score(tmp_path):
+def test_libraries_are_ordered_by_name_whatever_the_scores(tmp_path):
     results, out = tmp_path / "results", tmp_path / "site"
     results.mkdir()
     _write_results(results)
     weak = _accuracy_fixture()
     weak["totals"].update({"field_correct": 1, "field_wrong": 9, "decoded": 1})
     weak["types"] = {"1": _stats(10, 1, wrong=9)}
-    (results / "marlin.accuracy.json").write_text(json.dumps(weak))
+    (results / "marlin-py.accuracy.json").write_text(json.dumps(weak))
     build_site(results, LIBRARIES, out)
-    accuracy = (out / "accuracy.html").read_text()
-    assert accuracy.index("pyais") < accuracy.index("marlin")
+    index = (out / "index.html").read_text()
+    assert re.findall(r'data-filter-lib="([^"]+)"', index) == [
+        "libais-py",
+        "marlin-py",
+        "pyais",
+        "ais-nmea-decoder",
+        "aisparser",
+        "libais",
+        "marlin",
+    ]
 
 
 def test_charts_have_inline_data_and_alternatives(tmp_path):

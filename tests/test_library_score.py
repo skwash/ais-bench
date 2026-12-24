@@ -90,44 +90,22 @@ def test_maintenance_thresholds():
     assert ls.maintenance_score({"error": "x"})["score"] is None
 
 
-def _scores(**values):
-    return {c: {"score": values.get(c), "why": "", "raise": ""} for c in ls.CATEGORIES}
+def test_ordering_is_alphabetical():
+    assert ls.order_adapters(["c", "a", "b"]) == ["a", "b", "c"]
 
 
-def test_overall_is_the_mean_of_available_categories():
-    assert ls.overall_score(_scores(accuracy=100.0, capability=50.0)) == 75.0
-    assert ls.overall_score(_scores()) is None
-
-
-def test_ordering_is_descending_with_alphabetical_ties_and_n_a_last():
-    scores = {
-        "b": {"overall": 50.0},
-        "a": {"overall": 50.0},
-        "c": {"overall": 90.0},
-        "none": {"overall": None},
-    }
-    assert ls.order_adapters(scores) == ["c", "a", "b", "none"]
-
-
-def test_ordering_groups_come_first_then_score():
-    scores = {
-        "low-py": {"overall": 10.0},
-        "top-compiled": {"overall": 99.0},
-        "js": {"overall": 50.0},
-        "py": {"overall": 20.0},
-    }
+def test_ordering_groups_come_first_then_name():
     libraries = {
-        "low-py": {"group": "Python"},
-        "py": {"group": "Python"},
+        "b-py": {"group": "Python"},
+        "a-py": {"group": "Python"},
         "js": {"group": "JavaScript"},
-        "top-compiled": {"group": "Compiled"},
+        "a-compiled": {"group": "Compiled"},
     }
-    assert ls.order_adapters(scores, libraries) == ["py", "low-py", "js", "top-compiled"]
+    assert ls.order_adapters(libraries, libraries) == ["a-py", "b-py", "js", "a-compiled"]
 
 
 def test_score_library_never_crashes_on_missing_inputs():
     results = {"accuracy": {}, "robustness": {}, "perf": {}, "completeness": {}, "maintenance": {}, "describe": {}}
     card = ls.score_all(results, ["x"])["x"]
-    assert card["overall"] is None
     assert "variant" not in card
     assert all(card["categories"][c]["score"] is None and card["categories"][c]["why"] for c in ls.CATEGORIES)
