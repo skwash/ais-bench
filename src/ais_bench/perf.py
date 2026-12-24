@@ -11,6 +11,9 @@ Modes:
 - extract: parse, then convert every message to the canonical record. This adds
   the adapter's conversion cost, which is the same kind of work for every library.
 - latency: the time between consecutive messages in the per-line streaming path.
+
+No mode counts a `ParseFailure` as a message. The time that it takes to make the
+failure and its error record stays in the measured time.
 """
 
 from __future__ import annotations
@@ -29,6 +32,7 @@ from pathlib import Path
 
 from ais_bench import __version__
 from ais_bench.adapters import load_adapter
+from ais_bench.adapters.base import ParseFailure
 from ais_bench.dataset_io import read_lines, read_sidecar
 from ais_bench.describe import message_types_by_line
 from ais_bench.tagblock import strip_tag_blocks
@@ -73,7 +77,9 @@ def _repeat(run, lines, repeats: int, warmup: int) -> list[dict]:
 def _latency(adapter, lines) -> dict:
     gaps = array("q")
     previous = time.perf_counter_ns()
-    for _ in adapter.parse(lines):
+    for _, native in adapter.parse(lines):
+        if isinstance(native, ParseFailure):
+            continue  # Its time goes to the gap of the next message.
         now = time.perf_counter_ns()
         gaps.append(now - previous)
         previous = time.perf_counter_ns()
@@ -99,7 +105,7 @@ def _extract(adapter):
         count = 0
         for number, native in adapter.parse(lines):
             adapter.record(number, native)
-            count += 1
+            count += not isinstance(native, ParseFailure)
         return count
 
     return run

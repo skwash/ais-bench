@@ -7,6 +7,19 @@ Documented conversions: none for units. libais returns degrees for every positio
 The adapter splits the type 21 name at the 20-character boundary, because libais
 appends the name extension to `name`. It inverts `gnss` of type 27, which libais
 sets to the inverse of the wire bit.
+
+libais splits the radio status (the communication state) into its components.
+The adapter joins them again (ITU-R M.1371, SOTDMA and ITDMA communication
+state), only when the binding returns enough to know every bit:
+
+- Types 1, 2, 3, 4, 9, and 11: always.
+- Type 18: only for a carrier sense unit. The binding returns no `sync_state`
+  for the other units.
+- Type 26: ITDMA, and SOTDMA with slot time-out 0 or 1. The binding returns no
+  `slot_timeout`. A slot offset or a UTC time shows that it is 0 or 1. A slot
+  number (2, 4, 6) or a station count (3, 5, 7) does not.
+
+In the other cases `radio` stays absent, so the scorer sees the gap.
 """
 
 from __future__ import annotations
@@ -110,6 +123,39 @@ DROPPED = {
 }
 
 
+RADIO_TYPES = {1, 2, 3, 4, 9, 11, 18, 26}
+SELECTOR_TYPES = {9, 18, 26}  # A 20-bit radio status: the first bit selects SOTDMA (0) or ITDMA (1).
+
+
+def radio_status(decoded: dict) -> int | None:
+    """Join the libais communication state components into the radio status. None if a bit is unknown."""
+    if "commstate_cs_fill" in decoded:  # A type 18 carrier sense unit has a fill value and no state.
+        return decoded["commstate_flag"] << 19 | decoded["commstate_cs_fill"]
+    sync_state = decoded.get("sync_state")
+    if sync_state is None:
+        return None
+    if "slot_increment" in decoded:  # ITDMA
+        state = decoded["slot_increment"] << 4 | decoded["slots_to_allocate"] << 1 | decoded["keep_flag"]
+        selector = 1
+    else:  # SOTDMA: the slot time-out decides what the 14-bit sub message holds.
+        slot_timeout = decoded.get("slot_timeout")
+        if "slot_offset" in decoded:
+            implied, sub_message = 0, decoded["slot_offset"]
+        elif "utc_hour" in decoded:
+            implied, sub_message = 1, decoded["utc_hour"] << 9 | decoded["utc_min"] << 2 | decoded["utc_spare"]
+        else:
+            implied, sub_message = None, decoded.get("slot_number", decoded.get("received_stations"))
+        slot_timeout = implied if slot_timeout is None else slot_timeout
+        if slot_timeout is None or sub_message is None:
+            return None
+        state = slot_timeout << 14 | sub_message
+        selector = 0
+    radio = sync_state << 17 | state
+    if decoded["id"] in SELECTOR_TYPES:
+        radio |= selector << 19
+    return radio
+
+
 logging.getLogger("ais").setLevel(logging.CRITICAL)  # libais logs every decode error to stderr.
 
 
@@ -149,6 +195,8 @@ class LibaisPyAdapter(Adapter):
                     record[f"increment{n}"] = slot["incr"]
             else:
                 record[rename.get(key, key)] = value
+        if type_id in RADIO_TYPES and (radio := radio_status(decoded)) is not None:
+            record["radio"] = radio
         if type_id == 21 and "name" in record:
             record["name"], record["name_extension"] = split_aton_name(record["name"])
         if type_id == 27 and "gnss_status" in record:

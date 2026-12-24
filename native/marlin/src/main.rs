@@ -420,15 +420,15 @@ enum Outcome {
     Failure(String),
 }
 
-/// Calls `sink(line, outcome)` for each message or failure. Returns the message count.
+/// Calls `sink(line, outcome)` for each message or failure. Returns the message count, without failures.
 fn run_harness(lines: &[Vec<u8>], mut sink: impl FnMut(usize, Outcome)) -> usize {
     let mut reassembler = Reassembler::default();
     let mut count = 0;
     for (index, raw) in lines.iter().enumerate() {
         let Some(assembled) = reassembler.push(raw) else { continue };
-        count += 1;
         let outcome = armor::decode(&assembled.payload, assembled.fill_bits)
             .and_then(|(bits, total)| decode_message(&bits, total, assembled.is_own_ship));
+        count += usize::from(outcome.is_ok());
         sink(
             index + 1,
             match outcome {
@@ -451,7 +451,7 @@ fn run_crate_per_line(lines: &[Vec<u8>], mut sink: impl FnMut(usize, Outcome)) -
         buffer.extend_from_slice(b"\r\n");
         parser.feed(&buffer);
         while let Some(result) = parser.next_message() {
-            count += 1;
+            count += usize::from(result.is_ok());
             sink(
                 index + 1,
                 match result {
@@ -473,7 +473,7 @@ fn run_crate_chunked(lines: &[Vec<u8>], mut sink: impl FnMut(usize, Outcome)) ->
         parser.feed(buffer);
         buffer.clear();
         while let Some(result) = parser.next_message() {
-            count += 1;
+            count += usize::from(result.is_ok());
             sink(
                 0,
                 match result {

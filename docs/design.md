@@ -60,6 +60,8 @@ The site reports each metric separately. It also shows one score for each catego
 - `extract`: parse plus conversion to the canonical fields. It is the fair comparison for the work a user does.
 - `latency`: the time of each line (p50, p99, max).
 
+All modes count the same thing: the messages that the library returns. A failure (a `ParseFailure`, or the error of a native harness) is not a message, so throughput, CPU time for each message, and the latency samples leave it out. The time to make the failure stays in the measured time, and in `extract` so does the time to make its error record. A message of a type that the library does not decode counts in the Python and native runs. The Node harness does not count it.
+
 It also reports import time, peak RSS, throughput for chosen message types, and multi-process scaling. The scaling test uses a ready/go barrier so that all workers start together. The report schema is in `SCHEMA_VERSION` of `perf.py`.
 
 Fairness caveats:
@@ -151,7 +153,7 @@ The same procedure runs on `synthetic-v1` with `--truth`. The command compares t
 ### Limits
 
 - A mistake that all agreeing families share is not found.
-- A field that only one or two families report (for example `radio`) never gets a value.
+- A field that only one or two families report on a message never gets a value. An example is `radio` of types 4 and 11.
 - Message types that fewer than 3 families decode are not in the reference.
 - Libraries that copied code from each other, or that follow one source, can still agree in a wrong way. The family list covers only the decoders that are known to share code.
 - The neutral reader limits the reference to messages with a valid checksum and all fragments.
@@ -196,6 +198,7 @@ Caveats:
 
 - The reassembler is part of the harness. It is small, and both harnesses use the same rules (see the comment in each source file). It checks checksums and skips tag blocks. It is not the assembler of the library, so the results do not measure assembly or robustness. The libais Python adapter uses `NmeaQueue` and the C++ harness does not, so assembly differences can appear in the comparison.
 - The libais harness gives an error record for a message that `CreateAisMsg` cannot decode. `NmeaQueue` drops such a message, and the scorer shows it as missing.
+- libais returns the parts of the radio status. The adapter and the harness join them into `radio`. The harness joins it for every message. The Python binding returns no `sync_state` for a type 18 unit that is not carrier sense, and no `slot_timeout` for type 26, so the adapter leaves `radio` absent for those messages (for type 26, a slot time-out of 0 or 1 is still known).
 - libais has no field extraction for the binary sub-messages of types [6](https://navcen.uscg.gov/ais-addressed-binary-message6) and [8](https://navcen.uscg.gov/ais-binary-broadcast-message8). Neither harness does this.
 - The native results depend on the compiler and flags. Read them with the build block.
 

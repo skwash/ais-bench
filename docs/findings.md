@@ -29,7 +29,8 @@ Versions seen: pyais 3.3.1, libais 0.17, marlin-py 0.3.0.
 - It sets `gnss` of type 27 to the inverse of the wire bit. The adapter inverts it.
 - It joins the name and the name extension of type 21 in one string. The adapter splits it.
 - The queue drops a message that fails to decode and logs the error. The caller gets no exception.
-- It does not decode the radio status as one value.
+- It does not return the radio status as one value. It returns the parts, and the adapter joins them (ITU-R M.1371).
+- The Python binding does not return every part. A type 18 unit that is not carrier sense has no `sync_state`, and type 26 has no `slot_timeout`. The C++ classes hold both. The adapter leaves `radio` absent when a bit is unknown.
 
 - It accepts a fill-bit count of 8 or 9, which is invalid. Valid counts are 0 to 5.
 
