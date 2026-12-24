@@ -1132,8 +1132,7 @@ def _method() -> str:
         "first, with ties in alphabetical order. The color of a library does not depend on that order.</p>"
         "<p>Message type numbers link to the page of that type on this site. Each type page links to the matching "
         "section of the gpsd AIVDM page, to the ITU-R M.1371 page, and, for a few types, to the USCG Navigation "
-        "Center.</p>" + _h2("Disclosure") + _METHOD_DISCLOSURE
-        + _h2("Software on this site") + _METHOD_SOFTWARE
+        "Center.</p>" + _h2("Disclosure") + _METHOD_DISCLOSURE + _h2("Software on this site") + _METHOD_SOFTWARE
     )
 
 
