@@ -226,6 +226,7 @@ def test_overview_shows_release_columns(tmp_path):
     assert "<td>123</td>" in index
     assert "as of 2025-10-04" in index
     method = (out / "method.html").read_text()
+    assert "Disclosure" in method and "open pull requests to marlin" in method
     assert "Input handling page" in method and "variant" not in method
 
 
