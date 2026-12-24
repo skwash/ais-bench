@@ -1,12 +1,18 @@
 # AIS Parser Benchmark
 
-A benchmark of AIS parsing libraries. It measures performance, accuracy, robustness, and capability. A quarterly run uses the latest release of each library. A static site shows the results.
+A benchmark of AIS parsing libraries. It measures accuracy, completeness, robustness, capability, performance, and maintenance. A quarterly run uses the latest release of each library. A static site shows the results: <https://skwash.github.io/ais-bench/>.
 
-Libraries in the first run: libais, marlin-ais, and pyais. Two JavaScript libraries, ais-nmea-decoder and aisparser, run through Node harnesses.
+The benchmark covers five libraries in seven runs:
+
+| Group      | Runs                                    |
+|------------|-----------------------------------------|
+| Python     | `pyais`, `libais-py`, `marlin-py`       |
+| Compiled   | `libais` (C++), `marlin` (Rust)         |
+| JavaScript | `ais-nmea-decoder`, `aisparser`         |
 
 ## Status
 
-The repository holds the design, the message schema, the encoder, and the synthetic dataset generator. The adapters, the accuracy scorer, and the robustness scorer are built. The performance runner and the site are not built yet.
+The dataset generator, the adapters and harnesses, the scorers, the performance runner, and the site are built. The result files of each run are in `results/<run-id>/`. The site shows the newest run.
 
 - `docs/design.md` explains the goals, the dataset types, and the build order.
 - `docs/dataset-format.md` defines the common dataset format.
@@ -14,18 +20,40 @@ The repository holds the design, the message schema, the encoder, and the synthe
 - `src/ais_bench/generator/encode.py` encodes and decodes messages from the schema.
 - `src/ais_bench/generator/dataset.py` writes a synthetic dataset and its golden file from a profile in `profiles/`.
 - `src/ais_bench/adapters/` has one adapter for each Python library: pyais, libais-py, and marlin-py.
+- `native/` has the C++ and Rust harnesses.
 - `harnesses/node/` has the Node harness and one adapter for each JavaScript library: ais-nmea-decoder and aisparser.
 - `src/ais_bench/score/accuracy.py` scores adapter records against a golden file.
 - `src/ais_bench/score/completeness.py` counts how many messages a library decodes on a dataset with no golden file (`ais-bench completeness`).
 - `src/ais_bench/generator/adversarial.py` makes the adversarial cases. `src/ais_bench/robustness.py` runs and scores them.
 - `src/ais_bench/score/library_score.py` computes the six category scores of each library (see `docs/design.md`, "Library scores").
 - `src/ais_bench/message_types.py` holds the one table of links from message type numbers to their pages on the site and to the external references. `src/ais_bench/type_pages.py` writes the message type pages, and `scripts/make-type-samples.py` writes their samples.
-- `docs/findings.md` lists library behaviors found so far.
+- `src/ais_bench/perf.py` measures performance, and `src/ais_bench/site.py` builds the site.
+- `docs/findings.md` lists library behaviors found so far. `docs/input-handling.md` records how each library treats its input.
 
 ## Licenses
 
 - Code: MIT, see `LICENSE`.
 - Each dataset has its own license, which its sidecar file records.
+
+## Requirements
+
+- [uv](https://docs.astral.sh/uv/) for Python.
+- Node 22 or newer for the JavaScript libraries.
+- A C++ compiler, Rust, and the `zstd` command for the compiled harnesses.
+- Linux for the performance measurements. They read `/proc` and pin each process to a CPU.
+
+## Run the whole benchmark
+
+```
+scripts/make-env.sh pyais
+scripts/make-env.sh libais-py
+scripts/make-env.sh marlin-py
+scripts/make-native.sh
+scripts/make-node.sh
+scripts/run-benchmark.sh <run-id>
+```
+
+The script writes the result files of one run to `results/<run-id>/`. The sections below run single steps.
 
 ## Generate a dataset
 
@@ -99,10 +127,10 @@ A private dataset stays on your machine. Build it with `scripts/make-private-dat
 
 ## Build the site
 
-Put the result files of one run in a directory, for example `results/2026-q4`. The names are `<adapter>.accuracy.json`, `<adapter>.robustness.json`, `<adapter>.perf.<dataset>.json` (and `<adapter>.perf.<dataset>.<tags>-<checksum>.json` for each extra input configuration), `<adapter>.completeness.<dataset>.json` (optional), and `<dataset>.describe.json`.
+Put the result files of one run in a directory, for example `results/2026-q4-r4`. The names are `<adapter>.accuracy.json`, `<adapter>.robustness.json`, `<adapter>.perf.<dataset>.json` (and `<adapter>.perf.<dataset>.<tags>-<checksum>.json` for each extra input configuration), `<adapter>.completeness.<dataset>.json` (optional), and `<dataset>.describe.json`.
 
 ```
-uv run ais-bench site --results results/2026-q4 --out site
+uv run ais-bench site --results results/2026-q4-r4 --out site
 ```
 
 The pages use Bootstrap for layout and Observable Plot for charts. The site follows the light or dark setting of the browser. The build copies Bootstrap, D3, and Plot from `src/ais_bench/site_assets/vendor/` to the output, so a page makes no request to another host and works from `file://`. Library metadata is in `libraries/<adapter>.toml`. See the Site section of `docs/design.md` for the charts and for how to update the vendored files.
@@ -112,7 +140,7 @@ The pages use Bootstrap for layout and Observable Plot for charts. The site foll
 The command reads the release lists of PyPI, crates.io, and npm, and writes the date of the latest stable release of each library. It needs the network. `scripts/run-benchmark.sh` runs it after the benchmarks.
 
 ```
-uv run ais-bench maintenance --libraries libraries --out results/2026-q4/maintenance.json
+uv run ais-bench maintenance --libraries libraries --out results/<run-id>/maintenance.json
 ```
 
 Each library in `libraries/<adapter>.toml` has `registry` and `package`. The site shows the result in the overview table.
