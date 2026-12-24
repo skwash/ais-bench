@@ -53,8 +53,8 @@ class Adapter(ABC):
         """Return canonical fields for a native message."""
 
     def parse_bulk(self, lines: Sequence[bytes]) -> int:
-        """Decode all lines with the library's fastest idiomatic path. Return the message count."""
-        return sum(1 for _ in self.parse(lines))
+        """Decode all lines with the library's fastest idiomatic path. Return the message count, without failures."""
+        return sum(not isinstance(native, ParseFailure) for _, native in self.parse(lines))
 
     def record(self, line: int, native: object) -> dict:
         if isinstance(native, ParseFailure):

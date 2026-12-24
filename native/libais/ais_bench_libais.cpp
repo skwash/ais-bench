@@ -8,8 +8,10 @@
 //
 // Field names and units follow src/ais_bench/adapters/libais_py_adapter.py. The tables below
 // (RENAME, PER_TYPE_RENAME, the dropped keys, the type 21 name split, the type 27 gnss
-// inversion) mirror that adapter, so a difference to the Python results comes from the
-// binding or the queue, and not from the harness.
+// inversion, the joined radio status) mirror that adapter, so a difference to the Python
+// results comes from the binding or the queue, and not from the harness. The C++ classes hold
+// every part of the radio status, so the harness can join it for every message. The binding
+// does not, for some type 18 and 26 messages.
 
 #include <time.h>
 #include <sys/resource.h>
@@ -286,7 +288,8 @@ Record ToRecord(Dict &dict, int type) {
 
 // ---------------------------------------------------------------------------------------------
 // Field extraction. Key names are the libais names, as the CPython binding exposes them.
-// Fields that the Python adapter drops (spares, comm state, rate of turn) are not extracted.
+// Fields that the Python adapter drops (spares, rate of turn) are not extracted. The communication
+// state parts are joined into `radio`.
 // ---------------------------------------------------------------------------------------------
 
 #define F(name) d.set(#name, m.name)
@@ -319,6 +322,34 @@ void Reservations(Dict &d, const libais::Ais20 &m) {
   }
 }
 
+// The radio status (communication state) of ITU-R M.1371, from the parts that libais decodes.
+template <class M>
+int Sotdma(const M &m) {
+  // The slot time-out decides what the 14-bit sub message holds.
+  int sub_message = 0;
+  if (m.slot_timeout == 0) {
+    sub_message = m.slot_offset;
+  } else if (m.slot_timeout == 1) {
+    sub_message = m.utc_hour << 9 | m.utc_min << 2 | m.utc_spare;
+  } else if (m.slot_timeout % 2 == 0) {
+    sub_message = m.slot_number;
+  } else {
+    sub_message = m.received_stations;
+  }
+  return m.sync_state << 17 | m.slot_timeout << 14 | sub_message;
+}
+
+template <class M>
+int Itdma(const M &m) {
+  return m.sync_state << 17 | m.slot_increment << 4 | m.slots_to_allocate << 1 | static_cast<int>(m.keep_flag);
+}
+
+// Types 9, 18, and 26 have a 20-bit radio status. The first bit selects SOTDMA (0) or ITDMA (1).
+template <class M>
+int Selected(const M &m) {
+  return m.commstate_flag ? (1 << 19 | Itdma(m)) : Sotdma(m);
+}
+
 // Returns false when the message has no record shape (an undefined type 24 part).
 bool Extract(const libais::AisMsg &base, Dict &d) {
   using namespace libais;
@@ -328,12 +359,14 @@ bool Extract(const libais::AisMsg &base, Dict &d) {
       const auto &m = static_cast<const Ais1_2_3 &>(base);
       F(nav_status); F(sog); F(position_accuracy); XY(m.position, "x", "y"); F(cog);
       F(true_heading); F(timestamp); F(special_manoeuvre); F(raim);
+      d.set("radio", m.message_id == 3 ? Itdma(m) : Sotdma(m));
       return true;
     }
     case 4: case 11: {
       const auto &m = static_cast<const Ais4_11 &>(base);
       F(year); F(month); F(day); F(hour); F(minute); F(second); F(position_accuracy);
       XY(m.position, "x", "y"); F(fix_type); F(raim);
+      d.set("radio", Sotdma(m));
       return true;
     }
     case 5: {
@@ -366,6 +399,7 @@ bool Extract(const libais::AisMsg &base, Dict &d) {
       const auto &m = static_cast<const Ais9 &>(base);
       F(alt); F(sog); F(position_accuracy); XY(m.position, "x", "y"); F(cog); F(timestamp);
       F(alt_sensor); F(dte); F(assigned_mode); F(raim);
+      d.set("radio", Selected(m));
       return true;
     }
     case 10: {
@@ -406,6 +440,8 @@ bool Extract(const libais::AisMsg &base, Dict &d) {
       const auto &m = static_cast<const Ais18 &>(base);
       F(sog); F(position_accuracy); XY(m.position, "x", "y"); F(cog); F(true_heading); F(timestamp);
       F(unit_flag); F(display_flag); F(dsc_flag); F(band_flag); F(m22_flag); F(mode_flag); F(raim);
+      // A carrier sense unit has a fill value in place of the state.
+      d.set("radio", m.commstate_cs_fill_valid ? (m.commstate_flag << 19 | m.commstate_cs_fill) : Selected(m));
       return true;
     }
     case 19: {
@@ -471,6 +507,7 @@ bool Extract(const libais::AisMsg &base, Dict &d) {
       if (m.use_app_id) {
         F(dac); F(fi);
       }
+      d.set("radio", Selected(m));
       return true;
     }
     case 27: {
@@ -495,6 +532,14 @@ struct Outcome {
 
 // Calls `sink(line, native)` for each message. `native` is the libais message or null, and
 // `error` is a text for a failure. `extract` selects whether fields are converted.
+// True when libais returns a message that has a record. An error is not a message, so neither
+// the parse nor the extract mode counts it.
+bool Decoded(const libais::AisMsg *m) {
+  if (m == nullptr || m->had_error()) return false;
+  if (m->message_id != 24) return true;
+  return static_cast<const libais::Ais24 *>(m)->part_num <= 1;
+}
+
 template <class Sink>
 size_t Run(const vector<string> &lines, bool extract, Sink &&sink) {
   Reassembler reassembler;
@@ -503,7 +548,7 @@ size_t Run(const vector<string> &lines, bool extract, Sink &&sink) {
   for (size_t index = 0; index < lines.size(); index++) {
     if (!reassembler.Push(lines[index], static_cast<int64_t>(index + 1), &assembled)) continue;
     std::unique_ptr<libais::AisMsg> message = libais::CreateAisMsg(assembled.payload, assembled.fill_bits);
-    messages++;
+    messages += Decoded(message.get());
     if (!extract) {
       sink(assembled.line, static_cast<const void *>(message.get()), nullptr);
       continue;
