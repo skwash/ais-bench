@@ -477,6 +477,7 @@ def test_libraries_are_ordered_by_name_whatever_the_scores(tmp_path):
         "pyais",
         "ais-nmea-decoder",
         "aisparser",
+        "nmea_plus",
         "libais",
         "marlin",
     ]

@@ -1,0 +1,22 @@
+GEM
+  remote: https://rubygems.org/
+  specs:
+    nmea_plus (1.1.1)
+      racc (~> 1.4)
+    racc (1.8.1)
+
+PLATFORMS
+  aarch64-linux
+  arm64-darwin-25
+  ruby
+  x86_64-linux
+
+DEPENDENCIES
+  nmea_plus (= 1.1.1)
+
+CHECKSUMS
+  nmea_plus (1.1.1) sha256=0a2ce3ddb9cdb8b289c11644be28b01e56f907286776cbd175a498a10d6d9b0a
+  racc (1.8.1) sha256=4a7f6929691dbec8b5209a0b373bc2614882b55fc5d2e447a21aaa691303d62f
+
+BUNDLED WITH
+  4.0.16

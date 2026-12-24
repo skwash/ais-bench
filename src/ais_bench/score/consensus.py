@@ -55,6 +55,7 @@ DECODER_FAMILIES = (
     ("pyais", "pyais"),
     ("aisparser", "aisparser"),  # All variants use one decoder.
     ("ais-nmea-decoder", "ais-nmea-decoder"),
+    ("nmea_plus", "nmea_plus"),
 )
 UNANIMOUS, MAJORITY, SPLIT, INSUFFICIENT = "unanimous", "majority", "split", "insufficient"
 TIERS = (UNANIMOUS, MAJORITY, SPLIT, INSUFFICIENT)

@@ -31,7 +31,7 @@ def _table(path: Path) -> dict:
     return tomllib.loads(path.read_text()).get("input_handling", {})
 
 
-def test_the_seven_base_libraries_are_found():
+def test_the_eight_base_libraries_are_found():
     assert {p.stem for p in BASE} >= {
         "pyais",
         "libais-py",
@@ -40,6 +40,7 @@ def test_the_seven_base_libraries_are_found():
         "marlin",
         "ais-nmea-decoder",
         "aisparser",
+        "nmea_plus",
     }
 
 

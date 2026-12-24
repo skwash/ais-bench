@@ -12,3 +12,4 @@ site/
 /native/*/build/
 /native/marlin/target/
 /harnesses/node/node_modules/
+/harnesses/ruby/vendor/

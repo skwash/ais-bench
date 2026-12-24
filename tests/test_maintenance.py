@@ -38,6 +38,20 @@ NPM = {
 }
 
 
+RUBYGEMS = [
+    {"number": "1.1.0", "created_at": "2025-04-05T03:26:53.948Z", "prerelease": False, "platform": "ruby"},
+    {"number": "1.1.0", "created_at": "2025-04-06T00:00:00.000Z", "prerelease": False, "platform": "java"},
+    {"number": "2.0.0.pre1", "created_at": "2025-05-01T00:00:00.000Z", "prerelease": True, "platform": "ruby"},
+    {"number": "1.0.0", "created_at": "2020-03-02T13:46:07.698Z", "prerelease": False, "platform": "ruby"},
+]
+
+
+def test_rubygems_releases_skip_prereleases_and_use_the_first_platform():
+    releases = stable_releases("rubygems", RUBYGEMS)
+    assert set(releases) == {"1.0.0", "1.1.0"}
+    assert releases["1.1.0"].day == 5
+
+
 def test_stable_releases_skip_yanked_and_prereleases():
     pypi = stable_releases("pypi", PYPI)
     assert set(pypi) == {"1.0.0", "1.1.0", "1.1.0.post1"}
@@ -94,7 +108,7 @@ def test_every_library_names_a_registry_package():
 
     for path in Path(__file__).parent.parent.joinpath("libraries").glob("*.toml"):
         meta = tomllib.loads(path.read_text())
-        assert meta["registry"] in ("pypi", "crates", "npm"), path.name
+        assert meta["registry"] in ("pypi", "crates", "npm", "rubygems"), path.name
         assert meta["package"], path.name
 
 
