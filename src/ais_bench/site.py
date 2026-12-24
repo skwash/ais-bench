@@ -1123,14 +1123,9 @@ def _method() -> str:
         "library that does not. The headline run uses the checksum default of the library.</p>"
         + _h2("Groups")
         + f"<p>Each library belongs to one group: {', '.join(GROUP_ORDER)}. {escape(GROUPS_SENTENCE)} "
-        "The groups come first in the order of the pages. Inside a group, the order follows the internal overall "
-        "score.</p>"
-        + _h2("Order and links")
-        + "<p>The site also computes an internal overall score for each run: the mean of the available category "
-        "scores, "
-        "with equal weights. The site never shows it. It only sets the order of the libraries inside a group, highest "
-        "first, with ties in alphabetical order. The color of a library does not depend on that order.</p>"
-        "<p>Message type numbers link to the page of that type on this site. Each type page links to the matching "
+        "The groups come first in the order of the pages. Inside a group, libraries are in alphabetical order.</p>"
+        + _h2("Links")
+        + "<p>Message type numbers link to the page of that type on this site. Each type page links to the matching "
         "section of the gpsd AIVDM page, to the ITU-R M.1371 page, and, for a few types, to the USCG Navigation "
         "Center.</p>" + _h2("Software on this site") + _METHOD_SOFTWARE
     )

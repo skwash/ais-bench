@@ -173,7 +173,7 @@ Each library has one name. It is the adapter name, the harness name, or the libr
 - Compiled runs: `libais` (the C++ library) and `marlin` (the Rust crate). They have no binding and no suffix.
 - JavaScript runs keep the names of their libraries (`ais-nmea-decoder`, `aisparser`).
 
-The `group` key of each library file (`Python`, `JavaScript`, or `Compiled`) sets the headings of the site and the order of the pages. The constants are in `src/ais_bench/groups.py`. The site orders the groups as in that file, and the internal overall score orders the libraries inside a group.
+The `group` key of each library file (`Python`, `JavaScript`, or `Compiled`) sets the headings of the site and the order of the pages. The constants are in `src/ais_bench/groups.py`. The site orders the groups as in that file, and the libraries inside a group alphabetically by name.
 
 The first run to use these names is `2026-q4-r4`. Before that, the names were `libais` and `marlin` for the Python runs and `libais-native` and `marlin-native` for the compiled runs. `scripts/rename-run-files.py <results dir>` converts a directory of the old layout: it renames the files, rewrites the `adapter` field and the keys of `maintenance.json`, and does nothing on a directory that already has the new names (`--dry-run` shows the plan). The runs `2026-q4` and `2026-q4-r3` keep the old names, and the site builds only the newest run.
 
@@ -322,7 +322,7 @@ Run time: one extra run costs the same as the headline performance run of the sa
 
 Each category gives a why sentence that quotes the numbers. Accuracy, completeness, robustness, and capability also give a sentence that names the 3 largest losses (fields, types, or cases).  Each score comes from the headline run of the library.
 
-The module also computes an internal overall score: the mean of the available category scores, with equal weights (`CATEGORY_WEIGHTS`). The site never shows it. It orders the libraries on every page that lists them, highest first, with ties in alphabetical order. A library with no score comes last. The color of a library does not change with the order.
+There is no overall score. Every page that lists libraries orders them by group, then alphabetically by name, so the order says nothing about the scores.
 
 ## Message type pages
 

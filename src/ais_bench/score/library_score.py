@@ -2,14 +2,14 @@
 
 Each category gives a score from 0 to 100, or None when its input is missing, and a sentence that says why. The
 categories accuracy, completeness, robustness, and capability also give a sentence that says what would raise the
-score. `overall_score` is the weighted mean of the available categories. It is internal: it orders the libraries on
-the site and appears nowhere else. A change to any formula or constant needs a new `SCORE_VERSION`.
+score. There is no overall score. A change to any formula or constant needs a new `SCORE_VERSION`.
 """
 
 from __future__ import annotations
 
 import math
 from collections import Counter
+from collections.abc import Iterable
 
 from ais_bench.groups import group_rank
 
@@ -24,7 +24,6 @@ CATEGORY_LABELS = {
     "performance": "Performance",
     "maintenance": "Maintenance",
 }
-CATEGORY_WEIGHTS = dict.fromkeys(CATEGORIES, 1.0)
 
 MESSAGE_TYPE_COUNT = 27
 CAPABILITY_MIN_DECODED = 1
@@ -271,15 +270,8 @@ def maintenance_score(entry: dict | None) -> dict:
     return _result(age - MAINTENANCE_POINTS_PER_RELEASE_BEHIND * behind, why)
 
 
-def overall_score(scores: dict[str, dict]) -> float | None:
-    """Weighted mean of the available category scores, with `CATEGORY_WEIGHTS`. None when no category has a score."""
-    weighted = [(CATEGORY_WEIGHTS[c], scores[c]["score"]) for c in CATEGORIES if scores[c]["score"] is not None]
-    total = sum(weight for weight, _ in weighted)
-    return sum(weight * value for weight, value in weighted) / total if total else None
-
-
 def score_library(adapter: str, results: dict, performance: dict[str, dict] | None = None) -> dict:
-    """Return {category: {score, why, raise}} for one adapter, plus `overall` (internal)."""
+    """Return {category: {score, why, raise}} for one adapter."""
     accuracy = results["accuracy"].get(adapter)
     completeness = {d: reports[adapter] for d, reports in results["completeness"].items() if adapter in reports}
     entries = results["maintenance"].get("libraries", {}) if results["maintenance"] else {}
@@ -294,7 +286,7 @@ def score_library(adapter: str, results: dict, performance: dict[str, dict] | No
         "performance": perf,
         "maintenance": maintenance_score(entries.get(adapter)),
     }
-    return {"categories": categories, "overall": overall_score(categories)}
+    return {"categories": categories}
 
 
 def score_all(results: dict, adapters: list[str]) -> dict[str, dict]:
@@ -302,15 +294,7 @@ def score_all(results: dict, adapters: list[str]) -> dict[str, dict]:
     return {a: score_library(a, results, performance) for a in adapters}
 
 
-def order_adapters(scores: dict[str, dict], libraries: dict | None = None) -> list[str]:
-    """By group (`GROUP_ORDER`), then descending by overall score. A library with no score comes last in its group.
-
-    Ties break alphabetically.
-    """
+def order_adapters(adapters: Iterable[str], libraries: dict | None = None) -> list[str]:
+    """By group (`GROUP_ORDER`), then alphabetically by name. Scores do not affect the order."""
     libraries = libraries or {}
-
-    def key(adapter: str) -> tuple:
-        overall = scores[adapter]["overall"]
-        return (group_rank(libraries.get(adapter, {})), -(overall if overall is not None else -1.0), adapter)
-
-    return sorted(scores, key=key)
+    return sorted(adapters, key=lambda adapter: (group_rank(libraries.get(adapter, {})), adapter))
